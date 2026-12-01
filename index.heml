@@ -1,0 +1,2581 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FOREIGN CASE COMMAND • ระบบติดตามข้อมูลชาวต่างชาติ (Google Sheets & Drive)</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Sarabun & Chakra Petch -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+    <!-- SheetJS (Export Excel .xlsx) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Sarabun', 'sans-serif'],
+                        tactical: ['Chakra Petch', 'sans-serif'],
+                    },
+                    colors: {
+                        obsidian: '#070B14',
+                        slatepanel: '#0F172A',
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        :root {
+            --bg-obsidian: #070B14;
+            --glass-bg: rgba(15, 23, 42, 0.78);
+            --glass-border: rgba(148, 163, 184, 0.14);
+        }
+
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body {
+            background-color: var(--bg-obsidian);
+            background-image:
+                radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 88% 8%, rgba(245, 158, 11, 0.06) 0%, transparent 38%),
+                radial-gradient(circle at 50% 100%, rgba(244, 63, 94, 0.05) 0%, transparent 45%);
+            color: #F1F5F9;
+            font-family: 'Sarabun', sans-serif;
+        }
+
+        /* Glassmorphic Card */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.65), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+        }
+
+        .glass-card-hover {
+            transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+        }
+
+        .glass-card-hover:hover {
+            transform: translateY(-2px);
+            border-color: rgba(148, 163, 184, 0.28);
+            box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.8), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #070B14;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1E293B;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+
+        /* Pulsing Badge */
+        @keyframes pulse-amber {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+            50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
+        }
+        .pulse-amber {
+            animation: pulse-amber 2.2s infinite;
+        }
+
+        /* Tactical Map Pins */
+        .tactical-pin-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .tactical-pin-pulse {
+            position: absolute;
+            width: 34px;
+            height: 34px;
+            border-radius: 9999px;
+            animation: pin-ring 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+        @keyframes pin-ring {
+            0% { transform: scale(0.5); opacity: 0.85; }
+            100% { transform: scale(1.45); opacity: 0; }
+        }
+        .tactical-pin-core {
+            position: relative;
+            width: 20px;
+            height: 20px;
+            border-radius: 9999px;
+            border: 2.5px solid #FFFFFF;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.15s ease;
+        }
+        .tactical-pin-wrapper:hover .tactical-pin-core {
+            transform: scale(1.25);
+        }
+
+        /* Leaflet Dark Styling */
+        .leaflet-container {
+            background-color: #070B14 !important;
+            font-family: 'Sarabun', sans-serif !important;
+        }
+        .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+            background: rgba(15, 23, 42, 0.96) !important;
+            backdrop-filter: blur(16px);
+            color: #F8FAFC !important;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 14px !important;
+            box-shadow: 0 20px 35px -5px rgba(0, 0, 0, 0.85) !important;
+        }
+        .leaflet-popup-content {
+            margin: 12px 14px !important;
+        }
+        .leaflet-popup-close-button {
+            color: #94A3B8 !important;
+            top: 8px !important;
+            right: 8px !important;
+        }
+        .leaflet-control-attribution {
+            background: rgba(7, 11, 20, 0.75) !important;
+            color: #64748B !important;
+            font-size: 10px !important;
+        }
+        .leaflet-control-attribution a {
+            color: #38BDF8 !important;
+        }
+
+        /* Drag & Drop Active */
+        .dropzone-active {
+            border-color: #38BDF8 !important;
+            background-color: rgba(56, 189, 248, 0.12) !important;
+        }
+
+        /* Print Media Styles (Official White A4 Layout) */
+        @media print {
+            body {
+                background: #FFFFFF !important;
+                background-image: none !important;
+                color: #0F172A !important;
+                font-size: 11pt !important;
+            }
+            header, #toast-container, .no-print {
+                display: none !important;
+            }
+            .glass-card {
+                background: #FFFFFF !important;
+                border: 1px solid #CBD5E1 !important;
+                box-shadow: none !important;
+                backdrop-filter: none !important;
+            }
+
+            /* Summary Table Print Mode */
+            body.print-summary-mode #view-dashboard { display: block !important; }
+            body.print-summary-mode #view-form,
+            body.print-summary-mode #detail-modal,
+            body.print-summary-mode #api-modal,
+            body.print-summary-mode #found-modal,
+            body.print-summary-mode #kpi-bento,
+            body.print-summary-mode #map-analytics-grid,
+            body.print-summary-mode #table-filter-bar {
+                display: none !important;
+            }
+            body.print-summary-mode #print-summary-banner {
+                display: block !important;
+            }
+            body.print-summary-mode table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+            }
+            body.print-summary-mode th, body.print-summary-mode td {
+                border: 1px solid #94A3B8 !important;
+                padding: 6px 8px !important;
+                color: #000000 !important;
+                background: #FFFFFF !important;
+            }
+            body.print-summary-mode .action-col {
+                display: none !important;
+            }
+
+            /* Single Case Dossier Print Mode */
+            body.print-dossier-mode main {
+                display: none !important;
+            }
+            body.print-dossier-mode #detail-modal {
+                position: static !important;
+                display: block !important;
+                background: #FFFFFF !important;
+                padding: 0 !important;
+            }
+            body.print-dossier-mode #detail-modal-card {
+                max-width: 100% !important;
+                max-height: none !important;
+                overflow: visible !important;
+                border: none !important;
+                box-shadow: none !important;
+                background: #FFFFFF !important;
+            }
+            body.print-dossier-mode #detail-modal-card * {
+                color: #0F172A !important;
+                border-color: #CBD5E1 !important;
+            }
+            body.print-dossier-mode #dossier-print-header {
+                display: block !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-200">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[120] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- =================================================================== -->
+    <!-- STICKY GLASS TACTICAL HEADER                                        -->
+    <!-- =================================================================== -->
+    <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-[#070B14]/85 backdrop-blur-xl">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3.5">
+            <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
+
+                <!-- Brand & Live Sheets Sync Status -->
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="relative w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/20 to-slate-900 border border-sky-400/30 flex items-center justify-center shadow-lg shadow-sky-500/10 shrink-0">
+                        <i data-lucide="radar" class="w-6 h-6 text-sky-400"></i>
+                        <span id="header-pulse-dot" class="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-amber-400 border-2 border-[#070B14]"></span>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-tactical text-xs font-bold tracking-widest uppercase text-sky-400 bg-sky-500/10 border border-sky-500/25 px-2 py-0.5 rounded-md">
+                                FOREIGN CASE COMMAND
+                            </span>
+                            <span id="sync-status-badge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                                ยังไม่ได้เชื่อม Google Sheets (พร้อม Setup)
+                            </span>
+                        </div>
+                        <h1 class="text-base sm:text-lg font-bold text-white tracking-tight mt-0.5 truncate">
+                            ระบบติดตามข้อมูลชาวต่างชาติ <span class="text-slate-400 font-normal text-sm">(เคสหายตัว & เคสจับกุมตัว)</span>
+                        </h1>
+                    </div>
+                </div>
+
+                <!-- Navigation & Google Sheets / Export Controls -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Segmented View Switcher -->
+                    <nav class="flex items-center p-1 rounded-xl bg-slate-950/90 border border-slate-800/90">
+                        <button id="nav-dashboard" onclick="switchView('dashboard')"
+                            class="flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-gradient-to-r from-sky-600 to-blue-600 text-white shadow-lg shadow-sky-600/25">
+                            <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                            <span>แดชบอร์ด & แผนที่</span>
+                        </button>
+                        <button id="nav-form" onclick="switchView('form')"
+                            class="flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            <span>ฟอร์มกรอกข้อมูล</span>
+                        </button>
+                    </nav>
+
+                    <!-- Google Sheets API Config & Sync -->
+                    <button onclick="openApiModal()"
+                        class="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-xs font-semibold transition-all">
+                        <i data-lucide="database" class="w-4 h-4"></i>
+                        <span>ตั้งค่า Google Sheets</span>
+                    </button>
+
+                    <button id="btn-sync-sheets" onclick="syncFromGoogleSheets(true)"
+                        class="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 text-xs font-semibold transition-all">
+                        <i id="sync-icon" data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        <span>ซิงก์ข้อมูล</span>
+                    </button>
+
+                    <!-- Export Excel & Print PDF -->
+                    <button onclick="exportToExcel()"
+                        class="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition-all">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                        <span>Export Excel</span>
+                    </button>
+
+                    <button onclick="printSummaryReport()"
+                        class="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700/80 text-xs font-semibold transition-all">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        <span>พิมพ์รายงาน / PDF</span>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- MAIN WORKSPACE                                                      -->
+    <!-- =================================================================== -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+        <!-- Setup Prompt Banner when API URL is not yet configured -->
+        <div id="setup-prompt-banner" class="glass-card rounded-2xl p-4 sm:p-5 border border-amber-500/35 bg-gradient-to-r from-amber-500/10 via-slate-900/85 to-sky-500/10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex items-start sm:items-center gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/35 flex items-center justify-center text-amber-400 shrink-0">
+                    <i data-lucide="plug-zap" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h2 class="text-sm sm:text-base font-bold text-white">เริ่มต้นใช้งานเชื่อมต่อ Google Sheets + Google Drive</h2>
+                    <p class="text-xs text-slate-300 mt-0.5">
+                        ปัจจุบันระบบเริ่มต้นเป็นข้อมูลว่างเปล่า (0 รายการ) เพื่อรอรับข้อมูลจริงจาก Google Sheets ของคุณ • กดปุ่ม <strong class="text-sky-300">ตั้งค่า Google Sheets</strong> เพื่อวาง Web App URL หรือกด <strong class="text-slate-200">โหลดข้อมูลตัวอย่าง UI</strong> เพื่อทดสอบหน้าจอชั่วคราว
+                    </p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button onclick="openApiModal()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-lg shadow-sky-600/20 transition-all">
+                    เชื่อมต่อ Google Sheets URL
+                </button>
+                <button onclick="loadSamplePreviewData()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition-all">
+                    โหลดข้อมูลตัวอย่าง UI
+                </button>
+            </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 1: DASHBOARD & MAP                                         -->
+        <!-- =============================================================== -->
+        <section id="view-dashboard" class="space-y-6">
+
+            <!-- Print-Only Summary Header -->
+            <div id="print-summary-banner" class="hidden border-b-2 border-slate-900 pb-4 mb-4">
+                <div class="flex justify-between items-end">
+                    <div>
+                        <h1 class="text-xl font-bold text-black">รายงานสรุปข้อมูลการติดตามชาวต่างชาติ (เคสหายตัว และ เคสจับกุมตัว)</h1>
+                        <p class="text-xs text-slate-600 mt-1">ระบบบริหารจัดการข้อมูลชาวต่างชาติ • เชื่อมต่อ Google Sheets & Google Drive</p>
+                    </div>
+                    <div id="print-summary-timestamp" class="text-xs text-slate-700"></div>
+                </div>
+            </div>
+
+            <!-- 1. TOP KPI BENTO GRID (4 CARDS) -->
+            <div id="kpi-bento" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+
+                <!-- KPI 1: Total Cases -->
+                <div class="glass-card glass-card-hover rounded-2xl p-5 relative overflow-hidden">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">ยอดรวมข้อมูลทั้งหมด</p>
+                            <div class="flex items-baseline gap-2 mt-2">
+                                <span id="kpi-total" class="font-tactical text-4xl font-bold text-white">0</span>
+                                <span class="text-xs text-slate-400">ราย</span>
+                            </div>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500/25 to-blue-600/10 border border-sky-400/30 flex items-center justify-center text-sky-400">
+                            <i data-lucide="users" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-800/80 space-y-2">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-slate-400">สัญชาติจีน <strong id="kpi-cn" class="font-tactical text-sky-300">0</strong></span>
+                            <span class="text-slate-400">เมียนมาร์ <strong id="kpi-mm" class="font-tactical text-indigo-300">0</strong></span>
+                            <span class="text-slate-400">อื่นๆ <strong id="kpi-other-nat" class="font-tactical text-slate-200">0</strong></span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden flex">
+                            <div id="bar-cn" class="bg-sky-400 h-full transition-all duration-500" style="width: 0%"></div>
+                            <div id="bar-mm" class="bg-indigo-400 h-full transition-all duration-500" style="width: 0%"></div>
+                            <div id="bar-other" class="bg-slate-400 h-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KPI 2: Missing Cases -->
+                <div class="glass-card glass-card-hover rounded-2xl p-5 relative overflow-hidden border-amber-500/25">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-amber-400"></span> เคสหายตัว
+                            </p>
+                            <div class="flex items-baseline gap-2 mt-2">
+                                <span id="kpi-missing-total" class="font-tactical text-4xl font-bold text-white">0</span>
+                                <span class="text-xs text-slate-400">ราย</span>
+                            </div>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500/25 to-orange-600/10 border border-amber-400/30 flex items-center justify-center text-amber-400">
+                            <i data-lucide="user-search" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-800/80 space-y-2">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="inline-flex items-center gap-1 text-emerald-400 font-semibold">
+                                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> พบตัวแล้ว <strong id="kpi-missing-found" class="font-tactical">0</strong>
+                            </span>
+                            <span class="inline-flex items-center gap-1 text-amber-300 font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 pulse-amber">
+                                <i data-lucide="alert-triangle" class="w-3 h-3"></i> ยังไม่พบตัว <strong id="kpi-missing-unfound" class="font-tactical">0</strong>
+                            </span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden flex">
+                            <div id="bar-found" class="bg-emerald-400 h-full transition-all duration-500" style="width: 0%"></div>
+                            <div id="bar-unfound" class="bg-amber-400 h-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KPI 3: Arrest Cases -->
+                <div class="glass-card glass-card-hover rounded-2xl p-5 relative overflow-hidden border-rose-500/25">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-rose-400 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-rose-500"></span> เคสจับกุมตัว
+                            </p>
+                            <div class="flex items-baseline gap-2 mt-2">
+                                <span id="kpi-arrest-total" class="font-tactical text-4xl font-bold text-white">0</span>
+                                <span class="text-xs text-slate-400">ราย</span>
+                            </div>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-rose-500/25 to-pink-600/10 border border-rose-400/30 flex items-center justify-center text-rose-400">
+                            <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-800/80 space-y-2">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-rose-300 font-semibold">จับกุม / ดำเนินคดี</span>
+                            <span id="kpi-arrest-pinned" class="font-tactical text-slate-300">มีพิกัด 0 จุด</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                            <div id="bar-arrest" class="bg-gradient-to-r from-rose-500 to-pink-500 h-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KPI 4: Responsible Units -->
+                <div class="glass-card glass-card-hover rounded-2xl p-5 relative overflow-hidden">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-indigo-300">หน่วยรับผิดชอบ</p>
+                            <div class="flex items-baseline gap-2 mt-2">
+                                <span id="kpi-units-count" class="font-tactical text-4xl font-bold text-white">0</span>
+                                <span class="text-xs text-slate-400">หน่วยงาน</span>
+                            </div>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500/25 to-purple-600/10 border border-indigo-400/30 flex items-center justify-center text-indigo-400">
+                            <i data-lucide="building-2" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-800/80">
+                        <div id="kpi-top-units" class="flex flex-wrap gap-1.5 text-[11px]">
+                            <span class="text-slate-500">รอข้อมูลจากระบบ...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. MAP & ANALYTICS SPLIT SECTION -->
+            <div id="map-analytics-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+                <!-- Left (7 Cols): Interactive Leaflet Map -->
+                <div class="lg:col-span-7 glass-card rounded-2xl p-5 flex flex-col justify-between space-y-4 min-w-0">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base font-bold text-white flex items-center gap-2">
+                                <i data-lucide="map-pinned" class="w-5 h-5 text-sky-400"></i>
+                                แผนที่พิกัดจุดพบตัว & จุดจับกุมตัว
+                            </h2>
+                            <p class="text-xs text-slate-400 mt-0.5">คลิกหมุดบนแผนที่เพื่อดูข้อมูลสรุปและเปิดแฟ้มประวัติเต็ม</p>
+                        </div>
+
+                        <!-- Map Filter Pills -->
+                        <div class="flex flex-wrap items-center gap-1.5 bg-slate-950/80 p-1 rounded-xl border border-slate-800">
+                            <button onclick="setMapFilter('ALL')" id="map-pill-ALL"
+                                class="map-pill px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-sky-600 text-white shadow">
+                                ทั้งหมด (<span id="map-cnt-all" class="font-tactical">0</span>)
+                            </button>
+                            <button onclick="setMapFilter('MISSING')" id="map-pill-MISSING"
+                                class="map-pill px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-amber-300 hover:bg-amber-500/10">
+                                🟡 พบตัวเคสหาย (<span id="map-cnt-missing" class="font-tactical">0</span>)
+                            </button>
+                            <button onclick="setMapFilter('ARREST')" id="map-pill-ARREST"
+                                class="map-pill px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-rose-300 hover:bg-rose-500/10">
+                                🔴 จุดจับกุมตัว (<span id="map-cnt-arrest" class="font-tactical">0</span>)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Leaflet Map Canvas -->
+                    <div class="relative flex-1 min-h-[380px] sm:min-h-[420px] rounded-xl overflow-hidden border border-slate-700/80 z-10">
+                        <div id="tactical-map" class="w-full h-full min-h-[380px] sm:min-h-[420px]"></div>
+
+                        <!-- Legend Overlay -->
+                        <div class="absolute bottom-3 left-3 z-[400] bg-[#070B14]/90 backdrop-blur-md border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs space-y-1.5 shadow-xl">
+                            <div class="font-tactical text-[11px] uppercase tracking-wider text-slate-400 font-bold">สัญลักษณ์พิกัด GPS</div>
+                            <div class="flex items-center gap-2 text-slate-200">
+                                <span class="w-3 h-3 rounded-full bg-amber-400 border-2 border-white shadow-[0_0_8px_#F59E0B]"></span>
+                                <span>จุดพบตัว / เคสหายตัว</span>
+                            </div>
+                            <div class="flex items-center gap-2 text-slate-200">
+                                <span class="w-3 h-3 rounded-full bg-rose-500 border-2 border-white shadow-[0_0_8px_#F43F5E]"></span>
+                                <span>จุดจับกุมตัว</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right (5 Cols): Chart.js Analytics -->
+                <div class="lg:col-span-5 flex flex-col gap-5 min-w-0">
+
+                    <!-- Chart 1: Doughnut Chart -->
+                    <div class="glass-card rounded-2xl p-5 flex-1 flex flex-col">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <i data-lucide="pie-chart" class="w-4 h-4 text-amber-400"></i>
+                                สัดส่วนประเภทและสถานะเคส
+                            </h3>
+                            <span class="font-tactical text-[11px] text-slate-400">CASE BREAKDOWN</span>
+                        </div>
+                        <div class="relative flex-1 min-h-[185px] flex items-center justify-center">
+                            <canvas id="statusDoughnutChart"></canvas>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none pr-24 sm:pr-28">
+                                <span class="text-[10px] uppercase tracking-wider text-slate-400">รวมทั้งหมด</span>
+                                <span id="doughnut-center-val" class="font-tactical text-2xl font-bold text-white">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chart 2: Bar Chart by Unit -->
+                    <div class="glass-card rounded-2xl p-5 flex-1 flex flex-col">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <i data-lucide="bar-chart-horizontal" class="w-4 h-4 text-indigo-400"></i>
+                                จำนวนเคสแยกตามหน่วยรับผิดชอบ
+                            </h3>
+                            <span class="font-tactical text-[11px] text-slate-400">BY UNIT</span>
+                        </div>
+                        <div class="relative flex-1 min-h-[195px]">
+                            <canvas id="unitBarChart"></canvas>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- 3. FILTERABLE & SEARCHABLE DATA TABLE -->
+            <div class="glass-card rounded-2xl overflow-hidden">
+
+                <!-- Filter & Search Bar -->
+                <div id="table-filter-bar" class="p-4 sm:p-5 border-b border-slate-800/80 space-y-4">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <!-- Category Filter Pills -->
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="setTableFilter('ALL')" id="filter-tab-ALL"
+                                class="filter-tab px-3.5 py-2 rounded-xl text-xs font-bold transition-all bg-sky-600 text-white shadow-lg shadow-sky-600/20">
+                                ทั้งหมด (<span id="cnt-tab-all" class="font-tactical">0</span>)
+                            </button>
+                            <button onclick="setTableFilter('MISSING')" id="filter-tab-MISSING"
+                                class="filter-tab px-3.5 py-2 rounded-xl text-xs font-bold transition-all bg-slate-900/90 text-amber-300 border border-amber-500/30 hover:bg-amber-500/15">
+                                🟡 เคสหายตัว (<span id="cnt-tab-missing" class="font-tactical">0</span>)
+                            </button>
+                            <button onclick="setTableFilter('ARREST')" id="filter-tab-ARREST"
+                                class="filter-tab px-3.5 py-2 rounded-xl text-xs font-bold transition-all bg-slate-900/90 text-rose-300 border border-rose-500/30 hover:bg-rose-500/15">
+                                🔴 เคสจับกุมตัว (<span id="cnt-tab-arrest" class="font-tactical">0</span>)
+                            </button>
+                            <button onclick="setTableFilter('UNFOUND')" id="filter-tab-UNFOUND"
+                                class="filter-tab px-3.5 py-2 rounded-xl text-xs font-bold transition-all bg-slate-900/90 text-red-300 border border-red-500/30 hover:bg-red-500/15">
+                                🚨 ยังไม่พบตัว (<span id="cnt-tab-unfound" class="font-tactical">0</span>)
+                            </button>
+                        </div>
+
+                        <!-- Search & Unit Filter -->
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                            <div class="relative">
+                                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                <input type="text" id="search-input" oninput="renderTable()"
+                                    placeholder="ค้นหาชื่อ, Passport, สภ., สถานที่..."
+                                    class="w-full sm:w-64 pl-10 pr-4 py-2 bg-slate-950/90 border border-slate-700/80 rounded-xl text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 transition-colors">
+                            </div>
+                            <select id="unit-filter-select" onchange="renderTable()"
+                                class="px-3.5 py-2 bg-slate-950/90 border border-slate-700/80 rounded-xl text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-sky-500">
+                                <option value="ALL">ทุกหน่วยรับผิดชอบ</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table Container -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-950/90 border-b border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                                <th class="py-3.5 px-4 text-center w-12">#</th>
+                                <th class="py-3.5 px-4 min-w-[200px]">ชื่อ-นามสกุล / หมายเหตุ</th>
+                                <th class="py-3.5 px-4 min-w-[135px]">Passport / สัญชาติ</th>
+                                <th class="py-3.5 px-4 min-w-[165px]">ประเภท & สถานะ</th>
+                                <th class="py-3.5 px-4 min-w-[230px]">ไทม์ไลน์ (ต้นทาง / เกิดเหตุ / พบตัว)</th>
+                                <th class="py-3.5 px-4 min-w-[125px]">ไฟล์แนบ & พิกัด</th>
+                                <th class="py-3.5 px-4 min-w-[140px]">หน่วยรับผิดชอบ</th>
+                                <th class="py-3.5 px-4 text-right min-w-[160px] action-col">การดำเนินการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cases-table-body" class="divide-y divide-slate-800/60 text-sm"></tbody>
+                    </table>
+                </div>
+
+                <!-- Empty State -->
+                <div id="table-empty-state" class="py-14 px-4 text-center space-y-2">
+                    <i data-lucide="folder-open" class="w-10 h-10 text-slate-600 mx-auto"></i>
+                    <p id="empty-title" class="text-sm font-semibold text-slate-300">ยังไม่มีข้อมูลในระบบ</p>
+                    <p id="empty-desc" class="text-xs text-slate-500">เชื่อมต่อ Google Sheets URL แล้วกดซิงก์ข้อมูล หรือไปที่ "ฟอร์มกรอกข้อมูล" เพื่อบันทึกเคสใหม่</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 2: DUAL ENTRY FORMS (เคสหายตัว / เคสจับกุมตัว)              -->
+        <!-- =============================================================== -->
+        <section id="view-form" class="hidden max-w-5xl mx-auto space-y-6">
+
+            <!-- Dual Category Selector Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Card 1: เคสหายตัว (Amber) -->
+                <button type="button" id="selector-card-missing" onclick="switchFormMode('missing')"
+                    class="group relative p-5 rounded-2xl border-2 border-amber-500 bg-gradient-to-br from-amber-500/20 via-slate-900/90 to-slate-950 text-left transition-all shadow-xl shadow-amber-500/10">
+                    <div class="flex items-start justify-between gap-4">
+                        <div class="flex items-center gap-3.5">
+                            <div class="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400 shrink-0">
+                                <i data-lucide="user-search" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <span class="font-tactical text-[11px] font-bold uppercase tracking-wider text-amber-400">MISSING CASE • เคสหายตัว</span>
+                                <h2 class="text-base sm:text-lg font-bold text-white mt-0.5">ฟอร์มบันทึก "เคสหายตัว"</h2>
+                                <p class="text-xs text-slate-300 mt-1">บันทึกข้อมูลบุคคลหายตัว จุดรับตัว สถานะพบตัว/ยังไม่พบตัว พิกัด และไฟล์แนบหลายไฟล์</p>
+                            </div>
+                        </div>
+                        <div id="check-icon-missing" class="w-6 h-6 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center shrink-0">
+                            <i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>
+                        </div>
+                    </div>
+                </button>
+
+                <!-- Card 2: เคสจับกุมตัว (Rose/Crimson) -->
+                <button type="button" id="selector-card-arrest" onclick="switchFormMode('arrest')"
+                    class="group relative p-5 rounded-2xl border-2 border-slate-800 hover:border-rose-500/50 bg-slate-900/60 text-left transition-all">
+                    <div class="flex items-start justify-between gap-4">
+                        <div class="flex items-center gap-3.5">
+                            <div class="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-400/30 flex items-center justify-center text-rose-400 shrink-0">
+                                <i data-lucide="shield-alert" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <span class="font-tactical text-[11px] font-bold uppercase tracking-wider text-rose-400">ARREST CASE • เคสจับกุมตัว</span>
+                                <h2 class="text-base sm:text-lg font-bold text-white mt-0.5">ฟอร์มบันทึก "เคสจับกุมตัว"</h2>
+                                <p class="text-xs text-slate-400 mt-1">บันทึกวันเวลาจับกุม สถานที่จับกุม ข้อกล่าวหา พิกัดแผนที่ และไฟล์แนบหลายไฟล์</p>
+                            </div>
+                        </div>
+                        <div id="check-icon-arrest" class="w-6 h-6 rounded-full bg-slate-800 text-transparent flex items-center justify-center shrink-0">
+                            <i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>
+                        </div>
+                    </div>
+                </button>
+            </div>
+
+            <!-- =========================================================== -->
+            <!-- FORM 1: เคสหายตัว (AMBER THEME)                              -->
+            <!-- =========================================================== -->
+            <form id="form-missing" onsubmit="submitMissingForm(event)" class="glass-card rounded-2xl p-5 sm:p-7 border-t-4 border-t-amber-500 space-y-6">
+
+                <div class="space-y-4">
+                    <div class="flex items-center gap-2.5 border-b border-slate-800 pb-2.5">
+                        <span class="font-tactical w-6 h-6 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs font-bold flex items-center justify-center">1</span>
+                        <h3 class="text-sm font-bold text-amber-300 uppercase tracking-wide">ข้อมูลส่วนบุคคล & หน่วยรับผิดชอบ</h3>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                        <div class="sm:col-span-5">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">ชื่อ - นามสกุล <span class="text-rose-400">*</span></label>
+                            <input type="text" id="m-name" required placeholder="เช่น Mr.Yu CHANGBO หรือ นาย หลี่เหิงถู"
+                                class="w-full px-3.5 py-2.5 bg-slate-950/90 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">เลขหนังสือเดินทาง (Passport)</label>
+                            <input type="text" id="m-passport" placeholder="เช่น ES7713568"
+                                class="w-full px-3.5 py-2.5 bg-slate-950/90 border border-slate-700 rounded-xl font-tactical text-sm text-white uppercase focus:outline-none focus:border-amber-500">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">สัญชาติ <span class="text-rose-400">*</span></label>
+                            <select id="m-nationality" class="w-full px-3 py-2.5 bg-slate-950/90 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500">
+                                <option value="จีน">จีน</option>
+                                <option value="เมียนมาร์">เมียนมาร์</option>
+                                <option value="ลาว">ลาว</option>
+                                <option value="กัมพูชา">กัมพูชา</option>
+                                <option value="อื่นๆ">อื่นๆ</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">อายุ (ปี)</label>
+                            <input type="number" id="m-age" min="1" max="120" placeholder="เช่น 26"
+                                class="w-full px-3.5 py-2.5 bg-slate-950/90 border border-slate-700 rounded-xl font-tactical text-sm text-white focus:outline-none focus:border-amber-500">
+                        </div>
+                        <div class="sm:col-span-12">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">หน่วยรับผิดชอบ <span class="text-rose-400">*</span></label>
+                            <input type="text" id="m-unit" required list="units-datalist" placeholder="เช่น สภ.แม่ท้อ, สภ.เมืองตาก, สภ.วังเจ้า"
+                                class="w-full px-3.5 py-2.5 bg-slate-950/90 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="flex items-center gap-2.5 border-b border-slate-800 pb-2.5">
+                        <span class="font-tactical w-6 h-6 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs font-bold flex items-center justify-center">2</span>
+                        <h3 class="text-sm font-bold text-amber-300 uppercase tracking-wide">จุดรับตัว / ต้นทาง & สถานะการพบตัว</h3>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 bg-slate-950/60 p-4 rounded-xl border border-slate-800/80">
+                        <div class="sm:col-span-3">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">วันที่รับตัว</label>
+                            <input type="text" id="m-pickup-date" placeholder="เช่น 28 ต.ค.69"
+                                class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">เวลาที่รับตัว</label>
+                            <input type="text" id="m-pickup-time" placeholder="เช่น 15.04 น."
+                                class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500">
+                        </div>
+                        <div class="sm:col-span-6">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">สถานที่รับตัว</label>
+                            <input type="text" id="m-pickup-place" placeholder="เช่น โรงแรมดีเวลล่า สุวรรณภูมิ"
+                                class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500">
+                        </div>
+
+                        <!-- Found Status Toggle -->
+                        <div class="sm:col-span-12 pt-2 border-t border-slate-800">
+                            <label class="block text-xs font-semibold text-slate-300 mb-2">สถานะการพบตัว <span class="text-rose-400">*</span></label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <button type="button" id="m-status-btn-0" onclick="setMissingStatus(0)"
+                                    class="flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-red-500 bg-red-500/15 text-red-300 font-bold text-xs sm:text-sm transition-all">
+                                    <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                                    <span>ยังไม่พบตัว (0)</span>
+                                </button>
+                                <button type="button" id="m-status-btn-1" onclick="setMissingStatus(1)"
+                                    class="flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-slate-800 bg-slate-900/70 text-slate-400 font-bold text-xs sm:text-sm hover:border-emerald-500/50 transition-all">
+                                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                                    <span>พบตัวแล้ว (1)</span>
+                                </button>
+                            </div>
+                            <input type="hidden" id="m-found-status" value="0">
+                        </div>
+
+                        <div class="sm:col-span-3">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">วันที่เกิดเหตุ / วันที่พบตัว</label>
+                            <input type="text" id="m-incident-date" placeholder="เช่น 28 ต.ค.69"
+                                class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">เวลาที่เกิดเหตุ / เวลาที่พบตัว</label>
+                            <input type="text" id="m-incident-time" placeholder="เช่น 01.00 น."
+                                class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500">
+                        </div>
+                        <div class="sm:col-span-6">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">สถานที่พบตัว</label>
+                            <input type="text" id="m-found-place" placeholder="ระบุสถานที่พบตัว (หากยังไม่พบ ระบบจะใส่ 'ยังไม่พบตัว')"
+                                class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Map Picker & Note -->
+                <div class="space-y-4">
+                    <div class="flex items-center gap-2.5 border-b border-slate-800 pb-2.5">
+                        <span class="font-tactical w-6 h-6 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs font-bold flex items-center justify-center">3</span>
+                        <h3 class="text-sm font-bold text-amber-300 uppercase tracking-wide">ปักหมุดพิกัด GPS & หมายเหตุ</h3>
+                    </div>
+
+                    <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800/80 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
+                                <i data-lucide="crosshair" class="w-4 h-4"></i> คลิกบนแผนที่เพื่อปักหมุดพิกัดจุดพบตัว
+                            </span>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="text" id="m-lat" placeholder="Latitude" class="w-32 px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg font-tactical text-xs text-white focus:outline-none focus:border-amber-500">
+                                <input type="text" id="m-lng" placeholder="Longitude" class="w-32 px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg font-tactical text-xs text-white focus:outline-none focus:border-amber-500">
+                                <button type="button" onclick="clearFormPin('m')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">ล้างหมุด</button>
+                            </div>
+                        </div>
+                        <div id="missing-picker-map" class="w-full h-56 rounded-xl border border-slate-700 overflow-hidden z-10"></div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">หมายเหตุ / พฤติการณ์ <span class="text-rose-400">*</span></label>
+                        <textarea id="m-note" rows="2" required placeholder="เช่น เคสกักขังคนจีน, หลอกไปประเทศเพื่อนบ้าน, ขอความช่วยเหลือ"
+                            class="w-full px-3.5 py-2.5 bg-slate-950/90 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500"></textarea>
+                    </div>
+                </div>
+
+                <!-- Multi-File Drag & Drop -->
+                <div class="space-y-3">
+                    <div class="flex items-center gap-2.5 border-b border-slate-800 pb-2.5">
+                        <span class="font-tactical w-6 h-6 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs font-bold flex items-center justify-center">4</span>
+                        <h3 class="text-sm font-bold text-amber-300 uppercase tracking-wide">แนบไฟล์รูปภาพ & PDF (อัปโหลดขึ้น Google Drive หลายไฟล์)</h3>
+                    </div>
+
+                    <div id="m-dropzone" ondragover="handleDragOver(event, 'm-dropzone')" ondragleave="handleDragLeave(event, 'm-dropzone')" ondrop="handleDrop(event, 'missing', 'm-dropzone')"
+                        class="p-6 rounded-2xl border-2 border-dashed border-amber-500/35 bg-slate-950/60 hover:bg-amber-500/5 transition-all text-center space-y-2.5">
+                        <div class="w-11 h-11 rounded-full bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 mx-auto">
+                            <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-white">ลากไฟล์รูปภาพ (JPG, PNG) หรือไฟล์ PDF มาวางที่นี่</p>
+                            <p class="text-xs text-slate-400 mt-0.5">เลือกได้หลายไฟล์พร้อมกัน ระบบจะส่งไปเก็บที่ Google Drive และบันทึกลิงก์ลง Google Sheets</p>
+                        </div>
+                        <label class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-bold cursor-pointer transition-all">
+                            <i data-lucide="folder-plus" class="w-4 h-4"></i>
+                            <span>เลือกไฟล์จากเครื่อง</span>
+                            <input type="file" multiple accept="image/*,.pdf,application/pdf" onchange="handleFilesAdded(event.target.files, 'missing')" class="hidden">
+                        </label>
+                    </div>
+
+                    <div id="m-attachments-preview" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-end gap-3">
+                    <button type="button" onclick="switchView('dashboard')" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold text-slate-300 transition-colors">
+                        ยกเลิก
+                    </button>
+                    <button type="submit" id="btn-submit-missing" class="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/25 transition-all">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>บันทึกเคสหายตัว</span>
+                    </button>
+                </div>
+            </form>
+
+            <!-- =========================================================== -->
+            <!-- FORM 2: เคสจับกุมตัว (ROSE/CRIMSON THEME)                    -->
+            <!-- =========================================================== -->
+            <form id="form-arrest" onsubmit="submitArrestForm(event)" class="hidden glass-card rounded-2xl p-5 sm:p-7 border-t-4 border-t-rose-500 space-y-6">
+
+                <div class="space-y-4">
+                    <div class="flex items-center gap-2.5 border-b border-slate-800 pb-2.5">
+                        <span class="font-tactical w-6 h-6 rounded-lg bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-bold flex items-center justify-center">1</span>
+                        <h3 class="text-sm font-bold text-rose-300 uppercase tracking-wide">ข้อมูลผู้ถูกจับกุม & หน่วยรับผิดชอบ</h3>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                        <div class="sm:col-span-5">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">ชื่อ - นามสกุล <span class="text-rose-400">*</span></label>
+                            <input type="text" id="a-name" required placeholder="เช่น นายกวนเจียหวัง ไม่มีชื่อสกุล"
+                                class="w-full px-3.5 py-2.5 bg-slate-950/90 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-rose-500">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">เลขหนังสือเดินทาง (Passport)</label>
+                            <input type="text" id="a-passport" placeholder="เช่น ED4493180"
+                                class="w-full px-3.5 py-2.5 bg-slate-950/90 border border-slate-700 rounded-xl font-tactical text-sm text-white uppercase focus:outline-none focus:border-rose-500">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">สัญชาติ <span class="text-rose-400">*</span></label>
+                            <select id="a-nationality" class="w-full px-3 py-2.5 bg-slate-950/90 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-rose-500">
+                                <option value="จีน">จีน</option>
+                                <option value="เมียนมาร์">เมียนมาร์</option>
+                                <option value="ลาว">ลาว</option>
+                                <option value="กัมพูชา">กัมพูชา</option>
+                                <option value="อื่นๆ">อื่นๆ</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">อายุ (ปี)</label>
+                            <input type="number" id="a-age" min="1" max="120" placeholder="เช่น 26"
+                                class="w-full px-3.5 py-2.5 bg-slate-950/90 border border-slate-700 rounded-xl font-tactical text-sm text-white focus:outline-none focus:border-rose-500">
+                        </div>
+                        <div class="sm:col-span-12">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">หน่วยรับผิดชอบ <span class="text-rose-400">*</span></label>
+                            <input type="text" id="a-unit" required list="units-datalist" placeholder="เช่น สภ.พบพระ"
+                                class="w-full px-3.5 py-2.5 bg-slate-950/90 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-rose-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="flex items-center gap-2.5 border-b border-slate-800 pb-2.5">
+                        <span class="font-tactical w-6 h-6 rounded-lg bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-bold flex items-center justify-center">2</span>
+                        <h3 class="text-sm font-bold text-rose-300 uppercase tracking-wide">วันเวลาจับกุม สถานที่จับกุม & ข้อกล่าวหา</h3>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 bg-slate-950/60 p-4 rounded-xl border border-slate-800/80">
+                        <div class="sm:col-span-3">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">วันที่จับกุม <span class="text-rose-400">*</span></label>
+                            <input type="text" id="a-date" required placeholder="เช่น 27 พ.ย.69"
+                                class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-rose-500">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">เวลาจับกุม <span class="text-rose-400">*</span></label>
+                            <input type="text" id="a-time" required placeholder="เช่น 19.52 น."
+                                class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-rose-500">
+                        </div>
+                        <div class="sm:col-span-6">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">สถานที่จับกุม <span class="text-rose-400">*</span></label>
+                            <input type="text" id="a-place" required placeholder="เช่น บริเวณตะเข็บชายแดนริมแม่น้ำเมย บ้านวาเลย์ใต้ อ.พบพระ จ.ตาก"
+                                class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-rose-500">
+                        </div>
+
+                        <!-- Quick Charges Checkboxes + Custom Input -->
+                        <div class="sm:col-span-12 pt-2 border-t border-slate-800 space-y-2.5">
+                            <label class="block text-xs font-semibold text-rose-300">ข้อกล่าวหา (เลือกได้หลายข้อ หรือกรอกเพิ่มเติม):</label>
+                            <div class="grid grid-cols-1 gap-2">
+                                <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-rose-500/40 cursor-pointer">
+                                    <input type="checkbox" name="a-charge-box" value="เป็นบุคคลต่างด้าวเข้ามาในราชอาณาจักรโดยไม่ได้รับอนุญาต" class="mt-0.5 rounded text-rose-500 focus:ring-rose-500 bg-slate-950 border-slate-700">
+                                    <span class="text-xs sm:text-sm text-slate-200">1. เป็นบุคคลต่างด้าวเข้ามาในราชอาณาจักรโดยไม่ได้รับอนุญาต</span>
+                                </label>
+                                <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-rose-500/40 cursor-pointer">
+                                    <input type="checkbox" name="a-charge-box" value="ร่วมกันมีและใช้ซึ่งเครื่องวิทยุคมนาคมโดยไม่ได้รับอนุญาต" class="mt-0.5 rounded text-rose-500 focus:ring-rose-500 bg-slate-950 border-slate-700">
+                                    <span class="text-xs sm:text-sm text-slate-200">2. ร่วมกันมีและใช้ซึ่งเครื่องวิทยุคมนาคมโดยไม่ได้รับอนุญาต</span>
+                                </label>
+                                <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-rose-500/40 cursor-pointer">
+                                    <input type="checkbox" name="a-charge-box" value="ร่วมกันจัดตั้งสถานีวิทยุคมนาคมโดยไม่ได้รับใบอนุญาต" class="mt-0.5 rounded text-rose-500 focus:ring-rose-500 bg-slate-950 border-slate-700">
+                                    <span class="text-xs sm:text-sm text-slate-200">3. ร่วมกันจัดตั้งสถานีวิทยุคมนาคมโดยไม่ได้รับใบอนุญาต</span>
+                                </label>
+                            </div>
+                            <input type="text" id="a-custom-charge" placeholder="ข้อกล่าวหาเพิ่มเติม (ถ้ามี)..."
+                                class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-rose-500">
+                            <input type="text" id="a-note" placeholder="หมายเหตุเพิ่มเติม (ถ้ามี)..."
+                                class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-rose-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Map Picker -->
+                <div class="space-y-4">
+                    <div class="flex items-center gap-2.5 border-b border-slate-800 pb-2.5">
+                        <span class="font-tactical w-6 h-6 rounded-lg bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-bold flex items-center justify-center">3</span>
+                        <h3 class="text-sm font-bold text-rose-300 uppercase tracking-wide">ปักหมุดพิกัด GPS จุดจับกุมตัว</h3>
+                    </div>
+
+                    <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800/80 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-semibold text-rose-300 flex items-center gap-1.5">
+                                <i data-lucide="crosshair" class="w-4 h-4"></i> คลิกบนแผนที่เพื่อปักหมุดพิกัดจุดจับกุมตัว
+                            </span>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="text" id="a-lat" placeholder="Latitude" class="w-32 px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg font-tactical text-xs text-white focus:outline-none focus:border-rose-500">
+                                <input type="text" id="a-lng" placeholder="Longitude" class="w-32 px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg font-tactical text-xs text-white focus:outline-none focus:border-rose-500">
+                                <button type="button" onclick="clearFormPin('a')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">ล้างหมุด</button>
+                            </div>
+                        </div>
+                        <div id="arrest-picker-map" class="w-full h-56 rounded-xl border border-slate-700 overflow-hidden z-10"></div>
+                    </div>
+                </div>
+
+                <!-- Multi-File Drag & Drop -->
+                <div class="space-y-3">
+                    <div class="flex items-center gap-2.5 border-b border-slate-800 pb-2.5">
+                        <span class="font-tactical w-6 h-6 rounded-lg bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-bold flex items-center justify-center">4</span>
+                        <h3 class="text-sm font-bold text-rose-300 uppercase tracking-wide">แนบไฟล์รูปภาพ & PDF (อัปโหลดขึ้น Google Drive หลายไฟล์)</h3>
+                    </div>
+
+                    <div id="a-dropzone" ondragover="handleDragOver(event, 'a-dropzone')" ondragleave="handleDragLeave(event, 'a-dropzone')" ondrop="handleDrop(event, 'arrest', 'a-dropzone')"
+                        class="p-6 rounded-2xl border-2 border-dashed border-rose-500/35 bg-slate-950/60 hover:bg-rose-500/5 transition-all text-center space-y-2.5">
+                        <div class="w-11 h-11 rounded-full bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 mx-auto">
+                            <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-white">ลากไฟล์รูปภาพ (JPG, PNG) หรือบันทึกจับกุม PDF มาวางที่นี่</p>
+                            <p class="text-xs text-slate-400 mt-0.5">เลือกได้หลายไฟล์พร้อมกัน ระบบจะส่งไปเก็บที่ Google Drive และบันทึกลิงก์ลง Google Sheets</p>
+                        </div>
+                        <label class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-xs font-bold cursor-pointer transition-all">
+                            <i data-lucide="folder-plus" class="w-4 h-4"></i>
+                            <span>เลือกไฟล์จากเครื่อง</span>
+                            <input type="file" multiple accept="image/*,.pdf,application/pdf" onchange="handleFilesAdded(event.target.files, 'arrest')" class="hidden">
+                        </label>
+                    </div>
+
+                    <div id="a-attachments-preview" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-end gap-3">
+                    <button type="button" onclick="switchView('dashboard')" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold text-slate-300 transition-colors">
+                        ยกเลิก
+                    </button>
+                    <button type="submit" id="btn-submit-arrest" class="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-500 hover:to-pink-500 text-white font-bold text-sm shadow-lg shadow-rose-600/25 transition-all">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>บันทึกเคสจับกุมตัว</span>
+                    </button>
+                </div>
+            </form>
+
+            <datalist id="units-datalist">
+                <option value="สภ.พบพระ">
+                <option value="สภ.แม่ท้อ">
+                <option value="สภ.เมืองตาก">
+                <option value="สภ.วังเจ้า">
+                <option value="สภ.แม่สอด">
+                <option value="สภ.ภูพิงคราชนิเวศน์">
+                <option value="กองบัญชาการตำรวจท่องเที่ยว">
+                <option value="บก.สอท.2">
+            </datalist>
+        </section>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- GOOGLE APPS SCRIPT CONNECTION MODAL                                 -->
+    <!-- =================================================================== -->
+    <div id="api-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+        <div class="glass-card rounded-2xl max-w-xl w-full p-6 border border-slate-700/80 space-y-5">
+            <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-3.5">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-500/30 flex items-center justify-center text-sky-400">
+                        <i data-lucide="database" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-white">ตั้งค่าการเชื่อมต่อ Google Sheets & Google Drive</h2>
+                        <p class="text-xs text-slate-400">วาง Web App URL ที่ได้จากการ Deploy Google Apps Script</p>
+                    </div>
+                </div>
+                <button onclick="closeApiModal()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <label class="block text-xs font-semibold text-slate-300">Google Apps Script Web App URL</label>
+                <input type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                    class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl font-tactical text-xs sm:text-sm text-white focus:outline-none focus:border-sky-500">
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                    • ตรวจสอบว่า Deploy Web App โดยตั้งค่า <strong>Execute as: Me</strong> และ <strong>Who has access: Anyone</strong><br>
+                    • URL จะถูกบันทึกไว้ในเบราว์เซอร์เครื่องนี้ (localStorage) และใช้สำหรับดึงข้อมูล (`GET`), บันทึกเคสพร้อมอัปโหลดไฟล์ขึ้น Drive (`POST`), และอัปเดตสถานะพบตัว (`POST`)
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800">
+                <button type="button" onclick="clearApiUrl()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">
+                    ล้าง URL
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeApiModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">
+                        ยกเลิก
+                    </button>
+                    <button type="button" onclick="saveAndTestApiUrl()" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-lg shadow-sky-600/25">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        <span>บันทึกและทดสอบเชื่อมต่อ</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MARK FOUND UPDATE MODAL (UPDATES GOOGLE SHEETS)                     -->
+    <!-- =================================================================== -->
+    <div id="found-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+        <div class="glass-card rounded-2xl max-w-lg w-full p-6 border border-emerald-500/35 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h2 class="text-base font-bold text-emerald-300 flex items-center gap-2">
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                    <span>อัปเดตสถานะ "พบตัวแล้ว"</span>
+                </h2>
+                <button onclick="closeFoundModal()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <form id="found-update-form" onsubmit="submitFoundUpdate(event)" class="space-y-3.5">
+                <input type="hidden" id="fm-id">
+                <p id="fm-person-label" class="text-sm font-bold text-white"></p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">วันที่พบตัว</label>
+                        <input type="text" id="fm-date" placeholder="เช่น 28 ต.ค.69" class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">เวลาที่พบตัว</label>
+                        <input type="text" id="fm-time" placeholder="เช่น 14.30 น." class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">สถานที่พบตัว <span class="text-rose-400">*</span></label>
+                    <input type="text" id="fm-place" required placeholder="ระบุสถานที่พบตัว" class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Latitude (ถ้ามี)</label>
+                        <input type="text" id="fm-lat" placeholder="16.8482" class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl font-tactical text-xs text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Longitude (ถ้ามี)</label>
+                        <input type="text" id="fm-lng" placeholder="99.0435" class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl font-tactical text-xs text-white">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeFoundModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-300">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">ยืนยันพบตัวแล้ว</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- FULL DETAIL MODAL (DOSSIER + GALLERY + PDF VIEWER + PRINT A4)     -->
+    <!-- =================================================================== -->
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md">
+        <div id="detail-modal-card" class="glass-card rounded-2xl max-w-4xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-700/80">
+
+            <!-- Print Header -->
+            <div id="dossier-print-header" class="hidden p-6 border-b-2 border-slate-900">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <h1 class="text-xl font-bold text-black">แบบรายงานประวัติชาวต่างชาติ (Case Dossier)</h1>
+                        <p class="text-xs text-slate-600 mt-1">ระบบติดตามข้อมูลชาวต่างชาติ • เชื่อมต่อ Google Sheets & Google Drive</p>
+                    </div>
+                    <div id="dossier-print-date" class="text-xs text-slate-700 text-right"></div>
+                </div>
+            </div>
+
+            <!-- Banner Header -->
+            <div id="modal-top-banner" class="p-5 sm:p-6 border-b border-slate-800 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                <div>
+                    <div id="modal-badges" class="flex flex-wrap items-center gap-2 mb-2"></div>
+                    <h2 id="modal-name" class="text-xl sm:text-2xl font-bold text-white tracking-tight"></h2>
+                    <p id="modal-case-code" class="font-tactical text-xs text-slate-400 mt-0.5"></p>
+                </div>
+
+                <div class="flex items-center gap-2 no-print self-start">
+                    <button onclick="printSingleDossier()"
+                        class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-lg shadow-sky-600/20 transition-all">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        <span>พิมพ์ใบประวัติ / บันทึก PDF</span>
+                    </button>
+                    <button onclick="closeDetailModal()" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 transition-colors">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dossier Body -->
+            <div class="p-5 sm:p-6 space-y-6">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-950/80 p-4 rounded-xl border border-slate-800/90">
+                    <div>
+                        <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Passport</span>
+                        <span id="modal-passport" class="font-tactical text-sm font-bold text-white mt-1 block"></span>
+                    </div>
+                    <div>
+                        <span class="text-[11px] uppercase tracking-wider text-slate-400 block">สัญชาติ</span>
+                        <span id="modal-nationality" class="text-sm font-bold text-white mt-1 block"></span>
+                    </div>
+                    <div>
+                        <span class="text-[11px] uppercase tracking-wider text-slate-400 block">หน่วยรับผิดชอบ</span>
+                        <span id="modal-unit" class="text-sm font-bold text-indigo-300 mt-1 block"></span>
+                    </div>
+                    <div>
+                        <span class="text-[11px] uppercase tracking-wider text-slate-400 block">พิกัด GPS</span>
+                        <span id="modal-gps" class="font-tactical text-xs font-bold text-emerald-400 mt-1.5 block"></span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <div class="lg:col-span-6 bg-slate-950/60 p-4 rounded-xl border border-slate-800/90">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3.5 flex items-center gap-1.5">
+                            <i data-lucide="git-commit-horizontal" class="w-4 h-4 text-sky-400"></i>
+                            ไทม์ไลน์เหตุการณ์
+                        </h3>
+                        <div id="modal-timeline" class="relative pl-6 border-l-2 border-slate-700 space-y-4 ml-2"></div>
+                    </div>
+
+                    <div class="lg:col-span-6 bg-slate-950/60 p-4 rounded-xl border border-slate-800/90 flex flex-col">
+                        <div class="flex items-center justify-between mb-2.5">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                <i data-lucide="map-pin" class="w-4 h-4 text-emerald-400"></i>
+                                แผนที่พิกัดจุดพบตัว / จุดจับกุม
+                            </h3>
+                            <a id="modal-google-maps-btn" href="#" target="_blank" rel="noopener noreferrer"
+                                class="text-[11px] font-semibold text-sky-400 hover:text-sky-300 flex items-center gap-1 no-print">
+                                <span>เปิดใน Google Maps</span>
+                                <i data-lucide="external-link" class="w-3 h-3"></i>
+                            </a>
+                        </div>
+                        <div class="relative flex-1 min-h-[200px] rounded-xl overflow-hidden border border-slate-700/80">
+                            <div id="modal-mini-map" class="w-full h-full min-h-[200px]"></div>
+                            <div id="modal-no-gps-overlay" class="hidden absolute inset-0 bg-slate-950 flex flex-col items-center justify-center text-slate-500 text-xs p-4 text-center">
+                                <i data-lucide="map-pin-off" class="w-7 h-7 mb-2 text-slate-600"></i>
+                                <span>ไม่มีพิกัด GPS ในระบบ</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="modal-remarks-card" class="p-4 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <h3 id="modal-remarks-title" class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">ข้อกล่าวหา / หมายเหตุ</h3>
+                    <p id="modal-remarks-body" class="text-sm text-slate-200 leading-relaxed whitespace-pre-line"></p>
+                </div>
+
+                <!-- Attachments Gallery & PDF Viewer -->
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                            <i data-lucide="paperclip" class="w-4 h-4 text-sky-400"></i>
+                            ไฟล์แนบบน Google Drive (<span id="modal-files-count" class="font-tactical text-white">0</span> ไฟล์)
+                        </h3>
+                        <span class="text-[11px] text-slate-400 no-print">คลิกรูปภาพเพื่อขยาย หรือเปิดดูไฟล์ PDF</span>
+                    </div>
+
+                    <div id="modal-images-gallery" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5"></div>
+                    <div id="modal-pdfs-container" class="space-y-2.5"></div>
+
+                    <div id="modal-pdf-reader" class="hidden bg-slate-950 border border-slate-700 rounded-xl p-3 space-y-2.5 no-print">
+                        <div class="flex items-center justify-between">
+                            <span id="modal-pdf-reader-title" class="text-xs font-bold text-sky-400 flex items-center gap-1.5">
+                                <i data-lucide="file-text" class="w-4 h-4"></i> กำลังแสดงเอกสาร PDF
+                            </span>
+                            <button onclick="closePdfReader()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">
+                                ปิดพรีวิว PDF
+                            </button>
+                        </div>
+                        <iframe id="modal-pdf-iframe" class="w-full h-[420px] rounded-lg bg-white" src=""></iframe>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4 sm:p-5 border-t border-slate-800 bg-slate-950/70 flex flex-wrap items-center justify-between gap-3 no-print">
+                <div id="modal-footer-actions"></div>
+                <button onclick="closeDetailModal()" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold text-white transition-colors ml-auto">
+                    ปิดหน้าต่าง
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Full-Screen Image Lightbox -->
+    <div id="image-lightbox" onclick="closeImageLightbox()" class="fixed inset-0 z-[70] hidden items-center justify-center p-4 bg-black/92 backdrop-blur-lg cursor-zoom-out">
+        <div class="max-w-5xl max-h-[92vh] flex flex-col items-center">
+            <img id="lightbox-image" src="" alt="Evidence Preview" class="max-w-full max-h-[82vh] rounded-2xl border border-slate-700 shadow-2xl object-contain">
+            <div class="mt-3 flex items-center gap-3 bg-slate-900/95 px-4 py-2 rounded-full border border-slate-700">
+                <span id="lightbox-label" class="text-xs sm:text-sm text-slate-200 font-medium"></span>
+                <span class="text-xs text-slate-500">• คลิกเพื่อปิด</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- JAVASCRIPT APPLICATION LOGIC                                        -->
+    <!-- =================================================================== -->
+    <script>
+        const STORAGE_KEY_GAS_URL = 'FOREIGN_CASE_GAS_WEBAPP_URL_V1';
+
+        // Starts completely empty so the user begins cleanly with their Google Sheet
+        let casesData = [];
+        let isDemoPreview = false;
+        let isSyncing = false;
+
+        let activeTableFilter = 'ALL';
+        let activeMapFilter = 'ALL';
+        let doughnutChart = null;
+        let unitBarChart = null;
+
+        let tacticalMap = null;
+        let tacticalMarkersGroup = null;
+        let missingPickerMap = null;
+        let missingPickerPin = null;
+        let arrestPickerMap = null;
+        let arrestPickerPin = null;
+        let modalMiniMap = null;
+
+        // Staged files for upload: { name, type, size, dataUrl, base64 }
+        let stagedMissingFiles = [];
+        let stagedArrestFiles = [];
+
+        // -------------------------------------------------------------------
+        // 1. GOOGLE APPS SCRIPT CONNECTION & SYNC
+        // -------------------------------------------------------------------
+        function getGasUrl() {
+            return (localStorage.getItem(STORAGE_KEY_GAS_URL) || '').trim();
+        }
+
+        function updateConnectionUI(state, customLabel) {
+            const badge = document.getElementById('sync-status-badge');
+            const dot = document.getElementById('header-pulse-dot');
+            const banner = document.getElementById('setup-prompt-banner');
+
+            if (state === 'connected') {
+                badge.className = "inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>${customLabel || 'เชื่อมต่อ Google Sheets แล้ว'}`;
+                dot.className = "absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#070B14]";
+                if (!isDemoPreview) banner.classList.add('hidden');
+            } else if (state === 'syncing') {
+                badge.className = "inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30";
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-ping"></span>${customLabel || 'กำลังซิงก์ Google Sheets...'}`;
+                dot.className = "absolute -top-1 -right-1 w-3 h-3 rounded-full bg-sky-400 border-2 border-[#070B14]";
+            } else if (state === 'error') {
+                badge.className = "inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30";
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>${customLabel || 'การเชื่อมต่อขัดข้อง'}`;
+                dot.className = "absolute -top-1 -right-1 w-3 h-3 rounded-full bg-rose-500 border-2 border-[#070B14]";
+            } else {
+                badge.className = "inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30";
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>${customLabel || 'ยังไม่ได้เชื่อม Google Sheets'}`;
+                dot.className = "absolute -top-1 -right-1 w-3 h-3 rounded-full bg-amber-400 border-2 border-[#070B14]";
+                banner.classList.remove('hidden');
+            }
+        }
+
+        function openApiModal() {
+            document.getElementById('gas-url-input').value = getGasUrl();
+            const modal = document.getElementById('api-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeApiModal() {
+            const modal = document.getElementById('api-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function clearApiUrl() {
+            localStorage.removeItem(STORAGE_KEY_GAS_URL);
+            document.getElementById('gas-url-input').value = '';
+            isDemoPreview = false;
+            casesData = [];
+            updateConnectionUI('disconnected');
+            refreshDashboard();
+            showToast('ล้างค่า Google Sheets URL แล้ว (ตารางกลับเป็นค่าว่าง)', 'amber');
+        }
+
+        async function saveAndTestApiUrl() {
+            const url = document.getElementById('gas-url-input').value.trim();
+            if (!url || !url.startsWith('https://script.google.com/')) {
+                showToast('กรุณากรอก Google Apps Script Web App URL ให้ถูกต้อง (ขึ้นต้นด้วย https://script.google.com/)', 'rose');
+                return;
+            }
+            localStorage.setItem(STORAGE_KEY_GAS_URL, url);
+            isDemoPreview = false;
+            closeApiModal();
+            await syncFromGoogleSheets(true);
+        }
+
+        async function syncFromGoogleSheets(showFeedback = false) {
+            const url = getGasUrl();
+            if (!url) {
+                updateConnectionUI('disconnected');
+                if (showFeedback) openApiModal();
+                return;
+            }
+            if (isSyncing) return;
+
+            isSyncing = true;
+            const icon = document.getElementById('sync-icon');
+            if (icon) icon.classList.add('animate-spin');
+            updateConnectionUI('syncing', 'กำลังดึงข้อมูลจาก Google Sheets...');
+
+            try {
+                const res = await fetch(`${url}?t=${Date.now()}`, { method: 'GET' });
+                const data = await res.json();
+                if (data.status !== 'success') {
+                    throw new Error(data.message || 'ไม่สามารถอ่านข้อมูลจาก Google Sheets ได้');
+                }
+
+                isDemoPreview = false;
+                casesData = (data.records || []).map((r, idx) => normalizeRecord(r, idx + 1));
+                updateConnectionUI('connected', `ซิงก์สำเร็จ (${casesData.length} รายการ)`);
+                refreshDashboard();
+                if (showFeedback) {
+                    showToast(`ดึงข้อมูลจาก Google Sheets สำเร็จ (${casesData.length} รายการ)`, 'emerald');
+                }
+            } catch (err) {
+                console.error(err);
+                updateConnectionUI('error', 'เชื่อมต่อ Google Sheets ไม่สำเร็จ');
+                if (showFeedback) {
+                    showToast(`เชื่อมต่อไม่สำเร็จ: ${err.message}`, 'rose');
+                }
+            } finally {
+                isSyncing = false;
+                if (icon) icon.classList.remove('animate-spin');
+            }
+        }
+
+        function normalizeRecord(r, fallbackId) {
+            const isArrest = r.type === 'arrest' || r.caseType === 'เคสจับกุมตัว' || Boolean(r.charge && !r.pickupPlace);
+            const foundStatus = Number(r.foundStatus) === 1 ? 1 : 0;
+            const lat = (r.lat !== null && r.lat !== undefined && r.lat !== '' && !isNaN(Number(r.lat))) ? Number(r.lat) : null;
+            const lng = (r.lng !== null && r.lng !== undefined && r.lng !== '' && !isNaN(Number(r.lng))) ? Number(r.lng) : null;
+
+            const rawFiles = Array.isArray(r.files) ? r.files : (Array.isArray(r.attachments) ? r.attachments : []);
+            const files = rawFiles.map(f => {
+                const isPdf = (f.type && f.type.includes('pdf')) || (f.name && f.name.toLowerCase().endsWith('.pdf'));
+                return {
+                    name: f.name || 'attachment',
+                    type: f.type || (isPdf ? 'application/pdf' : 'image/jpeg'),
+                    isPdf: isPdf,
+                    url: f.url || f.dataUrl || '',
+                    driveUrl: f.driveUrl || f.url || ''
+                };
+            });
+
+            return {
+                id: Number(r.id) || fallbackId,
+                type: isArrest ? 'arrest' : 'missing',
+                caseType: isArrest ? 'เคสจับกุมตัว' : 'เคสหายตัว',
+                name: r.name || '-',
+                passport: r.passport || '-',
+                nationality: r.nationality || '-',
+                pickupDate: r.pickupDate || '',
+                pickupTime: r.pickupTime || '',
+                pickupPlace: r.pickupPlace || '-',
+                incidentDate: r.incidentDate || '',
+                incidentTime: r.incidentTime || '-',
+                foundPlace: r.foundPlace || (foundStatus === 1 ? '-' : 'ยังไม่พบตัว'),
+                foundStatus: isArrest ? 1 : foundStatus,
+                charge: r.charge || r.charges || '',
+                note: r.note || '',
+                unit: r.unit || '-',
+                lat: lat,
+                lng: lng,
+                files: files
+            };
+        }
+
+        async function postToGoogleSheets(payload) {
+            const url = getGasUrl();
+            if (!url) return { offline: true };
+
+            // Apps Script web apps accept text/plain POST cleanly without preflight blocks
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (data.status !== 'success') {
+                throw new Error(data.message || 'บันทึกข้อมูลลง Google Sheets ไม่สำเร็จ');
+            }
+            return data;
+        }
+
+        // Optional local UI preview helper (clearly marked as demo)
+        function loadSamplePreviewData() {
+            const sampleSvg = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360"><rect width="600" height="360" fill="#0F172A"/><text x="300" y="170" font-family="sans-serif" font-size="20" fill="#38BDF8" text-anchor="middle">ตัวอย่างภาพหลักฐาน (Demo Preview)</text><text x="300" y="205" font-family="sans-serif" font-size="13" fill="#94A3B8" text-anchor="middle">ข้อมูลจำลองสำหรับดูหน้าตา Dashboard & แผนที่</text></svg>`);
+            isDemoPreview = true;
+            casesData = [
+                normalizeRecord({
+                    id: 1, type: 'missing', name: 'Mr.Yu CHANGBO', passport: 'ES7713568', nationality: 'จีน',
+                    pickupDate: '28 ต.ค.69', pickupTime: '15.04 น.', pickupPlace: 'โรงแรมดีเวลล่า สุวรรณภูมิ',
+                    incidentDate: '28 ต.ค.69', incidentTime: '01.00 น.', foundPlace: 'จุดตรวจแม่ท้อ อ.เมือง จ.ตาก',
+                    foundStatus: 1, note: 'เคสกักขังคนจีน (ข้อมูลตัวอย่าง)', unit: 'สภ.แม่ท้อ', lat: 16.8482, lng: 99.0435,
+                    files: [{ name: 'sample_evidence.jpg', type: 'image/jpeg', url: sampleSvg }]
+                }, 1),
+                normalizeRecord({
+                    id: 2, type: 'missing', name: 'MR. ZHAO CHANGLIN', passport: 'E94531992', nationality: 'จีน',
+                    pickupDate: '12 พ.ย.69', pickupTime: '11.00 น.', pickupPlace: 'โรงแรม dwella suvarnabhumi',
+                    foundPlace: 'ยังไม่พบตัว', foundStatus: 0, note: 'อยู่ระหว่างติดตามตัว (ข้อมูลตัวอย่าง)', unit: 'สภ.เมืองตาก'
+                }, 2),
+                normalizeRecord({
+                    id: 3, type: 'arrest', name: 'นายกวนเจียหวัง อายุ 29 ปี', passport: 'ED4493180', nationality: 'จีน',
+                    incidentDate: '27 พ.ย.69', incidentTime: '19.52 น.', foundPlace: 'บ้านวาเลย์ใต้ อ.พบพระ จ.ตาก',
+                    foundStatus: 1, charge: '1.เป็นบุคคลต่างด้าวเข้ามาในราชอาณาจักรโดยไม่ได้รับอนุญาต', note: 'ข้อมูลตัวอย่าง',
+                    unit: 'สภ.พบพระ', lat: 16.2985, lng: 98.7012, files: []
+                }, 3)
+            ];
+            updateConnectionUI('connected', 'โหมดตัวอย่าง UI (ยังไม่เชื่อม Sheet จริง)');
+            refreshDashboard();
+            showToast('โหลดข้อมูลตัวอย่าง UI แล้ว (เมื่อเชื่อม Google Sheets จริงจะโหลดข้อมูลจากชีตแทน)', 'sky');
+        }
+
+        // -------------------------------------------------------------------
+        // 2. VIEW & FORM SWITCHING
+        // -------------------------------------------------------------------
+        function switchView(view) {
+            const dashView = document.getElementById('view-dashboard');
+            const formView = document.getElementById('view-form');
+            const navDash = document.getElementById('nav-dashboard');
+            const navForm = document.getElementById('nav-form');
+
+            if (view === 'dashboard') {
+                dashView.classList.remove('hidden');
+                formView.classList.add('hidden');
+                navDash.className = "flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-gradient-to-r from-sky-600 to-blue-600 text-white shadow-lg shadow-sky-600/25";
+                navForm.className = "flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white";
+                refreshDashboard();
+                setTimeout(() => { if (tacticalMap) tacticalMap.invalidateSize(); }, 180);
+            } else {
+                dashView.classList.add('hidden');
+                formView.classList.remove('hidden');
+                navForm.className = "flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-gradient-to-r from-sky-600 to-blue-600 text-white shadow-lg shadow-sky-600/25";
+                navDash.className = "flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white";
+                setupFormPickerMaps();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function switchFormMode(mode) {
+            const cardM = document.getElementById('selector-card-missing');
+            const cardA = document.getElementById('selector-card-arrest');
+            const chkM = document.getElementById('check-icon-missing');
+            const chkA = document.getElementById('check-icon-arrest');
+            const formM = document.getElementById('form-missing');
+            const formA = document.getElementById('form-arrest');
+
+            if (mode === 'missing') {
+                cardM.className = "group relative p-5 rounded-2xl border-2 border-amber-500 bg-gradient-to-br from-amber-500/20 via-slate-900/90 to-slate-950 text-left transition-all shadow-xl shadow-amber-500/10";
+                chkM.className = "w-6 h-6 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center shrink-0";
+                cardA.className = "group relative p-5 rounded-2xl border-2 border-slate-800 hover:border-rose-500/50 bg-slate-900/60 text-left transition-all";
+                chkA.className = "w-6 h-6 rounded-full bg-slate-800 text-transparent flex items-center justify-center shrink-0";
+                formM.classList.remove('hidden');
+                formA.classList.add('hidden');
+                setTimeout(() => { if (missingPickerMap) missingPickerMap.invalidateSize(); }, 150);
+            } else {
+                cardA.className = "group relative p-5 rounded-2xl border-2 border-rose-500 bg-gradient-to-br from-rose-500/20 via-slate-900/90 to-slate-950 text-left transition-all shadow-xl shadow-rose-500/10";
+                chkA.className = "w-6 h-6 rounded-full bg-rose-500 text-white flex items-center justify-center shrink-0";
+                cardM.className = "group relative p-5 rounded-2xl border-2 border-slate-800 hover:border-amber-500/50 bg-slate-900/60 text-left transition-all";
+                chkM.className = "w-6 h-6 rounded-full bg-slate-800 text-transparent flex items-center justify-center shrink-0";
+                formA.classList.remove('hidden');
+                formM.classList.add('hidden');
+                setTimeout(() => { if (arrestPickerMap) arrestPickerMap.invalidateSize(); }, 150);
+            }
+        }
+
+        function setMissingStatus(statusVal) {
+            document.getElementById('m-found-status').value = statusVal;
+            const btn0 = document.getElementById('m-status-btn-0');
+            const btn1 = document.getElementById('m-status-btn-1');
+            if (Number(statusVal) === 0) {
+                btn0.className = "flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-red-500 bg-red-500/15 text-red-300 font-bold text-xs sm:text-sm transition-all";
+                btn1.className = "flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-slate-800 bg-slate-900/70 text-slate-400 font-bold text-xs sm:text-sm hover:border-emerald-500/50 transition-all";
+            } else {
+                btn1.className = "flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-emerald-500 bg-emerald-500/15 text-emerald-300 font-bold text-xs sm:text-sm transition-all";
+                btn0.className = "flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-slate-800 bg-slate-900/70 text-slate-400 font-bold text-xs sm:text-sm hover:border-red-500/50 transition-all";
+            }
+        }
+
+        // -------------------------------------------------------------------
+        // 3. LEAFLET MAPS (DASHBOARD + FORM PIN PICKERS + DOSSIER MINI MAP)
+        // -------------------------------------------------------------------
+        function createGlowingPinIcon(coreColor, ringColor) {
+            return L.divIcon({
+                className: '',
+                html: `<div class="tactical-pin-wrapper" style="width: 34px; height: 34px;">
+                        <span class="tactical-pin-pulse" style="background-color: ${ringColor};"></span>
+                        <div class="tactical-pin-core" style="background-color: ${coreColor};">
+                            <span style="width: 6px; height: 6px; border-radius: 999px; background: #FFFFFF;"></span>
+                        </div>
+                       </div>`,
+                iconSize: [34, 34],
+                iconAnchor: [17, 17],
+                popupAnchor: [0, -14]
+            });
+        }
+
+        function initTacticalMap() {
+            if (tacticalMap) return;
+            tacticalMap = L.map('tactical-map').setView([16.56, 98.92], 9);
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; OpenStreetMap &copy; CARTO',
+                subdomains: 'abcd',
+                maxZoom: 19
+            }).addTo(tacticalMap);
+
+            tacticalMarkersGroup = L.layerGroup().addTo(tacticalMap);
+            renderTacticalMarkers();
+        }
+
+        function setMapFilter(filterType) {
+            activeMapFilter = filterType;
+            document.querySelectorAll('.map-pill').forEach(btn => {
+                btn.classList.remove('bg-sky-600', 'text-white', 'shadow');
+            });
+            const active = document.getElementById(`map-pill-${filterType}`);
+            if (active) active.classList.add('bg-sky-600', 'text-white', 'shadow');
+            renderTacticalMarkers();
+        }
+
+        function renderTacticalMarkers() {
+            if (!tacticalMap || !tacticalMarkersGroup) return;
+            tacticalMarkersGroup.clearLayers();
+
+            const mapped = casesData.filter(c => c.lat !== null && c.lng !== null && !isNaN(c.lat) && !isNaN(c.lng));
+            const mappedMissing = mapped.filter(c => c.type === 'missing');
+            const mappedArrest = mapped.filter(c => c.type === 'arrest');
+
+            document.getElementById('map-cnt-all').textContent = mapped.length;
+            document.getElementById('map-cnt-missing').textContent = mappedMissing.length;
+            document.getElementById('map-cnt-arrest').textContent = mappedArrest.length;
+
+            const visible = mapped.filter(c => {
+                if (activeMapFilter === 'MISSING') return c.type === 'missing';
+                if (activeMapFilter === 'ARREST') return c.type === 'arrest';
+                return true;
+            });
+
+            const bounds = [];
+            visible.forEach(item => {
+                const isMissing = item.type === 'missing';
+                const icon = isMissing
+                    ? createGlowingPinIcon('#F59E0B', 'rgba(245, 158, 11, 0.45)')
+                    : createGlowingPinIcon('#F43F5E', 'rgba(244, 63, 94, 0.45)');
+
+                const pillHtml = isMissing
+                    ? `<span style="background: rgba(245,158,11,0.2); color: #FCD34D; border: 1px solid rgba(245,158,11,0.4); padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700;">🟡 พบตัวเคสหาย</span>`
+                    : `<span style="background: rgba(244,63,94,0.2); color: #FDA4AF; border: 1px solid rgba(244,63,94,0.4); padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700;">🔴 จุดจับกุมตัว</span>`;
+
+                const marker = L.marker([item.lat, item.lng], { icon });
+                marker.bindPopup(`
+                    <div style="min-width: 225px; font-family: 'Sarabun', sans-serif;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                            ${pillHtml}
+                            <span style="font-family:'Chakra Petch',sans-serif; font-size:11px; color:#94A3B8;">#${item.id}</span>
+                        </div>
+                        <div style="font-weight: 700; font-size: 15px; color: #FFFFFF;">${escapeHtml(item.name)}</div>
+                        <div style="font-size: 12px; color: #CBD5E1; margin-top: 3px;">สัญชาติ: <strong>${escapeHtml(item.nationality)}</strong> • หน่วย: <span style="color:#A5B4FC;">${escapeHtml(item.unit)}</span></div>
+                        <div style="font-size: 12px; color: #94A3B8; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(148,163,184,0.2);">
+                            <strong style="color:#E2E8F0;">สถานที่:</strong> ${escapeHtml(item.foundPlace)}
+                        </div>
+                        <button onclick="openDetailModal(${item.id})"
+                            style="margin-top: 10px; width: 100%; background: linear-gradient(90deg, #0284C7, #2563EB); color: #FFFFFF; border: none; padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">
+                            เปิดดูข้อมูลเต็ม & ไฟล์แนบ
+                        </button>
+                    </div>
+                `);
+                marker.addTo(tacticalMarkersGroup);
+                bounds.push([item.lat, item.lng]);
+            });
+
+            if (bounds.length > 0) {
+                tacticalMap.fitBounds(bounds, { padding: [45, 45], maxZoom: 12 });
+            }
+        }
+
+        function setupFormPickerMaps() {
+            if (!missingPickerMap) {
+                missingPickerMap = L.map('missing-picker-map').setView([16.65, 98.95], 9);
+                L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(missingPickerMap);
+                missingPickerMap.on('click', e => {
+                    const { lat, lng } = e.latlng;
+                    document.getElementById('m-lat').value = lat.toFixed(5);
+                    document.getElementById('m-lng').value = lng.toFixed(5);
+                    if (missingPickerPin) missingPickerMap.removeLayer(missingPickerPin);
+                    missingPickerPin = L.marker([lat, lng], { icon: createGlowingPinIcon('#F59E0B', 'rgba(245,158,11,0.45)') }).addTo(missingPickerMap);
+                    setMissingStatus(1);
+                });
+            }
+            if (!arrestPickerMap) {
+                arrestPickerMap = L.map('arrest-picker-map').setView([16.38, 98.70], 10);
+                L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(arrestPickerMap);
+                arrestPickerMap.on('click', e => {
+                    const { lat, lng } = e.latlng;
+                    document.getElementById('a-lat').value = lat.toFixed(5);
+                    document.getElementById('a-lng').value = lng.toFixed(5);
+                    if (arrestPickerPin) arrestPickerMap.removeLayer(arrestPickerPin);
+                    arrestPickerPin = L.marker([lat, lng], { icon: createGlowingPinIcon('#F43F5E', 'rgba(244,63,94,0.45)') }).addTo(arrestPickerMap);
+                });
+            }
+            setTimeout(() => {
+                if (missingPickerMap) missingPickerMap.invalidateSize();
+                if (arrestPickerMap) arrestPickerMap.invalidateSize();
+            }, 200);
+        }
+
+        function clearFormPin(prefix) {
+            document.getElementById(`${prefix}-lat`).value = '';
+            document.getElementById(`${prefix}-lng`).value = '';
+            if (prefix === 'm' && missingPickerPin && missingPickerMap) {
+                missingPickerMap.removeLayer(missingPickerPin);
+                missingPickerPin = null;
+            }
+            if (prefix === 'a' && arrestPickerPin && arrestPickerMap) {
+                arrestPickerMap.removeLayer(arrestPickerPin);
+                arrestPickerPin = null;
+            }
+        }
+
+        // -------------------------------------------------------------------
+        // 4. MULTI-FILE UPLOADER (BASE64 FOR GOOGLE DRIVE + PREVIEW)
+        // -------------------------------------------------------------------
+        function handleDragOver(e, zoneId) {
+            e.preventDefault();
+            document.getElementById(zoneId).classList.add('dropzone-active');
+        }
+        function handleDragLeave(e, zoneId) {
+            e.preventDefault();
+            document.getElementById(zoneId).classList.remove('dropzone-active');
+        }
+        function handleDrop(e, formType, zoneId) {
+            e.preventDefault();
+            document.getElementById(zoneId).classList.remove('dropzone-active');
+            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                handleFilesAdded(e.dataTransfer.files, formType);
+            }
+        }
+
+        function formatBytes(bytes) {
+            if (!bytes) return 'N/A';
+            const kb = bytes / 1024;
+            return kb > 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${Math.round(kb)} KB`;
+        }
+
+        function handleFilesAdded(fileList, formType) {
+            Array.from(fileList).forEach(file => {
+                const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+                const reader = new FileReader();
+                reader.onload = ev => {
+                    const dataUrl = ev.target.result;
+                    const base64 = typeof dataUrl === 'string' && dataUrl.includes(',') ? dataUrl.split(',')[1] : '';
+                    const item = {
+                        name: file.name,
+                        type: file.type || (isPdf ? 'application/pdf' : 'image/jpeg'),
+                        isPdf: isPdf,
+                        size: formatBytes(file.size),
+                        dataUrl: dataUrl,
+                        base64: base64
+                    };
+                    if (formType === 'missing') {
+                        stagedMissingFiles.push(item);
+                        renderStagedFiles('missing');
+                    } else {
+                        stagedArrestFiles.push(item);
+                        renderStagedFiles('arrest');
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function removeStagedFile(formType, idx) {
+            if (formType === 'missing') {
+                stagedMissingFiles.splice(idx, 1);
+                renderStagedFiles('missing');
+            } else {
+                stagedArrestFiles.splice(idx, 1);
+                renderStagedFiles('arrest');
+            }
+        }
+
+        function renderStagedFiles(formType) {
+            const list = formType === 'missing' ? stagedMissingFiles : stagedArrestFiles;
+            const container = document.getElementById(formType === 'missing' ? 'm-attachments-preview' : 'a-attachments-preview');
+
+            container.innerHTML = list.map((f, idx) => `
+                <div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80">
+                    ${!f.isPdf
+                        ? `<img src="${f.dataUrl}" class="w-12 h-12 rounded-lg object-cover border border-slate-700 shrink-0">`
+                        : `<div class="w-12 h-12 rounded-lg bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400 font-tactical text-xs font-bold shrink-0">PDF</div>`
+                    }
+                    <div class="min-w-0 flex-1">
+                        <div class="text-xs font-semibold text-white truncate">${escapeHtml(f.name)}</div>
+                        <div class="font-tactical text-[11px] text-slate-400 mt-0.5">${f.size} • พร้อมอัปโหลด</div>
+                    </div>
+                    <button type="button" onclick="removeStagedFile('${formType}', ${idx})" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition-colors">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // -------------------------------------------------------------------
+        // 5. KPI CARDS, CHARTS & TABLE
+        // -------------------------------------------------------------------
+        function updateAnalyticsAndKPIs() {
+            const total = casesData.length;
+            const missingAll = casesData.filter(c => c.type === 'missing');
+            const missingFound = missingAll.filter(c => c.foundStatus === 1);
+            const missingUnfound = missingAll.filter(c => c.foundStatus === 0);
+            const arrestAll = casesData.filter(c => c.type === 'arrest');
+            const arrestPinned = arrestAll.filter(c => c.lat !== null && c.lng !== null);
+
+            const cnCount = casesData.filter(c => c.nationality === 'จีน').length;
+            const mmCount = casesData.filter(c => c.nationality === 'เมียนมาร์').length;
+            const otherCount = Math.max(0, total - cnCount - mmCount);
+
+            document.getElementById('kpi-total').textContent = total;
+            document.getElementById('kpi-cn').textContent = cnCount;
+            document.getElementById('kpi-mm').textContent = mmCount;
+            document.getElementById('kpi-other-nat').textContent = otherCount;
+            document.getElementById('bar-cn').style.width = total ? `${(cnCount / total) * 100}%` : '0%';
+            document.getElementById('bar-mm').style.width = total ? `${(mmCount / total) * 100}%` : '0%';
+            document.getElementById('bar-other').style.width = total ? `${(otherCount / total) * 100}%` : '0%';
+
+            document.getElementById('kpi-missing-total').textContent = missingAll.length;
+            document.getElementById('kpi-missing-found').textContent = missingFound.length;
+            document.getElementById('kpi-missing-unfound').textContent = missingUnfound.length;
+            document.getElementById('bar-found').style.width = missingAll.length ? `${(missingFound.length / missingAll.length) * 100}%` : '0%';
+            document.getElementById('bar-unfound').style.width = missingAll.length ? `${(missingUnfound.length / missingAll.length) * 100}%` : '0%';
+
+            document.getElementById('kpi-arrest-total').textContent = arrestAll.length;
+            document.getElementById('kpi-arrest-pinned').textContent = `มีพิกัด ${arrestPinned.length} จุด`;
+            document.getElementById('bar-arrest').style.width = total ? `${(arrestAll.length / total) * 100}%` : '0%';
+            document.getElementById('doughnut-center-val').textContent = total;
+
+            document.getElementById('cnt-tab-all').textContent = total;
+            document.getElementById('cnt-tab-missing').textContent = missingAll.length;
+            document.getElementById('cnt-tab-arrest').textContent = arrestAll.length;
+            document.getElementById('cnt-tab-unfound').textContent = missingUnfound.length;
+
+            const unitMap = {};
+            casesData.forEach(c => {
+                if (c.unit) unitMap[c.unit] = (unitMap[c.unit] || 0) + 1;
+            });
+            const sortedUnits = Object.entries(unitMap).sort((a, b) => b[1] - a[1]);
+            document.getElementById('kpi-units-count').textContent = sortedUnits.length;
+
+            document.getElementById('kpi-top-units').innerHTML = sortedUnits.length
+                ? sortedUnits.slice(0, 3).map(([u, cnt], i) =>
+                    i === 0
+                        ? `<span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-200 border border-indigo-500/30 font-semibold">${escapeHtml(u)} (${cnt})</span>`
+                        : `<span class="px-2 py-0.5 rounded bg-slate-800/90 text-slate-300">${escapeHtml(u)} (${cnt})</span>`
+                  ).join('')
+                : `<span class="text-slate-500">ยังไม่มีข้อมูลหน่วยรับผิดชอบ</span>`;
+
+            const unitSelect = document.getElementById('unit-filter-select');
+            const currentUnit = unitSelect.value;
+            unitSelect.innerHTML = `<option value="ALL">ทุกหน่วยรับผิดชอบ (${sortedUnits.length})</option>` +
+                sortedUnits.map(([u, cnt]) => `<option value="${escapeHtml(u)}">${escapeHtml(u)} (${cnt})</option>`).join('');
+            if (sortedUnits.some(([u]) => u === currentUnit)) unitSelect.value = currentUnit;
+
+            renderCharts(arrestAll.length, missingFound.length, missingUnfound.length, sortedUnits);
+        }
+
+        function renderCharts(arrestCount, foundCount, unfoundCount, sortedUnits) {
+            Chart.defaults.color = '#94A3B8';
+            Chart.defaults.font.family = 'Sarabun';
+
+            const ctxD = document.getElementById('statusDoughnutChart').getContext('2d');
+            if (doughnutChart) doughnutChart.destroy();
+            doughnutChart = new Chart(ctxD, {
+                type: 'doughnut',
+                data: {
+                    labels: ['เคสจับกุมตัว', 'หายตัว (พบตัวแล้ว)', 'หายตัว (ยังไม่พบตัว)'],
+                    datasets: [{
+                        data: [arrestCount, foundCount, unfoundCount],
+                        backgroundColor: ['#F43F5E', '#10B981', '#F59E0B'],
+                        borderColor: '#0F172A',
+                        borderWidth: 3,
+                        hoverOffset: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '68%',
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: { boxWidth: 12, padding: 12, font: { size: 12, weight: '600' }, color: '#E2E8F0' }
+                        }
+                    }
+                }
+            });
+
+            const top5 = sortedUnits.slice(0, 5);
+            const ctxB = document.getElementById('unitBarChart').getContext('2d');
+            if (unitBarChart) unitBarChart.destroy();
+            unitBarChart = new Chart(ctxB, {
+                type: 'bar',
+                data: {
+                    labels: top5.map(x => x[0]),
+                    datasets: [{
+                        label: 'จำนวนเคส (ราย)',
+                        data: top5.map(x => x[1]),
+                        backgroundColor: ['#38BDF8', '#818CF8', '#F59E0B', '#10B981', '#F43F5E'],
+                        borderRadius: 6,
+                        barThickness: 16
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1, color: '#94A3B8' },
+                            grid: { color: 'rgba(148, 163, 184, 0.1)' }
+                        },
+                        y: {
+                            ticks: { color: '#E2E8F0', font: { size: 12, weight: '600' } },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        function setTableFilter(filter) {
+            activeTableFilter = filter;
+            document.querySelectorAll('.filter-tab').forEach(btn => {
+                btn.className = "filter-tab px-3.5 py-2 rounded-xl text-xs font-bold transition-all bg-slate-900/90 text-slate-300 border border-slate-700/80 hover:bg-slate-800";
+            });
+            const active = document.getElementById(`filter-tab-${filter}`);
+            if (active) {
+                active.className = "filter-tab px-3.5 py-2 rounded-xl text-xs font-bold transition-all bg-sky-600 text-white shadow-lg shadow-sky-600/20";
+            }
+            renderTable();
+        }
+
+        function renderTable() {
+            const query = document.getElementById('search-input').value.trim().toLowerCase();
+            const unitVal = document.getElementById('unit-filter-select').value;
+
+            const filtered = casesData.filter(item => {
+                if (activeTableFilter === 'MISSING' && item.type !== 'missing') return false;
+                if (activeTableFilter === 'ARREST' && item.type !== 'arrest') return false;
+                if (activeTableFilter === 'UNFOUND' && !(item.type === 'missing' && item.foundStatus === 0)) return false;
+                if (unitVal !== 'ALL' && item.unit !== unitVal) return false;
+                if (query) {
+                    const hay = `${item.name} ${item.passport} ${item.nationality} ${item.unit} ${item.foundPlace} ${item.pickupPlace} ${item.note} ${item.charge}`.toLowerCase();
+                    if (!hay.includes(query)) return false;
+                }
+                return true;
+            });
+
+            const tbody = document.getElementById('cases-table-body');
+            const emptyBox = document.getElementById('table-empty-state');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyBox.classList.remove('hidden');
+                if (casesData.length === 0) {
+                    document.getElementById('empty-title').textContent = 'ยังไม่มีข้อมูลในระบบ (เริ่มต้นด้วยข้อมูลว่าง)';
+                    document.getElementById('empty-desc').textContent = getGasUrl()
+                        ? 'ไม่พบแถวข้อมูลในชีต "ข้อมูล" • กด "ฟอร์มกรอกข้อมูล" เพื่อเพิ่มเคสแรกได้เลย'
+                        : 'ตั้งค่า Google Sheets URL เพื่อซิงก์ข้อมูล หรือกด "ฟอร์มกรอกข้อมูล" เพื่อบันทึกเคสใหม่';
+                } else {
+                    document.getElementById('empty-title').textContent = 'ไม่พบข้อมูลที่ตรงกับตัวกรอง';
+                    document.getElementById('empty-desc').textContent = 'ลองเปลี่ยนคำค้นหาหรือเลือกหมวดหมู่ "ทั้งหมด"';
+                }
+                return;
+            }
+            emptyBox.classList.add('hidden');
+
+            tbody.innerHTML = filtered.map(item => {
+                const isMissing = item.type === 'missing';
+                const rowStyle = isMissing
+                    ? "border-l-4 border-l-amber-400 bg-amber-500/[0.03] hover:bg-amber-500/[0.08]"
+                    : "border-l-4 border-l-rose-500 bg-rose-500/[0.03] hover:bg-rose-500/[0.08]";
+
+                const categoryBadge = isMissing
+                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[11px] font-bold">🟡 เคสหายตัว</span>`
+                    : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[11px] font-bold">🔴 เคสจับกุมตัว</span>`;
+
+                const statusBadge = isMissing
+                    ? (item.foundStatus === 1
+                        ? `<div class="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-emerald-400"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> พบตัวแล้ว</div>`
+                        : `<div class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/40 text-[11px] font-bold pulse-amber"><i data-lucide="alert-triangle" class="w-3 h-3"></i> ยังไม่พบตัว</div>`)
+                    : `<div class="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-rose-300"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i> ถูกจับกุมตัว</div>`;
+
+                const pickupCombined = [item.pickupDate, item.pickupTime].filter(Boolean).join(' ');
+                const incidentCombined = [item.incidentDate, item.incidentTime].filter(Boolean).join(' ');
+
+                const timelineHtml = isMissing
+                    ? `<div class="space-y-1 text-xs">
+                        <div class="text-slate-400 truncate"><span class="text-amber-400 font-semibold">รับตัว:</span> ${escapeHtml(item.pickupPlace || '-')} ${pickupCombined ? `(${escapeHtml(pickupCombined)})` : ''}</div>
+                        <div class="text-slate-200 truncate"><span class="text-emerald-400 font-semibold">พบตัว:</span> ${escapeHtml(item.foundPlace || 'ยังไม่พบตัว')} ${incidentCombined ? `(${escapeHtml(incidentCombined)})` : ''}</div>
+                       </div>`
+                    : `<div class="space-y-1 text-xs">
+                        <div class="text-slate-400"><span class="text-rose-400 font-semibold">จับกุม:</span> ${escapeHtml(incidentCombined || '-')}</div>
+                        <div class="text-slate-200 truncate"><span class="text-amber-300 font-semibold">สถานที่:</span> ${escapeHtml(item.foundPlace || '-')}</div>
+                       </div>`;
+
+                const fileCount = (item.files || []).length;
+                const attachBadge = fileCount > 0
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-tactical text-[11px] font-bold">📎 ${fileCount} ไฟล์</span>`
+                    : `<span class="text-[11px] text-slate-500">-</span>`;
+
+                const hasGps = item.lat !== null && item.lng !== null;
+                const gpsTag = hasGps
+                    ? `<div class="text-[11px] text-emerald-400 mt-1 flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3"></i> มีพิกัด GPS</div>`
+                    : `<div class="text-[11px] text-slate-600 mt-1">ไม่มีพิกัด</div>`;
+
+                const quickFoundBtn = (isMissing && item.foundStatus === 0)
+                    ? `<button onclick="openFoundModal(${item.id})"
+                        class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/35 text-xs font-bold transition-all">
+                        พบตัวแล้ว
+                       </button>`
+                    : '';
+
+                return `
+                    <tr onclick="openDetailModal(${item.id})" class="${rowStyle} transition-colors cursor-pointer">
+                        <td class="py-3.5 px-4 text-center font-tactical text-xs text-slate-400">${item.id}</td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-bold text-white text-sm hover:text-sky-400 transition-colors">${escapeHtml(item.name)}</div>
+                            <div class="text-xs text-slate-400 line-clamp-1 mt-0.5">${escapeHtml(item.note || item.charge || '-')}</div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-tactical text-xs font-semibold text-slate-200 bg-slate-950/90 px-2 py-0.5 rounded border border-slate-800">${escapeHtml(item.passport || '-')}</span>
+                            <div class="text-xs text-slate-400 mt-1">สัญชาติ: <strong class="text-slate-200">${escapeHtml(item.nationality)}</strong></div>
+                        </td>
+                        <td class="py-3.5 px-4">${categoryBadge}${statusBadge}</td>
+                        <td class="py-3.5 px-4 max-w-[250px]">${timelineHtml}</td>
+                        <td class="py-3.5 px-4">${attachBadge}${gpsTag}</td>
+                        <td class="py-3.5 px-4">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-indigo-500/10 border border-indigo-500/25 text-indigo-300 text-xs font-semibold">
+                                ${escapeHtml(item.unit)}
+                            </span>
+                        </td>
+                        <td onclick="event.stopPropagation()" class="py-3.5 px-4 text-right action-col">
+                            <div class="flex items-center justify-end gap-1.5">
+                                ${quickFoundBtn}
+                                <button onclick="openDetailModal(${item.id})"
+                                    class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-600 text-slate-200 hover:text-white text-xs font-semibold transition-all inline-flex items-center gap-1">
+                                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                    <span>ดูข้อมูล</span>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // -------------------------------------------------------------------
+        // 6. MARK FOUND MODAL & UPDATE (POST action: 'updateStatus')
+        // -------------------------------------------------------------------
+        function openFoundModal(id) {
+            const item = casesData.find(c => c.id === id);
+            if (!item) return;
+            document.getElementById('fm-id').value = item.id;
+            document.getElementById('fm-person-label').textContent = `${item.name} (${item.passport || '-'})`;
+            document.getElementById('fm-date').value = item.incidentDate || '';
+            document.getElementById('fm-time').value = item.incidentTime && item.incidentTime !== '-' ? item.incidentTime : '';
+            document.getElementById('fm-place').value = item.foundPlace && item.foundPlace !== 'ยังไม่พบตัว' ? item.foundPlace : '';
+            document.getElementById('fm-lat').value = item.lat !== null ? item.lat : '';
+            document.getElementById('fm-lng').value = item.lng !== null ? item.lng : '';
+
+            const modal = document.getElementById('found-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeFoundModal() {
+            const modal = document.getElementById('found-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function submitFoundUpdate(e) {
+            e.preventDefault();
+            const id = Number(document.getElementById('fm-id').value);
+            const incidentDate = document.getElementById('fm-date').value.trim();
+            const incidentTime = document.getElementById('fm-time').value.trim();
+            const foundPlace = document.getElementById('fm-place').value.trim() || 'พบตัวแล้ว';
+            const latVal = parseFloat(document.getElementById('fm-lat').value);
+            const lngVal = parseFloat(document.getElementById('fm-lng').value);
+            const lat = !isNaN(latVal) ? latVal : null;
+            const lng = !isNaN(lngVal) ? lngVal : null;
+
+            const target = casesData.find(c => c.id === id);
+            if (target) {
+                target.foundStatus = 1;
+                target.incidentDate = incidentDate;
+                target.incidentTime = incidentTime || target.incidentTime;
+                target.foundPlace = foundPlace;
+                if (lat !== null) target.lat = lat;
+                if (lng !== null) target.lng = lng;
+            }
+
+            closeFoundModal();
+            refreshDashboard();
+
+            try {
+                const res = await postToGoogleSheets({
+                    action: 'updateStatus',
+                    id, incidentDate, incidentTime, foundPlace, foundStatus: 1, lat, lng
+                });
+                if (res.offline) {
+                    showToast('อัปเดตสถานะ "พบตัวแล้ว" ในหน้าจอแล้ว (ตั้งค่า Google Sheets เพื่อบันทึกถาวร)', 'amber');
+                } else {
+                    showToast('อัปเดตสถานะ "พบตัวแล้ว" ลง Google Sheets เรียบร้อย', 'emerald');
+                    await syncFromGoogleSheets(false);
+                }
+            } catch (err) {
+                showToast(`อัปเดตใน Google Sheets ไม่สำเร็จ: ${err.message}`, 'rose');
+            }
+        }
+
+        // -------------------------------------------------------------------
+        // 7. FORM SUBMISSIONS (POST action: 'create' WITH DRIVE FILES)
+        // -------------------------------------------------------------------
+        async function submitMissingForm(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btn-submit-missing');
+            btn.disabled = true;
+
+            const rawName = document.getElementById('m-name').value.trim();
+            const age = document.getElementById('m-age').value.trim();
+            const name = age ? `${rawName} อายุ ${age} ปี` : rawName;
+            const passport = document.getElementById('m-passport').value.trim().toUpperCase();
+            const nationality = document.getElementById('m-nationality').value;
+            const unit = document.getElementById('m-unit').value.trim();
+
+            const pickupDate = document.getElementById('m-pickup-date').value.trim();
+            const pickupTime = document.getElementById('m-pickup-time').value.trim();
+            const pickupPlace = document.getElementById('m-pickup-place').value.trim();
+
+            const foundStatus = parseInt(document.getElementById('m-found-status').value, 10) === 1 ? 1 : 0;
+            const incidentDate = document.getElementById('m-incident-date').value.trim();
+            const incidentTime = document.getElementById('m-incident-time').value.trim();
+            let foundPlace = document.getElementById('m-found-place').value.trim();
+            if (!foundPlace) foundPlace = foundStatus === 1 ? 'พบตัวแล้ว' : 'ยังไม่พบตัว';
+
+            const latParsed = parseFloat(document.getElementById('m-lat').value);
+            const lngParsed = parseFloat(document.getElementById('m-lng').value);
+            const lat = !isNaN(latParsed) ? latParsed : null;
+            const lng = !isNaN(lngParsed) ? lngParsed : null;
+            const note = document.getElementById('m-note').value.trim();
+
+            const filesPayload = stagedMissingFiles.map(f => ({
+                name: f.name,
+                type: f.type,
+                base64: f.base64,
+                url: f.dataUrl
+            }));
+
+            const recordObj = {
+                type: 'missing',
+                name, passport, nationality,
+                pickupDate, pickupTime, pickupPlace,
+                incidentDate, incidentTime, foundPlace,
+                foundStatus,
+                charge: '',
+                note,
+                unit,
+                lat, lng,
+                files: filesPayload
+            };
+
+            try {
+                const apiRes = await postToGoogleSheets({ action: 'create', record: recordObj });
+                if (!apiRes.offline) {
+                    showToast('บันทึกเคสหายตัวและอัปโหลดไฟล์ขึ้น Google Drive สำเร็จ', 'emerald');
+                    resetMissingFormUI();
+                    switchView('dashboard');
+                    await syncFromGoogleSheets(false);
+                } else {
+                    casesData.unshift(normalizeRecord(recordObj, casesData.length + 1));
+                    resetMissingFormUI();
+                    showToast('บันทึกเคสหายตัวในหน้าจอแล้ว (เชื่อม Google Sheets เพื่อเก็บถาวร)', 'amber');
+                    switchView('dashboard');
+                }
+            } catch (err) {
+                showToast(`เกิดข้อผิดพลาดในการบันทึก: ${err.message}`, 'rose');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function resetMissingFormUI() {
+            document.getElementById('form-missing').reset();
+            stagedMissingFiles = [];
+            renderStagedFiles('missing');
+            clearFormPin('m');
+            setMissingStatus(0);
+        }
+
+        async function submitArrestForm(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btn-submit-arrest');
+            btn.disabled = true;
+
+            const rawName = document.getElementById('a-name').value.trim();
+            const age = document.getElementById('a-age').value.trim();
+            const name = age ? `${rawName} อายุ ${age} ปี` : rawName;
+            const passport = document.getElementById('a-passport').value.trim().toUpperCase();
+            const nationality = document.getElementById('a-nationality').value;
+            const unit = document.getElementById('a-unit').value.trim();
+
+            const incidentDate = document.getElementById('a-date').value.trim();
+            const incidentTime = document.getElementById('a-time').value.trim();
+            const foundPlace = document.getElementById('a-place').value.trim();
+
+            const checkedCharges = Array.from(document.querySelectorAll('input[name="a-charge-box"]:checked')).map(el => el.value);
+            const customCharge = document.getElementById('a-custom-charge').value.trim();
+            if (customCharge) checkedCharges.push(customCharge);
+            const charge = checkedCharges.length > 0
+                ? checkedCharges.map((c, idx) => `${idx + 1}.${c}`).join(', ')
+                : 'อยู่ระหว่างสอบสวนดำเนินคดี';
+
+            const note = document.getElementById('a-note').value.trim();
+            const latParsed = parseFloat(document.getElementById('a-lat').value);
+            const lngParsed = parseFloat(document.getElementById('a-lng').value);
+            const lat = !isNaN(latParsed) ? latParsed : null;
+            const lng = !isNaN(lngParsed) ? lngParsed : null;
+
+            const filesPayload = stagedArrestFiles.map(f => ({
+                name: f.name,
+                type: f.type,
+                base64: f.base64,
+                url: f.dataUrl
+            }));
+
+            const recordObj = {
+                type: 'arrest',
+                name, passport, nationality,
+                pickupDate: '', pickupTime: '', pickupPlace: '',
+                incidentDate, incidentTime, foundPlace,
+                foundStatus: 1,
+                charge,
+                note,
+                unit,
+                lat, lng,
+                files: filesPayload
+            };
+
+            try {
+                const apiRes = await postToGoogleSheets({ action: 'create', record: recordObj });
+                if (!apiRes.offline) {
+                    showToast('บันทึกเคสจับกุมตัวและอัปโหลดไฟล์ขึ้น Google Drive สำเร็จ', 'emerald');
+                    resetArrestFormUI();
+                    switchView('dashboard');
+                    await syncFromGoogleSheets(false);
+                } else {
+                    casesData.unshift(normalizeRecord(recordObj, casesData.length + 1));
+                    resetArrestFormUI();
+                    showToast('บันทึกเคสจับกุมตัวในหน้าจอแล้ว (เชื่อม Google Sheets เพื่อเก็บถาวร)', 'amber');
+                    switchView('dashboard');
+                }
+            } catch (err) {
+                showToast(`เกิดข้อผิดพลาดในการบันทึก: ${err.message}`, 'rose');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function resetArrestFormUI() {
+            document.getElementById('form-arrest').reset();
+            stagedArrestFiles = [];
+            renderStagedFiles('arrest');
+            clearFormPin('a');
+        }
+
+        // -------------------------------------------------------------------
+        // 8. FULL DOSSIER MODAL, LIGHTBOX, PDF VIEWER & PRINT
+        // -------------------------------------------------------------------
+        function openDetailModal(id) {
+            const item = casesData.find(c => c.id === id);
+            if (!item) return;
+
+            const isMissing = item.type === 'missing';
+            const modal = document.getElementById('detail-modal');
+            const topBanner = document.getElementById('modal-top-banner');
+            closePdfReader();
+
+            document.getElementById('dossier-print-date').textContent =
+                `พิมพ์เมื่อ: ${new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
+
+            topBanner.className = isMissing
+                ? "p-5 sm:p-6 border-b border-amber-500/30 bg-gradient-to-r from-amber-500/15 via-slate-900/90 to-slate-950 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
+                : "p-5 sm:p-6 border-b border-rose-500/30 bg-gradient-to-r from-rose-500/15 via-slate-900/90 to-slate-950 flex flex-col sm:flex-row sm:items-start justify-between gap-4";
+
+            let badges = isMissing
+                ? `<span class="px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-bold">🟡 เคสหายตัว</span>`
+                : `<span class="px-2.5 py-1 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/40 text-xs font-bold">🔴 เคสจับกุมตัว</span>`;
+
+            if (isMissing) {
+                badges += item.foundStatus === 1
+                    ? `<span class="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-bold">พบตัวแล้ว</span>`
+                    : `<span class="px-2.5 py-1 rounded-md bg-red-500/20 text-red-300 border border-red-500/40 text-xs font-bold">ยังไม่พบตัว</span>`;
+            }
+
+            document.getElementById('modal-badges').innerHTML = badges;
+            document.getElementById('modal-name').textContent = item.name;
+            document.getElementById('modal-case-code').textContent = `CASE ID: #${item.id}`;
+            document.getElementById('modal-passport').textContent = item.passport || '-';
+            document.getElementById('modal-nationality').textContent = item.nationality || '-';
+            document.getElementById('modal-unit').textContent = item.unit || '-';
+
+            const hasGps = item.lat !== null && item.lng !== null && !isNaN(item.lat) && !isNaN(item.lng);
+            document.getElementById('modal-gps').textContent = hasGps ? `${item.lat.toFixed(5)}, ${item.lng.toFixed(5)}` : 'ไม่ระบุพิกัด';
+
+            const pickupCombined = [item.pickupDate, item.pickupTime].filter(Boolean).join(' ') || '-';
+            const incidentCombined = [item.incidentDate, item.incidentTime].filter(Boolean).join(' ') || '-';
+
+            const timelineEl = document.getElementById('modal-timeline');
+            if (isMissing) {
+                timelineEl.innerHTML = `
+                    <div class="relative">
+                        <span class="w-3 h-3 rounded-full bg-amber-400 ring-4 ring-slate-950 absolute -left-[31px] top-1"></span>
+                        <div class="text-xs font-bold text-amber-400">จุดรับตัว / ต้นทาง</div>
+                        <div class="text-sm font-semibold text-white mt-0.5">${escapeHtml(item.pickupPlace || '-')}</div>
+                        <div class="font-tactical text-xs text-slate-400 mt-0.5">${escapeHtml(pickupCombined)}</div>
+                    </div>
+                    <div class="relative">
+                        <span class="w-3 h-3 rounded-full ${item.foundStatus === 1 ? 'bg-emerald-400' : 'bg-red-500'} ring-4 ring-slate-950 absolute -left-[31px] top-1"></span>
+                        <div class="text-xs font-bold ${item.foundStatus === 1 ? 'text-emerald-400' : 'text-red-400'}">สถานะการพบตัว / เกิดเหตุ</div>
+                        <div class="text-sm font-semibold text-white mt-0.5">${escapeHtml(item.foundPlace || 'ยังไม่พบตัว')}</div>
+                        <div class="font-tactical text-xs text-slate-400 mt-0.5">${escapeHtml(incidentCombined)}</div>
+                    </div>
+                `;
+            } else {
+                timelineEl.innerHTML = `
+                    <div class="relative">
+                        <span class="w-3 h-3 rounded-full bg-rose-500 ring-4 ring-slate-950 absolute -left-[31px] top-1"></span>
+                        <div class="text-xs font-bold text-rose-400">วันเวลาที่จับกุม</div>
+                        <div class="font-tactical text-sm font-semibold text-white mt-0.5">${escapeHtml(incidentCombined)}</div>
+                    </div>
+                    <div class="relative">
+                        <span class="w-3 h-3 rounded-full bg-amber-400 ring-4 ring-slate-950 absolute -left-[31px] top-1"></span>
+                        <div class="text-xs font-bold text-amber-400">สถานที่จับกุมตัว</div>
+                        <div class="text-sm font-semibold text-white mt-0.5">${escapeHtml(item.foundPlace || '-')}</div>
+                    </div>
+                `;
+            }
+
+            const remTitle = document.getElementById('modal-remarks-title');
+            const remBody = document.getElementById('modal-remarks-body');
+            if (!isMissing && item.charge) {
+                remTitle.textContent = 'ข้อกล่าวหา & หมายเหตุ';
+                remTitle.className = 'text-xs font-bold uppercase tracking-wider text-rose-400 mb-1.5';
+                remBody.textContent = `ข้อกล่าวหา: ${item.charge}${item.note ? `\nหมายเหตุ: ${item.note}` : ''}`;
+            } else {
+                remTitle.textContent = 'หมายเหตุ / พฤติการณ์';
+                remTitle.className = 'text-xs font-bold uppercase tracking-wider text-amber-400 mb-1.5';
+                remBody.textContent = item.note || '-';
+            }
+
+            // Files Gallery & PDFs
+            const files = item.files || [];
+            document.getElementById('modal-files-count').textContent = files.length;
+
+            const images = files.filter(f => !f.isPdf);
+            const pdfs = files.filter(f => f.isPdf);
+
+            const imgGallery = document.getElementById('modal-images-gallery');
+            imgGallery.innerHTML = images.length > 0
+                ? images.map(img => `
+                    <div onclick="openImageLightbox('${img.url}', '${escapeAttr(img.name)}')"
+                        class="group relative rounded-xl overflow-hidden border border-slate-700/80 bg-slate-950 cursor-zoom-in shadow-lg">
+                        <img src="${img.url}" alt="${escapeAttr(img.name)}" class="w-full h-44 object-cover group-hover:scale-105 transition-transform duration-300">
+                        <div class="p-2.5 bg-slate-950/95 border-t border-slate-800 flex items-center justify-between gap-2">
+                            <span class="text-xs text-slate-200 truncate font-medium">${escapeHtml(img.name)}</span>
+                            <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-sky-400 shrink-0 no-print"></i>
+                        </div>
+                    </div>
+                  `).join('')
+                : `<div class="col-span-full text-xs text-slate-500 py-1">ไม่มีไฟล์รูปภาพแนบ</div>`;
+
+            const pdfContainer = document.getElementById('modal-pdfs-container');
+            pdfContainer.innerHTML = pdfs.length > 0
+                ? pdfs.map(pdf => `
+                    <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/90 border border-slate-700/80">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="px-2.5 py-1 rounded-lg bg-red-500/20 text-red-400 border border-red-500/30 font-tactical text-xs font-bold">PDF</span>
+                            <span class="text-sm font-semibold text-white truncate">${escapeHtml(pdf.name)}</span>
+                        </div>
+                        <div class="flex items-center gap-2 no-print">
+                            <button onclick="openPdfReader('${pdf.url}', '${escapeAttr(pdf.name)}')"
+                                class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">
+                                <i data-lucide="file-search" class="w-3.5 h-3.5"></i>
+                                <span>เปิดอ่าน PDF</span>
+                            </button>
+                            ${pdf.driveUrl ? `<a href="${pdf.driveUrl}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">เปิดใน Drive</a>` : ''}
+                        </div>
+                    </div>
+                  `).join('')
+                : '';
+
+            const footerActions = document.getElementById('modal-footer-actions');
+            footerActions.innerHTML = (isMissing && item.foundStatus === 0)
+                ? `<button onclick="closeDetailModal(); openFoundModal(${item.id});" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    <span>อัปเดตสถานะ "พบตัวแล้ว"</span>
+                   </button>`
+                : '';
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+
+            const noGpsOverlay = document.getElementById('modal-no-gps-overlay');
+            const gmapsBtn = document.getElementById('modal-google-maps-btn');
+
+            if (modalMiniMap) {
+                modalMiniMap.remove();
+                modalMiniMap = null;
+            }
+
+            if (hasGps) {
+                noGpsOverlay.classList.add('hidden');
+                gmapsBtn.classList.remove('hidden');
+                gmapsBtn.href = `https://www.google.com/maps?q=${item.lat},${item.lng}`;
+
+                setTimeout(() => {
+                    modalMiniMap = L.map('modal-mini-map').setView([item.lat, item.lng], 13);
+                    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(modalMiniMap);
+                    const pinIcon = isMissing
+                        ? createGlowingPinIcon('#F59E0B', 'rgba(245,158,11,0.45)')
+                        : createGlowingPinIcon('#F43F5E', 'rgba(244,63,94,0.45)');
+                    L.marker([item.lat, item.lng], { icon: pinIcon }).addTo(modalMiniMap);
+                }, 150);
+            } else {
+                noGpsOverlay.classList.remove('hidden');
+                gmapsBtn.classList.add('hidden');
+            }
+        }
+
+        function closeDetailModal() {
+            const modal = document.getElementById('detail-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            closePdfReader();
+        }
+
+        function openPdfReader(url, title) {
+            const box = document.getElementById('modal-pdf-reader');
+            document.getElementById('modal-pdf-reader-title').textContent = `กำลังแสดงเอกสาร: ${title}`;
+            document.getElementById('modal-pdf-iframe').src = url;
+            box.classList.remove('hidden');
+        }
+
+        function closePdfReader() {
+            const box = document.getElementById('modal-pdf-reader');
+            document.getElementById('modal-pdf-iframe').src = '';
+            box.classList.add('hidden');
+        }
+
+        function openImageLightbox(url, caption) {
+            const lb = document.getElementById('image-lightbox');
+            document.getElementById('lightbox-image').src = url;
+            document.getElementById('lightbox-label').textContent = caption;
+            lb.classList.remove('hidden');
+            lb.classList.add('flex');
+        }
+
+        function closeImageLightbox() {
+            const lb = document.getElementById('image-lightbox');
+            lb.classList.add('hidden');
+            lb.classList.remove('flex');
+        }
+
+        function printSummaryReport() {
+            document.getElementById('print-summary-timestamp').textContent =
+                `พิมพ์เมื่อ: ${new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' })} | รวม ${casesData.length} รายการ`;
+            document.body.classList.add('print-summary-mode');
+            window.print();
+            setTimeout(() => document.body.classList.remove('print-summary-mode'), 500);
+        }
+
+        function printSingleDossier() {
+            document.body.classList.add('print-dossier-mode');
+            window.print();
+            setTimeout(() => document.body.classList.remove('print-dossier-mode'), 500);
+        }
+
+        // -------------------------------------------------------------------
+        // 9. EXPORT TO EXCEL (.XLSX)
+        // -------------------------------------------------------------------
+        function exportToExcel() {
+            if (typeof XLSX === 'undefined') {
+                showToast('ไม่พบไลบรารี SheetJS สำหรับส่งออก Excel', 'rose');
+                return;
+            }
+            if (casesData.length === 0) {
+                showToast('ยังไม่มีข้อมูลสำหรับส่งออกเป็นไฟล์ Excel', 'amber');
+                return;
+            }
+
+            const rows = casesData.map(item => ({
+                'ลำดับ': item.id,
+                'ประเภทเคส': item.caseType,
+                'ชื่อ - นามสกุล': item.name,
+                'Passport': item.passport,
+                'สัญชาติ': item.nationality,
+                'วันที่รับตัว': item.pickupDate,
+                'เวลาที่รับตัว': item.pickupTime,
+                'สถานที่รับตัว': item.pickupPlace,
+                'วันที่เกิดเหตุ': item.incidentDate,
+                'เวลาที่เกิดเหตุ': item.incidentTime,
+                'สถานที่พบตัว': item.foundPlace,
+                'สถานะการพบตัว': item.foundStatus,
+                'ข้อกล่าวหา': item.charge,
+                'หมายเหตุ': item.note,
+                'หน่วยรับผิดชอบ': item.unit,
+                'Latitude': item.lat !== null ? item.lat : '',
+                'Longitude': item.lng !== null ? item.lng : '',
+                'จำนวนไฟล์แนบ': (item.files || []).length
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'ข้อมูล');
+            const today = new Date().toISOString().slice(0, 10);
+            XLSX.writeFile(wb, `ข้อมูลชาวต่างชาติ_${today}.xlsx`);
+            showToast('ส่งออกไฟล์ Excel (.xlsx) เรียบร้อยแล้ว', 'emerald');
+        }
+
+        // -------------------------------------------------------------------
+        // 10. HELPERS & INITIALIZATION
+        // -------------------------------------------------------------------
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function escapeAttr(str) {
+            return String(str || '').replace(/'/g, '&#39;').replace(/"/g, '&quot;');
+        }
+
+        function showToast(message, tone = 'sky') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                emerald: 'border-emerald-500/40 bg-slate-900/95 text-emerald-300',
+                amber: 'border-amber-500/40 bg-slate-900/95 text-amber-300',
+                rose: 'border-rose-500/40 bg-slate-900/95 text-rose-300',
+                sky: 'border-sky-500/40 bg-slate-900/95 text-sky-300'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border ${colors[tone] || colors.sky} shadow-2xl backdrop-blur-md text-xs sm:text-sm font-semibold transition-all duration-300`;
+            el.innerHTML = `<i data-lucide="info" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(el);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(8px)';
+                setTimeout(() => el.remove(), 300);
+            }, 3600);
+        }
+
+        function refreshDashboard() {
+            updateAnalyticsAndKPIs();
+            renderTable();
+            renderTacticalMarkers();
+        }
+
+        document.getElementById('detail-modal').addEventListener('click', e => {
+            if (e.target.id === 'detail-modal') closeDetailModal();
+        });
+        document.getElementById('api-modal').addEventListener('click', e => {
+            if (e.target.id === 'api-modal') closeApiModal();
+        });
+        document.getElementById('found-modal').addEventListener('click', e => {
+            if (e.target.id === 'found-modal') closeFoundModal();
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initTacticalMap();
+            refreshDashboard();
+            if (getGasUrl()) {
+                syncFromGoogleSheets(false);
+            } else {
+                updateConnectionUI('disconnected');
+            }
+        });
+    </script>
+</body>
+</html>
