@@ -24,9 +24,9 @@
           },
           colors: {
             command: {
-              bg: '#070B14',
-              card: '#0D1322',
-              panel: '#121A2E',
+              bg: '#060913',
+              card: '#0C1222',
+              panel: '#11192E',
               border: 'rgba(148, 163, 184, 0.14)',
             }
           }
@@ -37,20 +37,29 @@
 
   <style>
     body {
-      background-color: #070B14;
+      background-color: #060913;
       background-image:
-        radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.08), transparent 36%),
-        radial-gradient(circle at 88% 8%, rgba(245, 158, 11, 0.07), transparent 34%),
-        radial-gradient(circle at 50% 100%, rgba(244, 63, 94, 0.05), transparent 40%);
+        radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.09), transparent 38%),
+        radial-gradient(circle at 88% 8%, rgba(245, 158, 11, 0.08), transparent 36%),
+        radial-gradient(circle at 50% 100%, rgba(244, 63, 94, 0.06), transparent 42%);
       color: #E2E8F0;
       font-family: 'Sarabun', sans-serif;
     }
     .glass-card {
-      background: rgba(13, 19, 34, 0.82);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(148, 163, 184, 0.14);
-      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+      background: linear-gradient(165deg, rgba(16, 24, 43, 0.88) 0%, rgba(10, 15, 29, 0.94) 100%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      box-shadow: 0 18px 40px -15px rgba(0, 0, 0, 0.72), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+    }
+    .glass-subcard {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      transition: all 0.2s ease;
+    }
+    .glass-subcard:hover {
+      border-color: rgba(56, 189, 248, 0.28);
+      background: rgba(15, 23, 42, 0.85);
     }
     .leaflet-container {
       background: #0B1120 !important;
@@ -68,7 +77,7 @@
       box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.9), 0 4px 12px rgba(0, 0, 0, 0.6);
     }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #070B14; }
+    ::-webkit-scrollbar-track { background: #060913; }
     ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: #334155; }
 
@@ -93,10 +102,10 @@
 <body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
 
   <!-- Top Command Navigation -->
-  <header class="no-print sticky top-0 z-40 border-b border-slate-800/80 bg-[#070B14]/90 backdrop-blur-xl">
+  <header class="no-print sticky top-0 z-40 border-b border-slate-800/80 bg-[#060913]/90 backdrop-blur-xl">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/20 to-amber-500/20 border border-sky-400/30 flex items-center justify-center shrink-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/25 via-indigo-500/20 to-amber-500/25 border border-sky-400/35 flex items-center justify-center shrink-0 shadow-lg shadow-sky-500/10">
           <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
           </svg>
@@ -104,7 +113,7 @@
         <div class="truncate">
           <div class="flex items-center gap-2">
             <h1 class="font-display font-bold text-base sm:text-lg tracking-wide text-white truncate">FOREIGN CASE COMMAND</h1>
-            <span id="syncBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-800/90 text-slate-300 border border-slate-700">
+            <span id="syncBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-800/90 text-slate-300 border border-slate-700">
               <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
               โหมดในเครื่อง (Local)
             </span>
@@ -114,8 +123,8 @@
       </div>
 
       <!-- View Switcher Tabs -->
-      <nav class="flex items-center bg-slate-900/90 p-1 rounded-xl border border-slate-800">
-        <button onclick="switchTab('dashboard')" id="tabBtnDashboard" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-slate-950 shadow-sm">
+      <nav class="flex items-center bg-slate-900/95 p-1 rounded-xl border border-slate-800 shadow-inner">
+        <button onclick="switchTab('dashboard')" id="tabBtnDashboard" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-gradient-to-r from-sky-400 to-cyan-400 text-slate-950 shadow-sm">
           ภาพรวม Dashboard
         </button>
         <button onclick="switchTab('form')" id="tabBtnForm" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white">
@@ -155,7 +164,8 @@
       <!-- KPI Bento Grid (4 Cards) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <!-- KPI 1: Total Cases -->
-        <div class="glass-card rounded-2xl p-5 relative overflow-hidden">
+        <div class="glass-card rounded-2xl p-5 relative overflow-hidden group">
+          <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-sky-500/10 blur-2xl group-hover:bg-sky-500/20 transition"></div>
           <div class="flex items-start justify-between">
             <div>
               <p class="text-xs font-medium uppercase tracking-wider text-slate-400">ยอดรวมข้อมูลทั้งหมด</p>
@@ -164,7 +174,7 @@
             <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-400 text-xs font-display font-semibold">TOTAL</span>
           </div>
           <div class="mt-4">
-            <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+            <div class="flex justify-between text-[11px] text-slate-400 mb-1.5">
               <span>จีน: <strong id="kpiChina" class="text-slate-200">0</strong></span>
               <span>เมียนมาร์: <strong id="kpiMyanmar" class="text-slate-200">0</strong></span>
               <span>อื่นๆ: <strong id="kpiOtherNat" class="text-slate-200">0</strong></span>
@@ -178,7 +188,8 @@
         </div>
 
         <!-- KPI 2: Missing Cases -->
-        <div class="glass-card rounded-2xl p-5 border-l-4 border-l-amber-500 relative overflow-hidden">
+        <div class="glass-card rounded-2xl p-5 border-l-4 border-l-amber-500 relative overflow-hidden group">
+          <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-amber-500/10 blur-2xl group-hover:bg-amber-500/20 transition"></div>
           <div class="flex items-start justify-between">
             <div>
               <p class="text-xs font-medium uppercase tracking-wider text-amber-300/80">เคสหายตัว (Missing)</p>
@@ -202,7 +213,8 @@
         </div>
 
         <!-- KPI 3: Arrest Cases -->
-        <div class="glass-card rounded-2xl p-5 border-l-4 border-l-rose-500 relative overflow-hidden">
+        <div class="glass-card rounded-2xl p-5 border-l-4 border-l-rose-500 relative overflow-hidden group">
+          <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-rose-500/10 blur-2xl group-hover:bg-rose-500/20 transition"></div>
           <div class="flex items-start justify-between">
             <div>
               <p class="text-xs font-medium uppercase tracking-wider text-rose-300/80">เคสจับกุมตัว (Arrest)</p>
@@ -216,7 +228,8 @@
         </div>
 
         <!-- KPI 4: Top Unit -->
-        <div class="glass-card rounded-2xl p-5 border-l-4 border-l-indigo-500 relative overflow-hidden">
+        <div class="glass-card rounded-2xl p-5 border-l-4 border-l-indigo-500 relative overflow-hidden group">
+          <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-indigo-500/10 blur-2xl group-hover:bg-indigo-500/20 transition"></div>
           <div class="flex items-start justify-between">
             <div class="min-w-0">
               <p class="text-xs font-medium uppercase tracking-wider text-indigo-300/80">หน่วยรับผิดชอบหลัก</p>
@@ -324,7 +337,7 @@
               <tr class="bg-slate-900/90 text-slate-400 border-b border-slate-800 text-xs uppercase tracking-wider">
                 <th class="py-3 px-4 font-display">ลำดับ</th>
                 <th class="py-3 px-4">ประเภท</th>
-                <th class="py-3 px-4">ชื่อ - นามสกุล / Passport</th>
+                <th class="py-3 px-4">รูป / ชื่อ - นามสกุล / Passport</th>
                 <th class="py-3 px-4">สัญชาติ</th>
                 <th class="py-3 px-4">ต้นทาง / จุดรับตัว</th>
                 <th class="py-3 px-4">สถานที่พบตัว / จุดจับกุม</th>
@@ -343,7 +356,7 @@
     <section id="formView" class="hidden max-w-5xl mx-auto space-y-6">
       <!-- Case Type Selector Cards -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <button type="button" onclick="selectFormType('missing')" id="selectCardMissing" class="text-left p-5 rounded-2xl border-2 border-amber-500 bg-amber-500/10 transition-all">
+        <button type="button" onclick="selectFormType('missing')" id="selectCardMissing" class="text-left p-5 rounded-2xl border-2 border-amber-500 bg-amber-500/10 transition-all shadow-lg shadow-amber-500/5">
           <div class="flex items-center justify-between">
             <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-bold">แบบฟอร์มที่ 1</span>
             <span id="checkMissing" class="w-6 h-6 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center font-bold text-xs">✓</span>
@@ -366,31 +379,52 @@
       <form id="caseForm" onsubmit="handleFormSubmit(event)" class="glass-card rounded-2xl p-5 sm:p-7 space-y-7">
         <input type="hidden" id="formCaseType" value="missing" />
 
-        <!-- Step 1: Personal Info -->
+        <!-- Step 1: Personal Info & Profile Photo -->
         <div class="space-y-4">
           <div class="flex items-center gap-2.5 border-b border-slate-800 pb-2.5">
             <span id="stepBadge1" class="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 font-display font-bold text-sm flex items-center justify-center">1</span>
-            <h4 class="font-bold text-white text-base">ข้อมูลอัตลักษณ์บุคคล</h4>
+            <h4 class="font-bold text-white text-base">ข้อมูลอัตลักษณ์บุคคล & รูปถ่ายใบหน้า / พาสปอร์ต</h4>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div class="md:col-span-1">
-              <label class="block text-xs font-semibold text-slate-300 mb-1.5">ชื่อ - นามสกุล (และอายุ) *</label>
-              <input id="fName" type="text" required placeholder="เช่น Mr. ZHANG PENG อายุ 28 ปี" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Profile Photo Upload Box (4 cols) -->
+            <div class="lg:col-span-4">
+              <label class="block text-xs font-semibold text-sky-300 mb-1.5">รูปถ่ายบุคคล / หน้าพาสปอร์ตหลัก</label>
+              <div onclick="document.getElementById('profilePhotoInput').click()" class="relative group h-44 rounded-2xl border-2 border-dashed border-slate-700 hover:border-sky-400 bg-slate-900/70 overflow-hidden flex flex-col items-center justify-center cursor-pointer transition">
+                <input id="profilePhotoInput" type="file" accept="image/*" onchange="handleProfilePhotoSelected(this.files)" class="hidden" />
+                <img id="profilePhotoPreview" src="" class="hidden w-full h-full object-cover" />
+                <div id="profilePhotoPlaceholder" class="text-center p-4 space-y-1.5">
+                  <div class="w-11 h-11 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center mx-auto">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" /><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" /></svg>
+                  </div>
+                  <div class="text-xs font-semibold text-slate-200">คลิกอัปโหลดรูปภาพบุคคล</div>
+                  <div class="text-[11px] text-slate-400">แสดงเป็นรูปโปรไฟล์หลักในแฟ้มประวัติ</div>
+                </div>
+                <button type="button" id="btnRemoveProfilePhoto" onclick="event.stopPropagation(); clearProfilePhoto();" class="hidden absolute top-2 right-2 px-2 py-1 rounded-lg bg-slate-950/85 hover:bg-rose-600 text-white text-[11px] font-semibold border border-slate-700">ลบรูป</button>
+              </div>
             </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1.5">หมายเลขหนังสือเดินทาง (Passport)</label>
-              <input id="fPassport" type="text" placeholder="เช่น ES7411725 (ถ้าไม่มีเว้นว่าง)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-display focus:outline-none focus:border-sky-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1.5">สัญชาติ *</label>
-              <select id="fNationality" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500">
-                <option value="จีน">จีน (Chinese)</option>
-                <option value="เมียนมาร์">เมียนมาร์ (Myanmar)</option>
-                <option value="ลาว">ลาว (Lao)</option>
-                <option value="กัมพูชา">กัมพูชา (Cambodian)</option>
-                <option value="เวียดนาม">เวียดนาม (Vietnamese)</option>
-                <option value="อื่นๆ">อื่นๆ</option>
-              </select>
+
+            <!-- Text Inputs (8 cols) -->
+            <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="md:col-span-2">
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">ชื่อ - นามสกุล (และอายุ) *</label>
+                <input id="fName" type="text" required placeholder="เช่น Mr. ZHANG PENG อายุ 28 ปี" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">หมายเลขหนังสือเดินทาง (Passport)</label>
+                <input id="fPassport" type="text" placeholder="เช่น ES7411725 (ถ้าไม่มีเว้นว่าง)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-display focus:outline-none focus:border-sky-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">สัญชาติ *</label>
+                <select id="fNationality" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500">
+                  <option value="จีน">จีน (Chinese)</option>
+                  <option value="เมียนมาร์">เมียนมาร์ (Myanmar)</option>
+                  <option value="ลาว">ลาว (Lao)</option>
+                  <option value="กัมพูชา">กัมพูชา (Cambodian)</option>
+                  <option value="เวียดนาม">เวียดนาม (Vietnamese)</option>
+                  <option value="อื่นๆ">อื่นๆ</option>
+                </select>
+              </div>
             </div>
           </div>
         </div>
@@ -509,7 +543,7 @@
         <div class="space-y-4">
           <div class="flex items-center gap-2.5 border-b border-slate-800 pb-2.5">
             <span id="stepBadge4" class="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 font-display font-bold text-sm flex items-center justify-center">4</span>
-            <h4 class="font-bold text-white text-base">แนบหลักฐานประกอบ (รูปภาพ & เอกสาร PDF ได้มากกว่า 1 ไฟล์)</h4>
+            <h4 class="font-bold text-white text-base">แนบหลักฐานประกอบเพิ่มเติม (รูปภาพเหตุการณ์ & เอกสาร PDF ได้หลายไฟล์)</h4>
           </div>
 
           <div id="dropZone" onclick="document.getElementById('fileInput').click()" class="border-2 border-dashed border-slate-700 hover:border-sky-500/60 bg-slate-900/40 hover:bg-slate-900/80 rounded-2xl p-6 text-center cursor-pointer transition-all">
@@ -539,17 +573,17 @@
   <div id="detailModal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
     <div class="glass-card rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden border border-slate-700/80 shadow-2xl">
       <!-- Modal Header -->
-      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3 bg-slate-900/90">
+      <div class="px-5 py-4 border-b border-slate-800/90 flex items-center justify-between gap-3 bg-gradient-to-r from-slate-900 via-slate-900/95 to-slate-800/90">
         <div class="flex items-center gap-3 min-w-0">
           <span id="modalCaseBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold shrink-0">เคสหายตัว</span>
           <h3 id="modalTitle" class="font-bold text-white text-base sm:text-lg truncate">แฟ้มประวัติรายบุคคล</h3>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <button onclick="printSingleDossier()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition">
+          <button onclick="printSingleDossier()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-cyan-400 hover:from-sky-300 hover:to-cyan-300 text-slate-950 text-xs font-bold shadow-md shadow-sky-500/20 transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" /></svg>
             พิมพ์ใบประวัติ / PDF
           </button>
-          <button onclick="closeDetailModal()" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">✕</button>
+          <button onclick="closeDetailModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition">✕</button>
         </div>
       </div>
 
@@ -567,15 +601,40 @@
     <div id="mediaModalContainer" class="flex-1 flex items-center justify-center overflow-auto pt-3"></div>
   </div>
 
-  <!-- ==================== MODAL 3: API SETTINGS ==================== -->
+  <!-- ==================== MODAL 3: API SETTINGS (ADMIN PROTECTED) ==================== -->
   <div id="settingsModal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
     <div class="glass-card rounded-2xl w-full max-w-lg p-6 space-y-5 border border-slate-700">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <h3 class="font-bold text-white text-base">ตั้งค่าการเชื่อมต่อระบบ (Google Sheets & Maps)</h3>
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px] font-bold">ADMIN</span>
+          <h3 class="font-bold text-white text-base">ตั้งค่าการเชื่อมต่อระบบ</h3>
+        </div>
         <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-white">✕</button>
       </div>
 
-      <div class="space-y-4 text-xs">
+      <!-- Admin Password Lock Screen -->
+      <div id="adminLockBox" class="space-y-4 py-2">
+        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 text-center space-y-2">
+          <div class="w-11 h-11 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" /></svg>
+          </div>
+          <h4 class="text-sm font-bold text-white">ยืนยันรหัสผ่านผู้ดูแลระบบ (Admin)</h4>
+          <p class="text-xs text-slate-400">กรุณากรอกรหัสผ่านเพื่อเข้าถึงการตั้งค่า API และการจัดการฐานข้อมูล</p>
+        </div>
+
+        <div class="space-y-2">
+          <input id="adminPinInput" type="password" onkeydown="if(event.key==='Enter'){event.preventDefault();verifyAdminPassword();}" placeholder="กรอกรหัสผ่านแอดมิน..." class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white text-center tracking-widest focus:outline-none focus:border-amber-500" />
+          <p id="adminPinError" class="hidden text-center text-xs text-rose-400 font-semibold">รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง</p>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+          <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold">ยกเลิก</button>
+          <button onclick="verifyAdminPassword()" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">ปลดล็อกตั้งค่า</button>
+        </div>
+      </div>
+
+      <!-- Unlocked Settings Form -->
+      <div id="adminSettingsBody" class="hidden space-y-4 text-xs">
         <div>
           <label class="block font-semibold text-sky-300 mb-1.5">Google Apps Script Web App URL (สำหรับ Sheets & Drive)</label>
           <input id="inputGasUrl" type="url" placeholder="https://script.google.com/macros/s/...../exec" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-sky-500" />
@@ -587,11 +646,19 @@
           <input id="inputGmapsKey" type="text" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-amber-500" />
           <p class="text-slate-400 mt-1">ค่าเริ่มต้นใช้ OpenStreetMap และภาพดาวเทียม Esri World Imagery ฟรี 100% โดยไม่ติดลายน้ำ API Key</p>
         </div>
-      </div>
 
-      <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
-        <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold">ยกเลิก</button>
-        <button onclick="saveSettings()" class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold">บันทึกการตั้งค่า</button>
+        <div class="pt-3 border-t border-slate-800/80">
+          <label class="block font-semibold text-emerald-300 mb-1.5">เปลี่ยนรหัสผ่านแอดมินใหม่ (เว้นว่างหากใช้รหัสเดิม)</label>
+          <input id="inputNewAdminPass" type="password" placeholder="ตั้งรหัสผ่านแอดมินใหม่..." class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div class="flex items-center justify-between pt-3 border-t border-slate-800">
+          <button type="button" onclick="clearLocalCacheAdmin()" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-semibold">ล้างแคชในเครื่อง</button>
+          <div class="flex gap-2">
+            <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 font-semibold">ปิด</button>
+            <button onclick="saveSettings()" class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold">บันทึกการตั้งค่า</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -612,12 +679,13 @@
     const STORAGE_KEY_GMAPS_KEY = 'foreign_case_gmaps_key';
 
     let records = [];
+    let profilePhotoFile = null; // { name, type, base64, previewUrl }
     let selectedFiles = []; // { name, type, base64, previewUrl }
     let activeDetailRecord = null;
     let mapFilter = 'all';
     let tableFilter = 'all';
 
-    // Map instances & Tile Layers (Zero Carto API Key watermark!)
+    // Map instances & Tile Layers
     let dashboardMap = null;
     let dashboardMarkersLayer = null;
     let dashboardBaseLayer = null;
@@ -631,6 +699,42 @@
     let detailMiniMap = null;
     let statusChartInstance = null;
     let unitChartInstance = null;
+
+    // Helper: Format Thai Date cleanly if ISO/GMT string arrives from Google Sheets
+    function formatDisplayDate(val) {
+      if (!val) return '-';
+      const str = String(val).trim();
+      if (!str || str === '-') return '-';
+      if (str.includes('GMT') || /^\d{4}-\d{2}-\d{2}T/.test(str)) {
+        const d = new Date(str);
+        if (!isNaN(d.getTime())) {
+          const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+          const day = d.getDate();
+          const m = months[d.getMonth()];
+          let y = d.getFullYear();
+          // Handle cases where Google Sheets parsed "28 ต.ค.69" as year 1969 or 2069 or 2569
+          if (y < 2000) y = y + 543; // 1969 -> 2512 or keep last 2 digits
+          const shortYear = String(y).slice(-2);
+          return `${day} ${m}${shortYear}`;
+        }
+      }
+      return str;
+    }
+
+    // Helper: Extract image files from record
+    function getRecordImages(rec) {
+      const imgs = [];
+      if (rec.profilePhoto && rec.profilePhoto.url) {
+        imgs.push(rec.profilePhoto);
+      }
+      if (Array.isArray(rec.files)) {
+        rec.files.forEach(f => {
+          const isImg = (f.type && f.type.startsWith('image/')) || /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name || '');
+          if (isImg && f.url) imgs.push(f);
+        });
+      }
+      return imgs;
+    }
 
     function createTileLayers(style) {
       if (style === 'satellite') {
@@ -653,7 +757,6 @@
           })
         };
       }
-      // Default: Free OpenStreetMap standard tiles (reliable, no API key required)
       return {
         base: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
           attribution: '&copy; OpenStreetMap contributors',
@@ -743,13 +846,13 @@
       if (tab === 'dashboard') {
         dashView.classList.remove('hidden');
         formView.classList.add('hidden');
-        btnDash.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-slate-950 shadow-sm';
+        btnDash.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-gradient-to-r from-sky-400 to-cyan-400 text-slate-950 shadow-sm';
         btnForm.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white';
         setTimeout(() => { if (dashboardMap) dashboardMap.invalidateSize(); }, 150);
       } else {
         dashView.classList.add('hidden');
         formView.classList.remove('hidden');
-        btnForm.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-slate-950 shadow-sm';
+        btnForm.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-gradient-to-r from-sky-400 to-cyan-400 text-slate-950 shadow-sm';
         btnDash.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white';
         setTimeout(() => { if (formMap) formMap.invalidateSize(); }, 150);
       }
@@ -757,7 +860,6 @@
 
     // ==================== MAP INITIALIZATION ====================
     function initDashboardMap() {
-      // Center on Tak Province border area (Mae Sot / Phop Phra / Mae Tho)
       dashboardMap = L.map('dashboardMap', { zoomControl: true }).setView([16.712, 98.85], 9);
       const layers = createTileLayers('osm');
       dashboardBaseLayer = layers.base.addTo(dashboardMap);
@@ -901,7 +1003,6 @@
         ? `สัญชาติจีน ${arrestChina} ราย • เมียนมาร์ ${arrestMyanmar} ราย`
         : 'ยังไม่มีบันทึกการจับกุมในระบบ';
 
-      // Top unit calculation
       const unitCounts = {};
       records.forEach(r => {
         const u = (r.unit || 'ไม่ระบุหน่วย').trim();
@@ -938,7 +1039,7 @@
       dashboardMarkersLayer.clearLayers();
 
       const validPins = records.filter(r => {
-        if (r.lat === null || r.lng === null || isNaN(Number(r.lat)) || isNaN(Number(r.lng))) return false;
+        if (r.lat === null || r.lng === null || r.lat === '' || r.lng === '' || isNaN(Number(r.lat)) || isNaN(Number(r.lng))) return false;
         if (mapFilter === 'missing') return r.type === 'missing';
         if (mapFilter === 'arrest') return r.type === 'arrest';
         return true;
@@ -964,20 +1065,26 @@
           iconAnchor: [14, 14]
         });
 
-        const marker = L.marker([rec.lat, rec.lng], { icon }).addTo(dashboardMarkersLayer);
+        const imgs = getRecordImages(rec);
+        const thumbHtml = imgs.length > 0
+          ? `<img src="${imgs[0].url}" class="w-full h-24 object-cover rounded-lg mb-1.5 border border-slate-200" />`
+          : '';
+
+        const marker = L.marker([Number(rec.lat), Number(rec.lng)], { icon }).addTo(dashboardMarkersLayer);
         marker.bindPopup(`
-          <div class="text-slate-900 font-sans min-w-[200px] space-y-1">
+          <div class="text-slate-900 font-sans min-w-[210px] space-y-1">
+            ${thumbHtml}
             <div class="text-[11px] font-bold uppercase ${isArrest ? 'text-rose-600' : 'text-amber-600'}">
               ${isArrest ? 'เคสจับกุมตัว' : 'เคสหายตัว (พบตัวแล้ว)'} • #${rec.id}
             </div>
             <div class="font-bold text-sm">${escapeHtml(rec.name)}</div>
             <div class="text-xs text-slate-600">${escapeHtml(rec.foundPlace || '')}</div>
-            <button onclick="openDetailModal(${rec.id})" class="mt-2 w-full py-1 px-2 rounded bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">
+            <button onclick="openDetailModal(${rec.id})" class="mt-2 w-full py-1.5 px-2 rounded bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">
               เปิดดูแฟ้มข้อมูลเต็ม
             </button>
           </div>
         `);
-        bounds.push([rec.lat, rec.lng]);
+        bounds.push([Number(rec.lat), Number(rec.lng)]);
       });
 
       if (bounds.length > 0) {
@@ -1016,7 +1123,6 @@
         }
       });
 
-      // Unit Horizontal Bar Chart
       const unitMap = {};
       records.forEach(r => {
         const u = (r.unit || 'ไม่ระบุ').trim();
@@ -1108,8 +1214,8 @@
         const isArrest = r.type === 'arrest';
         const isFound = Number(r.foundStatus) === 1;
         const rowAccent = isArrest
-          ? 'border-l-4 border-l-rose-500 bg-rose-500/[0.03] hover:bg-rose-500/[0.08]'
-          : 'border-l-4 border-l-amber-500 bg-amber-500/[0.03] hover:bg-amber-500/[0.08]';
+          ? 'border-l-4 border-l-rose-500 bg-rose-500/[0.03] hover:bg-rose-500/[0.09]'
+          : 'border-l-4 border-l-amber-500 bg-amber-500/[0.03] hover:bg-amber-500/[0.09]';
 
         const typeBadge = isArrest
           ? '<span class="px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-500/30 text-rose-300 text-[11px] font-bold">จับกุมตัว</span>'
@@ -1121,24 +1227,37 @@
               ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px] font-semibold">พบตัวแล้ว</span>'
               : '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-semibold animate-pulse">ยังไม่พบตัว</span>');
 
-        const fileCount = (r.files && r.files.length) ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px]">📎 ${r.files.length}</span>` : '';
+        const imgs = getRecordImages(r);
+        const totalFiles = (r.files ? r.files.length : 0);
+        const fileCount = totalFiles > 0 ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px]">📎 ${totalFiles}</span>` : '';
+
+        const avatarHtml = imgs.length > 0
+          ? `<img src="${imgs[0].url}" class="w-10 h-10 rounded-xl object-cover border border-slate-700 shrink-0 shadow-sm" />`
+          : `<div class="w-10 h-10 rounded-xl bg-slate-800/90 border border-slate-700/80 text-slate-400 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>
+            </div>`;
 
         return `
           <tr onclick="openDetailModal(${r.id})" class="${rowAccent} cursor-pointer transition-colors">
             <td class="py-3 px-4 font-display font-bold text-slate-300">#${r.id}</td>
             <td class="py-3 px-4 whitespace-nowrap">${typeBadge}</td>
             <td class="py-3 px-4">
-              <div class="font-semibold text-white flex items-center">${escapeHtml(r.name)}${fileCount}</div>
-              <div class="text-xs text-slate-400 font-display">${r.passport ? 'Passport: ' + escapeHtml(r.passport) : 'ไม่มีข้อมูล Passport'}</div>
+              <div class="flex items-center gap-3">
+                ${avatarHtml}
+                <div class="min-w-0">
+                  <div class="font-semibold text-white flex items-center truncate">${escapeHtml(r.name)}${fileCount}</div>
+                  <div class="text-xs text-slate-400 font-display">${r.passport ? 'Passport: ' + escapeHtml(r.passport) : 'ไม่มีข้อมูล Passport'}</div>
+                </div>
+              </div>
             </td>
             <td class="py-3 px-4 whitespace-nowrap text-slate-200">${escapeHtml(r.nationality || '-')}</td>
             <td class="py-3 px-4 max-w-[180px]">
               <div class="truncate text-slate-300">${escapeHtml(r.pickupPlace || '-')}</div>
-              <div class="text-[11px] text-slate-500">${escapeHtml(r.pickupDate || '')} ${escapeHtml(r.pickupTime || '')}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(formatDisplayDate(r.pickupDate))} ${escapeHtml(r.pickupTime || '')}</div>
             </td>
             <td class="py-3 px-4 max-w-[220px]">
               <div class="truncate text-slate-200">${escapeHtml(r.foundPlace || 'ยังไม่พบตัว')}</div>
-              <div class="text-[11px] text-slate-500">${escapeHtml(r.incidentDate || '')} ${escapeHtml(r.incidentTime || '')}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(formatDisplayDate(r.incidentDate))} ${escapeHtml(r.incidentTime || '')}</div>
             </td>
             <td class="py-3 px-4 whitespace-nowrap">${statusBadge}</td>
             <td class="py-3 px-4 whitespace-nowrap text-slate-300">${escapeHtml(r.unit || '-')}</td>
@@ -1161,7 +1280,7 @@
       const submitBtn = document.getElementById('btnSubmitForm');
 
       if (type === 'missing') {
-        cardMissing.className = 'text-left p-5 rounded-2xl border-2 border-amber-500 bg-amber-500/10 transition-all';
+        cardMissing.className = 'text-left p-5 rounded-2xl border-2 border-amber-500 bg-amber-500/10 transition-all shadow-lg shadow-amber-500/5';
         checkMissing.className = 'w-6 h-6 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center font-bold text-xs';
         cardArrest.className = 'text-left p-5 rounded-2xl border-2 border-slate-800 bg-slate-900/60 hover:border-rose-500/50 transition-all';
         checkArrest.className = 'w-6 h-6 rounded-full bg-slate-800 text-slate-500 flex items-center justify-center font-bold text-xs';
@@ -1177,7 +1296,7 @@
 
         submitBtn.className = 'px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-sm shadow-lg transition flex items-center gap-2';
       } else {
-        cardArrest.className = 'text-left p-5 rounded-2xl border-2 border-rose-500 bg-rose-500/10 transition-all';
+        cardArrest.className = 'text-left p-5 rounded-2xl border-2 border-rose-500 bg-rose-500/10 transition-all shadow-lg shadow-rose-500/5';
         checkArrest.className = 'w-6 h-6 rounded-full bg-rose-500 text-white flex items-center justify-center font-bold text-xs';
         cardMissing.className = 'text-left p-5 rounded-2xl border-2 border-slate-800 bg-slate-900/60 hover:border-amber-500/50 transition-all';
         checkMissing.className = 'w-6 h-6 rounded-full bg-slate-800 text-slate-500 flex items-center justify-center font-bold text-xs';
@@ -1214,7 +1333,38 @@
       ta.value = cur ? `${cur}, ${text}` : text;
     }
 
-    // ==================== MULTI-FILE DRAG & DROP ====================
+    // ==================== PROFILE PHOTO & MULTI-FILE UPLOAD ====================
+    function handleProfilePhotoSelected(fileList) {
+      if (!fileList || fileList.length === 0) return;
+      const file = fileList[0];
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        profilePhotoFile = {
+          name: 'Profile_' + file.name,
+          type: file.type || 'image/jpeg',
+          base64: dataUrl.split(',')[1],
+          previewUrl: dataUrl
+        };
+        const img = document.getElementById('profilePhotoPreview');
+        img.src = dataUrl;
+        img.classList.remove('hidden');
+        document.getElementById('profilePhotoPlaceholder').classList.add('hidden');
+        document.getElementById('btnRemoveProfilePhoto').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearProfilePhoto() {
+      profilePhotoFile = null;
+      document.getElementById('profilePhotoInput').value = '';
+      const img = document.getElementById('profilePhotoPreview');
+      img.src = '';
+      img.classList.add('hidden');
+      document.getElementById('profilePhotoPlaceholder').classList.remove('hidden');
+      document.getElementById('btnRemoveProfilePhoto').classList.add('hidden');
+    }
+
     function setupDragAndDrop() {
       const dz = document.getElementById('dropZone');
       ['dragenter', 'dragover'].forEach(ev => {
@@ -1267,8 +1417,8 @@
           <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-slate-900 border border-slate-700">
             <div class="flex items-center gap-2.5 min-w-0">
               ${isImg
-                ? `<img src="${f.previewUrl}" class="w-10 h-10 rounded-lg object-cover shrink-0 border border-slate-700" />`
-                : `<div class="w-10 h-10 rounded-lg bg-rose-500/20 border border-rose-500/30 text-rose-300 flex items-center justify-center font-display font-bold text-xs shrink-0">PDF</div>`}
+                ? `<img src="${f.previewUrl}" class="w-12 h-12 rounded-lg object-cover shrink-0 border border-slate-700" />`
+                : `<div class="w-12 h-12 rounded-lg bg-rose-500/20 border border-rose-500/30 text-rose-300 flex items-center justify-center font-display font-bold text-xs shrink-0">PDF</div>`}
               <span class="text-xs text-slate-200 truncate">${escapeHtml(f.name)}</span>
             </div>
             <button type="button" onclick="removeSelectedFile(${idx})" class="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 text-xs">✕</button>
@@ -1285,6 +1435,26 @@
 
       const latVal = document.getElementById('fLat').value;
       const lngVal = document.getElementById('fLng').value;
+
+      // Combine profile photo as first file if uploaded so Google Apps Script uploads it seamlessly too
+      const combinedFiles = [];
+      if (profilePhotoFile) {
+        combinedFiles.push({
+          name: profilePhotoFile.name,
+          type: profilePhotoFile.type,
+          url: profilePhotoFile.previewUrl,
+          base64: profilePhotoFile.base64,
+          isProfile: true
+        });
+      }
+      selectedFiles.forEach(f => {
+        combinedFiles.push({
+          name: f.name,
+          type: f.type,
+          url: f.previewUrl,
+          base64: f.base64
+        });
+      });
 
       const nextId = records.length > 0 ? Math.max(...records.map(r => Number(r.id) || 0)) + 1 : 1;
       const newRecord = {
@@ -1305,12 +1475,7 @@
         unit: document.getElementById('fUnit').value.trim(),
         lat: latVal !== '' ? parseFloat(latVal) : null,
         lng: lngVal !== '' ? parseFloat(lngVal) : null,
-        files: selectedFiles.map(f => ({
-          name: f.name,
-          type: f.type,
-          url: f.previewUrl,
-          base64: f.base64
-        }))
+        files: combinedFiles
       };
 
       const btn = document.getElementById('btnSubmitForm');
@@ -1354,6 +1519,7 @@
 
     function resetForm() {
       document.getElementById('caseForm').reset();
+      clearProfilePhoto();
       selectedFiles = [];
       renderFilePreviews();
       clearFormMarker();
@@ -1393,13 +1559,14 @@
       }
     }
 
-    // ==================== DETAIL DOSSIER MODAL ====================
+    // ==================== DETAIL DOSSIER MODAL (MODERN PHOTO SHOWCASE) ====================
     function openDetailModal(id) {
       const rec = records.find(r => Number(r.id) === Number(id));
       if (!rec) return;
       activeDetailRecord = rec;
 
       const isArrest = rec.type === 'arrest';
+      const isFound = Number(rec.foundStatus) === 1;
       const badge = document.getElementById('modalCaseBadge');
       badge.textContent = isArrest ? `เคสจับกุมตัว #${rec.id}` : `เคสหายตัว #${rec.id}`;
       badge.className = isArrest
@@ -1408,68 +1575,130 @@
 
       document.getElementById('modalTitle').textContent = rec.name;
 
-      const hasCoords = rec.lat !== null && rec.lng !== null && !isNaN(Number(rec.lat)) && !isNaN(Number(rec.lng));
-      const filesHtml = (rec.files && rec.files.length > 0)
-        ? `<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 mt-2">
-            ${rec.files.map((f, i) => {
-              const isImg = f.type && f.type.startsWith('image/');
+      const allFiles = Array.isArray(rec.files) ? rec.files : [];
+      const imageEntries = allFiles
+        .map((f, idx) => ({ ...f, origIdx: idx }))
+        .filter(f => (f.type && f.type.startsWith('image/')) || /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name || ''));
+      const primaryImage = imageEntries.length > 0 ? imageEntries[0] : null;
+
+      const hasCoords = rec.lat !== null && rec.lng !== null && rec.lat !== '' && rec.lng !== '' && !isNaN(Number(rec.lat)) && !isNaN(Number(rec.lng));
+
+      // Portrait / Photo Showcase Slot
+      const portraitSlotHtml = primaryImage
+        ? `<div onclick="openMediaViewer(${primaryImage.origIdx})" class="group relative h-52 sm:h-56 rounded-2xl overflow-hidden border-2 ${isArrest ? 'border-rose-500/40' : 'border-amber-500/40'} bg-slate-900 cursor-pointer shadow-xl">
+            <img src="${primaryImage.url}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent flex items-end justify-between p-3">
+              <span class="text-[11px] font-semibold text-white truncate">${escapeHtml(primaryImage.name)}</span>
+              <span class="px-2 py-0.5 rounded bg-sky-500/90 text-slate-950 text-[10px] font-bold shrink-0">ขยายดูรูป ↗</span>
+            </div>
+          </div>`
+        : `<div class="h-52 sm:h-56 rounded-2xl border-2 border-dashed border-slate-700/80 bg-slate-900/60 flex flex-col items-center justify-center text-center p-4">
+            <div class="w-14 h-14 rounded-2xl bg-slate-800/90 border border-slate-700 text-slate-500 flex items-center justify-center mb-2">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>
+            </div>
+            <span class="text-xs font-semibold text-slate-400">ยังไม่มีรูปถ่ายบุคคล</span>
+            <span class="text-[11px] text-slate-500 mt-0.5">สามารถกดปุ่มเพิ่มรูปภาพด้านล่างได้</span>
+          </div>`;
+
+      // Gallery Grid for all attached images & PDFs
+      const filesHtml = allFiles.length > 0
+        ? `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mt-2.5">
+            ${allFiles.map((f, i) => {
+              const isImg = (f.type && f.type.startsWith('image/')) || /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name || '');
               return isImg
-                ? `<div onclick="openMediaViewer(${i})" class="group relative rounded-xl overflow-hidden border border-slate-700 bg-slate-900 cursor-pointer">
-                    <img src="${f.url}" class="w-full h-36 object-cover group-hover:scale-105 transition-transform" />
-                    <div class="p-2 text-xs text-slate-200 truncate bg-slate-950/80">${escapeHtml(f.name)}</div>
+                ? `<div onclick="openMediaViewer(${i})" class="group relative rounded-xl overflow-hidden border border-slate-700/80 bg-slate-900 cursor-pointer shadow-md hover:border-sky-400/60 transition">
+                    <img src="${f.url}" class="w-full h-32 object-cover group-hover:scale-105 transition-transform duration-300" />
+                    <div class="p-2 text-[11px] text-slate-200 truncate bg-slate-950/85">${escapeHtml(f.name)}</div>
                   </div>`
-                : `<div onclick="openMediaViewer(${i})" class="flex items-center gap-3 p-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 cursor-pointer transition">
-                    <div class="w-10 h-10 rounded-lg bg-rose-500/20 text-rose-300 font-display font-bold text-xs flex items-center justify-center shrink-0">PDF</div>
-                    <div class="min-w-0">
+                : `<div onclick="openMediaViewer(${i})" class="flex flex-col justify-between p-3 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 cursor-pointer transition">
+                    <div class="w-9 h-9 rounded-lg bg-rose-500/20 text-rose-300 font-display font-bold text-xs flex items-center justify-center">PDF</div>
+                    <div class="mt-2">
                       <div class="text-xs font-semibold text-white truncate">${escapeHtml(f.name)}</div>
-                      <div class="text-[11px] text-rose-300">คลิกเพื่อเปิดอ่านเอกสาร PDF</div>
+                      <div class="text-[10px] text-rose-300">เปิดอ่านเอกสาร ↗</div>
                     </div>
                   </div>`;
             }).join('')}
           </div>`
-        : '<p class="text-xs text-slate-500 mt-1">ไม่มีไฟล์ภาพหรือเอกสารแนบในรายการนี้</p>';
+        : `<div class="mt-2 p-4 rounded-xl border border-dashed border-slate-800 bg-slate-900/40 text-center text-xs text-slate-500">
+            ยังไม่มีไฟล์ภาพถ่ายเหตุการณ์หรือเอกสารแนบในรายการนี้
+          </div>`;
+
+      const statusPill = isArrest
+        ? '<span class="px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs font-semibold">ดำเนินคดี / จับกุมแล้ว</span>'
+        : (isFound
+            ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">พบตัวแล้ว</span>'
+            : '<span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-semibold">ยังไม่พบตัว</span>');
 
       document.getElementById('modalBodyContent').innerHTML = `
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">
-            <span class="text-slate-400">ชื่อ - นามสกุล</span>
-            <div class="text-sm font-bold text-white mt-0.5">${escapeHtml(rec.name)}</div>
+        <!-- Top Hero Profile Section: Portrait Photo (4 cols) + Identity Info (8 cols) -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+          <div class="md:col-span-4">
+            ${portraitSlotHtml}
           </div>
-          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">
-            <span class="text-slate-400">Passport / สัญชาติ</span>
-            <div class="text-sm font-bold text-white font-display mt-0.5">${escapeHtml(rec.passport || '-')} • ${escapeHtml(rec.nationality || '-')}</div>
-          </div>
-          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">
-            <span class="text-slate-400">หน่วยรับผิดชอบ</span>
-            <div class="text-sm font-bold text-sky-300 mt-0.5">${escapeHtml(rec.unit || '-')}</div>
+
+          <div class="md:col-span-8 flex flex-col justify-between gap-3">
+            <div class="glass-subcard p-4 rounded-2xl flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-[11px] uppercase tracking-wider text-slate-400">ชื่อ - นามสกุล</span>
+                <div class="text-lg font-bold text-white mt-0.5">${escapeHtml(rec.name)}</div>
+              </div>
+              <div>${statusPill}</div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="glass-subcard p-3.5 rounded-xl">
+                <span class="text-slate-400">หมายเลข Passport / สัญชาติ</span>
+                <div class="text-sm font-bold text-white font-display mt-1">${escapeHtml(rec.passport || '-')} • <span class="font-sans text-sky-300">${escapeHtml(rec.nationality || '-')}</span></div>
+              </div>
+              <div class="glass-subcard p-3.5 rounded-xl">
+                <span class="text-slate-400">หน่วยรับผิดชอบ</span>
+                <div class="text-sm font-bold text-sky-300 mt-1">${escapeHtml(rec.unit || '-')}</div>
+              </div>
+            </div>
+
+            <div class="glass-subcard p-3.5 rounded-xl text-xs">
+              <span class="text-slate-400 font-semibold">หมายเหตุ / พฤติการณ์:</span>
+              <span class="text-slate-100 ml-1">${escapeHtml(rec.note || '-')}</span>
+            </div>
           </div>
         </div>
 
+        <!-- Timeline Cards -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-          <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 space-y-2">
+          <div class="glass-subcard p-4 rounded-2xl space-y-2 border-l-4 border-l-slate-600">
             <div class="font-bold text-slate-300 uppercase tracking-wider">ข้อมูลต้นทาง / จุดรับตัว</div>
             <div><span class="text-slate-400">สถานที่:</span> <span class="text-white">${escapeHtml(rec.pickupPlace || '-')}</span></div>
-            <div><span class="text-slate-400">วัน-เวลา:</span> <span class="text-white">${escapeHtml(rec.pickupDate || '-')} ${escapeHtml(rec.pickupTime || '')}</span></div>
+            <div><span class="text-slate-400">วัน-เวลา:</span> <span class="text-white">${escapeHtml(formatDisplayDate(rec.pickupDate))} ${escapeHtml(rec.pickupTime || '')}</span></div>
           </div>
-          <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 space-y-2">
+          <div class="glass-subcard p-4 rounded-2xl space-y-2 border-l-4 ${isArrest ? 'border-l-rose-500' : 'border-l-emerald-500'}">
             <div class="font-bold ${isArrest ? 'text-rose-300' : 'text-emerald-300'} uppercase tracking-wider">
               ${isArrest ? 'ข้อมูลจุดจับกุมตัว' : 'ข้อมูลจุดพบตัวล่าสุด'}
             </div>
             <div><span class="text-slate-400">สถานที่:</span> <span class="text-white font-semibold">${escapeHtml(rec.foundPlace || 'ยังไม่พบตัว')}</span></div>
-            <div><span class="text-slate-400">วัน-เวลา:</span> <span class="text-white">${escapeHtml(rec.incidentDate || '-')} ${escapeHtml(rec.incidentTime || '')}</span></div>
+            <div><span class="text-slate-400">วัน-เวลา:</span> <span class="text-white">${escapeHtml(formatDisplayDate(rec.incidentDate))} ${escapeHtml(rec.incidentTime || '')}</span></div>
           </div>
         </div>
 
         ${rec.charge ? `
-          <div class="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs">
+          <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs">
             <div class="font-bold text-rose-300 mb-1">ข้อกล่าวหา</div>
             <div class="text-slate-100 leading-relaxed">${escapeHtml(rec.charge)}</div>
           </div>
         ` : ''}
 
-        <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 text-xs">
-          <div class="font-bold text-slate-300 mb-1">หมายเหตุ / พฤติการณ์</div>
-          <div class="text-slate-200">${escapeHtml(rec.note || '-')}</div>
+        <!-- Photo & Document Evidence Gallery + Quick Add Photo Button -->
+        <div class="glass-subcard p-4 rounded-2xl">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-bold text-white text-xs flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+              ช่องแสดงรูปภาพและหลักฐานเอกสารแนบ (${allFiles.length} ไฟล์)
+            </div>
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-xs font-semibold cursor-pointer transition">
+              <input type="file" multiple accept="image/*,application/pdf" onchange="appendFilesToExistingRecord(this.files)" class="hidden" />
+              <span>+ เพิ่มรูปภาพ / ไฟล์แนบ</span>
+            </label>
+          </div>
+          ${filesHtml}
         </div>
 
         ${hasCoords ? `
@@ -1478,14 +1707,9 @@
               <span class="font-bold text-slate-300">พิกัด GPS: <span class="font-display text-sky-400">${rec.lat}, ${rec.lng}</span></span>
               <a href="https://www.google.com/maps?q=${rec.lat},${rec.lng}" target="_blank" class="text-sky-400 hover:underline">เปิดใน Google Maps ↗</a>
             </div>
-            <div id="detailMiniMap" class="w-full h-48 rounded-xl overflow-hidden border border-slate-800"></div>
+            <div id="detailMiniMap" class="w-full h-48 rounded-2xl overflow-hidden border border-slate-800"></div>
           </div>
         ` : ''}
-
-        <div>
-          <div class="font-bold text-white text-xs">หลักฐานภาพถ่ายและเอกสารแนบ (${rec.files ? rec.files.length : 0} ไฟล์)</div>
-          ${filesHtml}
-        </div>
       `;
 
       document.getElementById('detailModal').classList.remove('hidden');
@@ -1493,12 +1717,42 @@
       if (hasCoords) {
         setTimeout(() => {
           if (detailMiniMap) detailMiniMap.remove();
-          detailMiniMap = L.map('detailMiniMap').setView([rec.lat, rec.lng], 14);
+          detailMiniMap = L.map('detailMiniMap').setView([Number(rec.lat), Number(rec.lng)], 14);
           createTileLayers('hybrid').base.addTo(detailMiniMap);
           createTileLayers('hybrid').labels.addTo(detailMiniMap);
-          L.marker([rec.lat, rec.lng]).addTo(detailMiniMap);
+          L.marker([Number(rec.lat), Number(rec.lng)]).addTo(detailMiniMap);
         }, 120);
       }
+    }
+
+    // Allow attaching additional photos directly from the Dossier Detail Modal
+    function appendFilesToExistingRecord(fileList) {
+      if (!activeDetailRecord || !fileList || fileList.length === 0) return;
+      const rec = activeDetailRecord;
+      if (!Array.isArray(rec.files)) rec.files = [];
+
+      let loadedCount = 0;
+      const total = fileList.length;
+      Array.from(fileList).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const dataUrl = e.target.result;
+          rec.files.push({
+            name: file.name,
+            type: file.type,
+            url: dataUrl,
+            base64: dataUrl.split(',')[1]
+          });
+          loadedCount++;
+          if (loadedCount === total) {
+            saveLocalRecords();
+            renderAll();
+            openDetailModal(rec.id);
+            showToast(`เพิ่มไฟล์แนบเรียบร้อย (${total} ไฟล์)`);
+          }
+        };
+        reader.readAsDataURL(file);
+      });
     }
 
     function closeDetailModal() {
@@ -1511,7 +1765,8 @@
       document.getElementById('mediaModalTitle').textContent = f.name;
       const container = document.getElementById('mediaModalContainer');
 
-      if (f.type && f.type.startsWith('image/')) {
+      const isImg = (f.type && f.type.startsWith('image/')) || /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name || '');
+      if (isImg) {
         container.innerHTML = `<img src="${f.url}" class="max-w-full max-h-[82vh] rounded-xl shadow-2xl object-contain" />`;
       } else {
         container.innerHTML = `<iframe src="${f.url}" class="w-full h-[82vh] rounded-xl bg-white"></iframe>`;
@@ -1567,7 +1822,7 @@
     function printSingleDossier() {
       if (!activeDetailRecord) return;
       const r = activeDetailRecord;
-      const imgFiles = (r.files || []).filter(f => f.type && f.type.startsWith('image/'));
+      const imgFiles = getRecordImages(r);
       const printArea = document.getElementById('printArea');
       printArea.innerHTML = `
         <div style="font-family:'Sarabun',sans-serif; padding:28px; color:#0f172a;">
@@ -1576,13 +1831,14 @@
               <h2 style="margin:0; font-size:20px;">แบบบันทึกประวัติรายบุคคล (${r.type === 'arrest' ? 'เคสจับกุมตัว' : 'เคสหายตัว'})</h2>
               <p style="margin:4px 0 0 0; font-size:12px; color:#475569;">รหัสอ้างอิง #${r.id} • หน่วยรับผิดชอบ: ${escapeHtml(r.unit || '-')}</p>
             </div>
+            ${imgFiles.length > 0 ? `<img src="${imgFiles[0].url}" style="width:90px; height:90px; object-fit:cover; border:1px solid #94a3b8; border-radius:6px;" />` : ''}
           </div>
           <table style="width:100%; border-collapse:collapse; font-size:13px; margin-bottom:18px;">
             <tr><td style="border:1px solid #cbd5e1; padding:8px; width:28%; background:#f8fafc; font-weight:bold;">ชื่อ - นามสกุล</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.name)}</td></tr>
             <tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">Passport / สัญชาติ</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.passport || '-')} / ${escapeHtml(r.nationality || '-')}</td></tr>
-            <tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">ต้นทาง / จุดรับตัว</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.pickupPlace || '-')} (${escapeHtml(r.pickupDate || '-')} ${escapeHtml(r.pickupTime || '')})</td></tr>
-            <tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">สถานที่พบตัว / จับกุม</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.foundPlace || '-')} (${escapeHtml(r.incidentDate || '-')} ${escapeHtml(r.incidentTime || '')})</td></tr>
-            <tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">พิกัด GPS</td><td style="border:1px solid #cbd5e1; padding:8px;">${r.lat !== null && r.lng !== null ? `${r.lat}, ${r.lng}` : '-'}</td></tr>
+            <tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">ต้นทาง / จุดรับตัว</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.pickupPlace || '-')} (${escapeHtml(formatDisplayDate(r.pickupDate))} ${escapeHtml(r.pickupTime || '')})</td></tr>
+            <tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">สถานที่พบตัว / จับกุม</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.foundPlace || '-')} (${escapeHtml(formatDisplayDate(r.incidentDate))} ${escapeHtml(r.incidentTime || '')})</td></tr>
+            <tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">พิกัด GPS</td><td style="border:1px solid #cbd5e1; padding:8px;">${r.lat !== null && r.lng !== null && r.lat !== '' ? `${r.lat}, ${r.lng}` : '-'}</td></tr>
             ${r.charge ? `<tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">ข้อกล่าวหา</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.charge)}</td></tr>` : ''}
             <tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">หมายเหตุ / พฤติการณ์</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.note || '-')}</td></tr>
           </table>
@@ -1604,10 +1860,10 @@
         'ชื่อ - นามสกุล': r.name,
         'Passport': r.passport,
         'สัญชาติ': r.nationality,
-        'วันที่รับตัว': r.pickupDate,
+        'วันที่รับตัว': formatDisplayDate(r.pickupDate),
         'เวลาที่รับตัว': r.pickupTime,
         'สถานที่รับตัว': r.pickupPlace,
-        'วันที่เกิดเหตุ': r.incidentDate,
+        'วันที่เกิดเหตุ': formatDisplayDate(r.incidentDate),
         'เวลาที่เกิดเหตุ': r.incidentTime,
         'สถานที่พบตัว': r.foundPlace,
         'สถานะการพบตัว': Number(r.foundStatus),
@@ -1625,20 +1881,53 @@
       showToast('ส่งออกไฟล์ Excel (.xlsx) เรียบร้อย');
     }
 
-    // ==================== SETTINGS MODAL ====================
+    // ==================== SETTINGS MODAL (ADMIN PROTECTED) ====================
+    const STORAGE_KEY_ADMIN_PASS = 'foreign_case_admin_pass';
+    const DEFAULT_ADMIN_PASS = 'admin1234';
+
+    function getAdminPassword() {
+      return localStorage.getItem(STORAGE_KEY_ADMIN_PASS) || DEFAULT_ADMIN_PASS;
+    }
+
     function openSettingsModal() {
-      document.getElementById('inputGasUrl').value = localStorage.getItem(STORAGE_KEY_GAS_URL) || '';
-      document.getElementById('inputGmapsKey').value = localStorage.getItem(STORAGE_KEY_GMAPS_KEY) || '';
+      document.getElementById('adminLockBox').classList.remove('hidden');
+      document.getElementById('adminSettingsBody').classList.add('hidden');
+      document.getElementById('adminPinError').classList.add('hidden');
+      document.getElementById('adminPinInput').value = '';
       document.getElementById('settingsModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('adminPinInput').focus(), 100);
+    }
+
+    function verifyAdminPassword() {
+      const entered = document.getElementById('adminPinInput').value;
+      if (entered === getAdminPassword()) {
+        document.getElementById('adminLockBox').classList.add('hidden');
+        document.getElementById('adminSettingsBody').classList.remove('hidden');
+        document.getElementById('inputGasUrl').value = localStorage.getItem(STORAGE_KEY_GAS_URL) || '';
+        document.getElementById('inputGmapsKey').value = localStorage.getItem(STORAGE_KEY_GMAPS_KEY) || '';
+        document.getElementById('inputNewAdminPass').value = '';
+      } else {
+        document.getElementById('adminPinError').classList.remove('hidden');
+        document.getElementById('adminPinInput').select();
+      }
     }
 
     function closeSettingsModal() {
       document.getElementById('settingsModal').classList.add('hidden');
     }
 
+    function clearLocalCacheAdmin() {
+      if (!confirm('ยืนยันล้างข้อมูลแคชในเบราว์เซอร์เครื่องนี้? (ข้อมูลใน Google Sheets จะไม่ถูกลบ)')) return;
+      records = [];
+      localStorage.removeItem(STORAGE_KEY_RECORDS);
+      renderAll();
+      showToast('ล้างแคชในเครื่องเรียบร้อย');
+    }
+
     function saveSettings() {
       const gasUrl = document.getElementById('inputGasUrl').value.trim();
       const gmapsKey = document.getElementById('inputGmapsKey').value.trim();
+      const newPass = document.getElementById('inputNewAdminPass').value.trim();
 
       if (gasUrl) {
         localStorage.setItem(STORAGE_KEY_GAS_URL, gasUrl);
@@ -1654,8 +1943,12 @@
         localStorage.removeItem(STORAGE_KEY_GMAPS_KEY);
       }
 
+      if (newPass) {
+        localStorage.setItem(STORAGE_KEY_ADMIN_PASS, newPass);
+      }
+
       closeSettingsModal();
-      showToast('บันทึกการตั้งค่าเรียบร้อย');
+      showToast(newPass ? 'บันทึกการตั้งค่าและเปลี่ยนรหัสผ่านแอดมินเรียบร้อย' : 'บันทึกการตั้งค่าเรียบร้อย');
       if (gasUrl) syncFromGoogleSheet(true);
     }
 
