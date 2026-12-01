@@ -546,8 +546,10 @@
     </section>
   </main>
 
-  <!-- ==================== MODAL 1: DETAIL ==================== -->
-        <div class="px-5 py-4 border-b border-slate-800/90 flex items-center justify-between gap-2 bg-slate-900">
+    <!-- ==================== MODAL 1: DETAIL ==================== -->
+  <div id="detailModal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div class="glass-card rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden border border-slate-700/80 shadow-2xl">
+      <div class="px-5 py-4 border-b border-slate-800/90 flex items-center justify-between gap-2 bg-slate-900">
         <div class="flex items-center gap-2.5 min-w-0">
           <span id="modalCaseBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold shrink-0">เคสหายตัว</span>
           <h3 id="modalTitle" class="font-bold text-white text-base sm:text-lg truncate">แฟ้มประวัติรายบุคคล</h3>
@@ -558,6 +560,7 @@
           <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition">✕</button>
         </div>
       </div>
+
 
         <div class="flex items-center gap-2 shrink-0">
           <button type="button" onclick="printSingleDossier()" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-cyan-400 text-slate-950 text-xs font-bold transition">พิมพ์ใบประวัติ / PDF</button>
