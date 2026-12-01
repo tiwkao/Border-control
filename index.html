@@ -1736,19 +1736,36 @@
     }
 
     function openMediaViewer(fileIdx) {
-      if (!activeDetailRecord || !activeDetailRecord.files[fileIdx]) return;
-      const f = activeDetailRecord.files[fileIdx];
-      document.getElementById('mediaModalTitle').textContent = f.name;
-      const container = document.getElementById('mediaModalContainer');
+  if (!activeDetailRecord || !activeDetailRecord.files[fileIdx]) return;
+  const f = activeDetailRecord.files[fileIdx];
+  document.getElementById('mediaModalTitle').textContent = f.name;
+  const container = document.getElementById('mediaModalContainer');
 
-      const isImg = (f.type && f.type.startsWith('image/')) || /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name || '');
-      if (isImg) {
-        container.innerHTML = `<img src="${f.url}" class="max-w-full max-h-[82vh] rounded-xl shadow-2xl object-contain" />`;
-      } else {
-        container.innerHTML = `<iframe src="${f.url}" class="w-full h-[82vh] rounded-xl bg-white"></iframe>`;
-      }
-      document.getElementById('mediaModal').classList.remove('hidden');
-    }
+  const isImg = (f.type && f.type.startsWith('image/')) || /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name || '');
+  if (isImg) {
+    container.innerHTML = `
+      <div class="flex flex-col items-center gap-3 w-full">
+        <img src="${f.url}" class="max-w-full max-h-[75vh] rounded-xl shadow-2xl object-contain" />
+        <a href="${f.url}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-sky-500 text-slate-950 text-xs font-bold">เปิดรูปขนาดเต็มในเบราว์เซอร์ ↗</a>
+      </div>
+    `;
+  } else {
+    const openUrl = f.previewUrl || f.url;
+    container.innerHTML = `
+      <div class="flex flex-col items-center justify-center gap-4 text-center p-6 rounded-2xl bg-slate-900 border border-slate-700 max-w-md w-full">
+        <div class="w-12 h-12 rounded-xl bg-rose-500/20 text-rose-300 font-display font-bold flex items-center justify-center">PDF</div>
+        <div class="text-sm font-bold text-white break-all">${escapeHtml(f.name)}</div>
+        <p class="text-xs text-slate-400">บนมือถือแนะนำให้เปิดไฟล์ PDF ในหน้าต่างใหม่เพื่อให้ดูและพิมพ์ได้เต็มจอ</p>
+        <div class="flex flex-wrap justify-center gap-2 w-full">
+          <a href="${openUrl}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-sky-500 text-slate-950 text-xs font-bold">เปิดดูไฟล์ PDF ↗</a>
+          ${f.downloadUrl ? `<a href="${f.downloadUrl}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-white text-xs font-semibold">ดาวน์โหลดไฟล์</a>` : ''}
+        </div>
+      </div>
+    `;
+  }
+  document.getElementById('mediaModal').classList.remove('hidden');
+}
+
 
     function closeMediaModal() {
       document.getElementById('mediaModal').classList.add('hidden');
@@ -1794,33 +1811,23 @@
       window.print();
     }
 
-    function printSingleDossier() {
-      if (!activeDetailRecord) return;
-      const r = activeDetailRecord;
-      const imgFiles = getRecordImages(r);
-      const printArea = document.getElementById('printArea');
-      printArea.innerHTML = `
-        <div style="font-family:'Sarabun',sans-serif; padding:28px; color:#0f172a;">
-          <div style="border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center;">
-            <div>
-              <h2 style="margin:0; font-size:20px;">แบบบันทึกประวัติรายบุคคล (${r.type === 'arrest' ? 'เคสจับกุมตัว' : 'เคสหายตัว'})</h2>
-              <p style="margin:4px 0 0 0; font-size:12px; color:#475569;">รหัสอ้างอิง #${r.id} • หน่วยรับผิดชอบ: ${escapeHtml(r.unit || '-')}</p>
-            </div>
-            ${imgFiles.length > 0 ? `<img src="${imgFiles[0].url}" style="width:90px; height:90px; object-fit:cover; border:1px solid #94a3b8; border-radius:6px;" />` : ''}
-          </div>
-          <table style="width:100%; border-collapse:collapse; font-size:13px; margin-bottom:18px;">
-            <tr><td style="border:1px solid #cbd5e1; padding:8px; width:28%; background:#f8fafc; font-weight:bold;">ชื่อ - นามสกุล</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.name)}</td></tr>
-            <tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">Passport / สัญชาติ</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.passport || '-')} / ${escapeHtml(r.nationality || '-')}</td></tr>
-            <tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">ต้นทาง / จุดรับตัว</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.pickupPlace || '-')} (${escapeHtml(formatDisplayDate(r.pickupDate))} ${escapeHtml(r.pickupTime || '')})</td></tr>
-            <tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">สถานที่พบตัว / จับกุม</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.foundPlace || '-')} (${escapeHtml(formatDisplayDate(r.incidentDate))} ${escapeHtml(r.incidentTime || '')})</td></tr>
-            <tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">พิกัด GPS</td><td style="border:1px solid #cbd5e1; padding:8px;">${r.lat !== null && r.lng !== null && r.lat !== '' ? `${r.lat}, ${r.lng}` : '-'}</td></tr>
-            ${r.charge ? `<tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">ข้อกล่าวหา</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.charge)}</td></tr>` : ''}
-            <tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">หมายเหตุ / พฤติการณ์</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.note || '-')}</td></tr>
-          </table>
-        </div>
-      `;
-      window.print();
-    }
+    function openPrintHtml(htmlContent, titleText) {
+  const fullDoc = `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>${titleText}</title><style>body{font-family:'Sarabun',sans-serif;padding:20px;color:#0f172a;background:#fff;}table{width:100%;border-collapse:collapse;}td,th{border:1px solid #cbd5e1;padding:8px;}@media print{.no-print{display:none;}}</style></head><body><div class="no-print" style="margin-bottom:14px;"><button onclick="window.print()" style="padding:8px 16px;background:#0284c7;color:#fff;border:none;border-radius:8px;font-weight:bold;">พิมพ์ / บันทึกเป็น PDF</button></div>${htmlContent}</body></html>`;
+  const win = window.open('', '_blank');
+  if (win && win.document) {
+    win.document.open();
+    win.document.write(fullDoc);
+    win.document.close();
+    setTimeout(() => { try { win.focus(); win.print(); } catch (e) {} }, 350);
+  } else {
+    const printArea = document.getElementById('printArea');
+    printArea.innerHTML = htmlContent;
+    printArea.classList.remove('hidden');
+    window.print();
+    setTimeout(() => printArea.classList.add('hidden'), 1000);
+  }
+}
+
 
     function exportToExcel() {
       if (typeof XLSX === 'undefined') {
