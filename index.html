@@ -14,7 +14,6 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
-
   <script>
     if (typeof tailwind !== 'undefined') {
       tailwind.config = {
@@ -546,28 +545,21 @@
     </section>
   </main>
 
-    <!-- ==================== MODAL 1: DETAIL ==================== -->
+  <!-- ==================== MODAL 1: DETAIL ==================== -->
   <div id="detailModal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
     <div class="glass-card rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden border border-slate-700/80 shadow-2xl">
-      <div class="px-5 py-4 border-b border-slate-800/90 flex items-center justify-between gap-2 bg-slate-900">
-        <div class="flex items-center gap-2.5 min-w-0">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-800/90 flex items-center justify-between gap-2 bg-slate-900">
+        <div class="flex items-center gap-2 min-w-0">
           <span id="modalCaseBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold shrink-0">เคสหายตัว</span>
-          <h3 id="modalTitle" class="font-bold text-white text-base sm:text-lg truncate">แฟ้มประวัติรายบุคคล</h3>
+          <h3 id="modalTitle" class="font-bold text-white text-sm sm:text-lg truncate">แฟ้มประวัติรายบุคคล</h3>
         </div>
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <button type="button" id="btnEditRecordModal" onclick="toggleEditRecordMode(true)" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-bold transition">แก้ไข</button>
-          <button type="button" id="btnPrintRecordModal" onclick="printSingleDossier()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-cyan-400 text-slate-950 text-xs font-bold transition">พิมพ์ใบประวัติ / PDF</button>
-          <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition">✕</button>
+          <button type="button" id="btnEditRecordModal" onclick="toggleEditRecordMode(true)" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-bold transition whitespace-nowrap">แก้ไข</button>
+          <button type="button" id="btnPrintRecordModal" onclick="printSingleDossier()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-cyan-400 text-slate-950 text-xs font-bold transition whitespace-nowrap">พิมพ์ใบประวัติ / PDF</button>
+          <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition shrink-0">✕</button>
         </div>
       </div>
-
-
-        <div class="flex items-center gap-2 shrink-0">
-          <button type="button" onclick="printSingleDossier()" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-cyan-400 text-slate-950 text-xs font-bold transition">พิมพ์ใบประวัติ / PDF</button>
-          <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition">✕</button>
-        </div>
-      </div>
-      <div id="modalBodyContent" class="p-5 sm:p-6 overflow-y-auto space-y-5"></div>
+      <div id="modalBodyContent" class="p-4 sm:p-6 overflow-y-auto space-y-5"></div>
     </div>
   </div>
 
@@ -633,7 +625,7 @@
   <!-- Printable A4 Report Area -->
   <div id="printArea" class="hidden"></div>
 
-    <!-- ==================== MODAL 4: IN-APP REPORT / PDF VIEWER ==================== -->
+  <!-- ==================== MODAL 4: IN-APP REPORT / PDF VIEWER ==================== -->
   <div id="reportPreviewModal" class="no-print hidden fixed inset-0 z-[65] bg-slate-950/95 backdrop-blur-md flex flex-col">
     <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
       <span id="reportPreviewTitle" class="text-sm font-bold text-white truncate">ตัวอย่างใบประวัติ / รายงาน</span>
@@ -654,7 +646,6 @@
     </div>
   </div>
 
-
   <!-- Toast Notification -->
   <div id="toast" class="no-print hidden fixed bottom-5 right-5 z-[70] px-4 py-3 rounded-xl bg-slate-900 border border-sky-500/40 text-white text-xs font-semibold shadow-2xl flex items-center gap-2.5">
     <span class="w-2 h-2 rounded-full bg-sky-400"></span>
@@ -668,7 +659,6 @@
     const STORAGE_KEY_ADMIN_PASS = 'foreign_case_admin_pass';
     const DEFAULT_ADMIN_PASS = 'admin1234';
 
-    // Memory fallback when localStorage is restricted in sandboxed/mobile browsers
     const memoryStore = {};
     function safeGetStorage(key) {
       try {
@@ -756,7 +746,7 @@
       if (style === 'satellite') {
         return {
           base: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-            attribution: '&copy; Esri World Imagery',
+            attribution: '© Esri World Imagery',
             maxZoom: 19
           }),
           labels: null
@@ -765,7 +755,7 @@
       if (style === 'hybrid') {
         return {
           base: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-            attribution: '&copy; Esri World Imagery',
+            attribution: '© Esri World Imagery',
             maxZoom: 19
           }),
           labels: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
@@ -775,7 +765,7 @@
       }
       return {
         base: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '&copy; OpenStreetMap contributors',
+          attribution: '© OpenStreetMap contributors',
           maxZoom: 19
         }),
         labels: null
@@ -1619,6 +1609,11 @@
       if (!rec) return;
       activeDetailRecord = rec;
 
+      const editBtn = document.getElementById('btnEditRecordModal');
+      const printBtn = document.getElementById('btnPrintRecordModal');
+      if (editBtn) editBtn.textContent = 'แก้ไข';
+      if (printBtn) printBtn.classList.remove('hidden');
+
       const isArrest = rec.type === 'arrest';
       const isFound = Number(rec.foundStatus) === 1;
       const badge = document.getElementById('modalCaseBadge');
@@ -1764,10 +1759,14 @@
     }
 
     function closeDetailModal() {
+      const editBtn = document.getElementById('btnEditRecordModal');
+      const printBtn = document.getElementById('btnPrintRecordModal');
+      if (editBtn) editBtn.textContent = 'แก้ไข';
+      if (printBtn) printBtn.classList.remove('hidden');
       document.getElementById('detailModal').classList.add('hidden');
     }
 
-        function toggleEditRecordMode(enable) {
+    function toggleEditRecordMode(enable) {
       if (!activeDetailRecord) return;
       const editBtn = document.getElementById('btnEditRecordModal');
       const printBtn = document.getElementById('btnPrintRecordModal');
