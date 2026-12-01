@@ -12,6 +12,8 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
 
   <script>
     if (typeof tailwind !== 'undefined') {
@@ -622,6 +624,28 @@
 
   <!-- Printable A4 Report Area -->
   <div id="printArea" class="hidden"></div>
+
+    <!-- ==================== MODAL 4: IN-APP REPORT / PDF VIEWER ==================== -->
+  <div id="reportPreviewModal" class="no-print hidden fixed inset-0 z-[65] bg-slate-950/95 backdrop-blur-md flex flex-col">
+    <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <span id="reportPreviewTitle" class="text-sm font-bold text-white truncate">ตัวอย่างใบประวัติ / รายงาน</span>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="downloadReportAsPdf()" id="btnDownloadPdf" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold shadow">
+          บันทึกเป็นไฟล์ PDF
+        </button>
+        <button type="button" onclick="triggerNativePrint()" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold shadow">
+          สั่งพิมพ์
+        </button>
+        <button type="button" onclick="closeReportPreview()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">
+          ปิด ✕
+        </button>
+      </div>
+    </div>
+    <div class="flex-1 overflow-auto p-3 sm:p-6 bg-slate-900/70 flex justify-center">
+      <div id="reportPaperSheet" class="bg-white text-slate-900 w-full max-w-[794px] min-h-[1050px] p-5 sm:p-8 rounded-xl shadow-2xl"></div>
+    </div>
+  </div>
+
 
   <!-- Toast Notification -->
   <div id="toast" class="no-print hidden fixed bottom-5 right-5 z-[70] px-4 py-3 rounded-xl bg-slate-900 border border-sky-500/40 text-white text-xs font-semibold shadow-2xl flex items-center gap-2.5">
@@ -1772,12 +1796,72 @@
       document.getElementById('mediaModalContainer').innerHTML = '';
     }
 
+       let currentReportFilename = 'รายงานข้อมูลชาวต่างชาติ.pdf';
+
+    function openPrintHtml(htmlContent, titleText, filename) {
+      currentReportFilename = filename || (titleText + '.pdf');
+      document.getElementById('reportPreviewTitle').textContent = titleText || 'ใบประวัติ / รายงาน';
+      document.getElementById('reportPaperSheet').innerHTML = htmlContent;
+      document.getElementById('printArea').innerHTML = htmlContent;
+      document.getElementById('reportPreviewModal').classList.remove('hidden');
+    }
+
+    function closeReportPreview() {
+      document.getElementById('reportPreviewModal').classList.add('hidden');
+    }
+
+    function triggerNativePrint() {
+      const modal = document.getElementById('reportPreviewModal');
+      modal.classList.add('hidden');
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => {
+          modal.classList.remove('hidden');
+        }, 500);
+      }, 150);
+    }
+
+    function downloadReportAsPdf() {
+      if (typeof html2pdf === 'undefined') {
+        showToast('กำลังเรียกหน้าต่างพิมพ์ของเครื่อง...');
+        triggerNativePrint();
+        return;
+      }
+
+      const btn = document.getElementById('btnDownloadPdf');
+      const oldText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'กำลังสร้างไฟล์ PDF...';
+      showToast('กำลังสร้างไฟล์ PDF กรุณารอสักครู่...');
+
+      const element = document.getElementById('reportPaperSheet');
+      const opt = {
+        margin: [10, 10, 10, 10],
+        filename: currentReportFilename,
+        image: { type: 'jpeg', quality: 0.95 },
+        html2canvas: { scale: 2, useCORS: true, allowTaint: true, logging: false },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+
+      html2pdf().set(opt).from(element).save()
+        .then(() => {
+          btn.disabled = false;
+          btn.textContent = oldText;
+          showToast('ดาวน์โหลดไฟล์ PDF เรียบร้อย');
+        })
+        .catch(() => {
+          btn.disabled = false;
+          btn.textContent = oldText;
+          showToast('สลับไปใช้โหมดสั่งพิมพ์ของเครื่อง');
+          triggerNativePrint();
+        });
+    }
+
     function printSummaryReport() {
-      const printArea = document.getElementById('printArea');
-      printArea.innerHTML = `
-        <div style="font-family:'Sarabun',sans-serif; padding:24px; color:#0f172a;">
-          <h2 style="margin:0 0 4px 0; font-size:18px;">รายงานสรุปข้อมูลชาวต่างชาติ (เคสหายตัว / เคสจับกุมตัว)</h2>
-          <p style="margin:0 0 16px 0; font-size:12px; color:#475569;">พิมพ์เมื่อ: ${new Date().toLocaleString('th-TH')} • รวมทั้งหมด ${records.length} รายการ</p>
+      const html = `
+        <div style="font-family:'Sarabun',sans-serif; color:#0f172a;">
+          <h2 style="margin:0 0 4px 0; font-size:18px; font-weight:bold;">รายงานสรุปข้อมูลชาวต่างชาติ (เคสหายตัว / เคสจับกุมตัว)</h2>
+          <p style="margin:0 0 14px 0; font-size:12px; color:#475569;">พิมพ์เมื่อ: ${new Date().toLocaleString('th-TH')} • รวมทั้งหมด ${records.length} รายการ</p>
           <table style="width:100%; border-collapse:collapse; font-size:11px;">
             <thead>
               <tr style="background:#f1f5f9;">
@@ -1808,25 +1892,37 @@
           </table>
         </div>
       `;
-      window.print();
+      openPrintHtml(html, 'รายงานสรุปข้อมูลชาวต่างชาติ', `รายงานสรุป_${new Date().toISOString().slice(0, 10)}.pdf`);
     }
 
-    function openPrintHtml(htmlContent, titleText) {
-  const fullDoc = `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>${titleText}</title><style>body{font-family:'Sarabun',sans-serif;padding:20px;color:#0f172a;background:#fff;}table{width:100%;border-collapse:collapse;}td,th{border:1px solid #cbd5e1;padding:8px;}@media print{.no-print{display:none;}}</style></head><body><div class="no-print" style="margin-bottom:14px;"><button onclick="window.print()" style="padding:8px 16px;background:#0284c7;color:#fff;border:none;border-radius:8px;font-weight:bold;">พิมพ์ / บันทึกเป็น PDF</button></div>${htmlContent}</body></html>`;
-  const win = window.open('', '_blank');
-  if (win && win.document) {
-    win.document.open();
-    win.document.write(fullDoc);
-    win.document.close();
-    setTimeout(() => { try { win.focus(); win.print(); } catch (e) {} }, 350);
-  } else {
-    const printArea = document.getElementById('printArea');
-    printArea.innerHTML = htmlContent;
-    printArea.classList.remove('hidden');
-    window.print();
-    setTimeout(() => printArea.classList.add('hidden'), 1000);
-  }
-}
+    function printSingleDossier() {
+      if (!activeDetailRecord) return;
+      const r = activeDetailRecord;
+      const imgFiles = getRecordImages(r);
+      const html = `
+        <div style="font-family:'Sarabun',sans-serif; color:#0f172a;">
+          <div style="border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:12px;">
+            <div>
+              <h2 style="margin:0; font-size:19px; font-weight:bold;">แบบบันทึกประวัติรายบุคคล (${r.type === 'arrest' ? 'เคสจับกุมตัว' : 'เคสหายตัว'})</h2>
+              <p style="margin:4px 0 0 0; font-size:12px; color:#475569;">รหัสอ้างอิง #${r.id} • หน่วยรับผิดชอบ: ${escapeHtml(r.unit || '-')}</p>
+            </div>
+            ${imgFiles.length > 0 ? `<img src="${imgFiles[0].url}" crossorigin="anonymous" style="width:92px; height:92px; object-fit:cover; border:1px solid #94a3b8; border-radius:6px;" />` : ''}
+          </div>
+          <table style="width:100%; border-collapse:collapse; font-size:13px; margin-bottom:18px;">
+            <tr><td style="border:1px solid #cbd5e1; padding:8px; width:32%; background:#f8fafc; font-weight:bold;">ชื่อ - นามสกุล</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.name)}</td></tr>
+            <tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">Passport / สัญชาติ</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.passport || '-')} / ${escapeHtml(r.nationality || '-')}</td></tr>
+            <tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">ต้นทาง / จุดรับตัว</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.pickupPlace || '-')} (${escapeHtml(formatDisplayDate(r.pickupDate))} ${escapeHtml(r.pickupTime || '')})</td></tr>
+            <tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">สถานที่พบตัว / จับกุม</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.foundPlace || '-')} (${escapeHtml(formatDisplayDate(r.incidentDate))} ${escapeHtml(r.incidentTime || '')})</td></tr>
+            <tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">พิกัด GPS</td><td style="border:1px solid #cbd5e1; padding:8px;">${r.lat !== null && r.lng !== null && r.lat !== '' ? `${r.lat}, ${r.lng}` : '-'}</td></tr>
+            ${r.charge ? `<tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">ข้อกล่าวหา</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.charge)}</td></tr>` : ''}
+            <tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">หมายเหตุ / พฤติการณ์</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.note || '-')}</td></tr>
+          </table>
+        </div>
+      `;
+      openPrintHtml(html, `ใบประวัติ #${r.id} - ${r.name}`, `ใบประวัติ_${r.id}_${r.name}.pdf`);
+    }
+
+
 
 
     function exportToExcel() {
