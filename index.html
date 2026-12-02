@@ -57,6 +57,9 @@
     button, [role="button"], input, select, textarea, label {
       pointer-events: auto;
     }
+    input[type="date"], input[type="time"] {
+      color-scheme: dark;
+    }
     .glass-card {
       background: linear-gradient(165deg, rgba(16, 24, 43, 0.88) 0%, rgba(10, 15, 29, 0.94) 100%);
       backdrop-filter: blur(18px);
@@ -159,7 +162,7 @@
           พิมพ์ / PDF
         </button>
         <button type="button" onclick="openSettingsModal()" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 011.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.56.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.893.149c-.425.07-.765.383-.93.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 01-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.397.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 01-.12-1.45l.527-.737c.25-.35.273-.806.108-1.204-.165-.397-.505-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.107-1.204l-.527-.738a1.125 1.125 0 01.12-1.45l.773-.773a1.125 1.125 0 011.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 011.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.56.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.893.149c-.425.07-.765.383-.93.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 01-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.397.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 01-.12-1.45l.527-.737c.25-.35.273-.806.108-1.204-.165-.397-.505-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.107-1.204l-.527-.738a1.125 1.125 0 01.12-1.45l.773-.773a1.125 1.125 0 011.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
           <span class="hidden sm:inline">ตั้งค่า API</span>
         </button>
       </div>
@@ -170,14 +173,37 @@
   <main class="no-print max-w-[1440px] mx-auto px-3 sm:px-6 py-5 sm:py-6 space-y-6">
 
     <!-- ==================== VIEW 1: DASHBOARD ==================== -->
-    <section id="dashboardView" class="space-y-6">
+    <section id="dashboardView" class="space-y-5">
+
+      <!-- Quick Filter Bar (กรองสัญชาติ + ช่วงวันที่ + ล้างตัวกรอง) -->
+      <div class="glass-card rounded-2xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-bold text-slate-300 mr-1">กรองสัญชาติ:</span>
+          <button type="button" onclick="setNationalityFilter('all')" id="natFilter_all" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 transition">ทั้งหมด</button>
+          <button type="button" onclick="setNationalityFilter('จีน')" id="natFilter_จีน" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800/90 text-slate-300 hover:bg-slate-700 transition">จีน</button>
+          <button type="button" onclick="setNationalityFilter('เมียนมาร์')" id="natFilter_เมียนมาร์" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800/90 text-slate-300 hover:bg-slate-700 transition">เมียนมาร์</button>
+          <button type="button" onclick="setNationalityFilter('ลาว')" id="natFilter_ลาว" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800/90 text-slate-300 hover:bg-slate-700 transition">ลาว</button>
+          <button type="button" onclick="setNationalityFilter('กัมพูชา')" id="natFilter_กัมพูชา" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800/90 text-slate-300 hover:bg-slate-700 transition">กัมพูชา</button>
+          <button type="button" onclick="setNationalityFilter('other')" id="natFilter_other" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800/90 text-slate-300 hover:bg-slate-700 transition">อื่นๆ</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="font-semibold text-slate-400">ช่วงวันที่:</span>
+          <input id="filterDateFrom" type="date" onchange="renderAll()" title="ตั้งแต่วันที่" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-sky-500" />
+          <span class="text-slate-500">ถึง</span>
+          <input id="filterDateTo" type="date" onchange="renderAll()" title="ถึงวันที่" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-sky-500" />
+          <button type="button" onclick="resetDashboardFilters()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-500/20 border border-slate-700 hover:border-rose-500/40 text-slate-300 hover:text-rose-200 font-semibold transition">
+            ล้างตัวกรอง
+          </button>
+        </div>
+      </div>
 
       <!-- KPI Bento Grid (4 Cards) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div class="glass-card rounded-2xl p-5 relative overflow-hidden group">
           <div class="flex items-start justify-between">
             <div>
-              <p class="text-xs font-medium uppercase tracking-wider text-slate-400">ยอดรวมข้อมูลทั้งหมด</p>
+              <p class="text-xs font-medium uppercase tracking-wider text-slate-400">ยอดรวมข้อมูลที่แสดง</p>
               <h2 id="kpiTotal" class="font-display text-3xl font-bold text-white mt-1">0</h2>
             </div>
             <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-400 text-xs font-display font-semibold">TOTAL</span>
@@ -197,12 +223,12 @@
         </div>
 
         <div class="glass-card rounded-2xl p-5 border-l-4 border-l-amber-500 relative overflow-hidden group">
-          <div class="flex items-start justify-between">
+          <div class="flex items-start justify-between gap-2">
             <div>
               <p class="text-xs font-medium uppercase tracking-wider text-amber-300/80">เคสหายตัว (Missing)</p>
               <h2 id="kpiMissingTotal" class="font-display text-3xl font-bold text-amber-400 mt-1">0</h2>
             </div>
-            <span id="missingAlertBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold">
+            <span id="missingAlertBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold shrink-0">
               <span class="w-2 h-2 rounded-full bg-amber-400"></span>
               ติดตามตัว
             </span>
@@ -212,9 +238,9 @@
               <span class="text-emerald-300">พบตัวแล้ว</span>
               <strong id="kpiMissingFound" class="font-display text-emerald-400 text-sm">0</strong>
             </div>
-            <div class="bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
-              <span class="text-amber-300">ยังไม่พบตัว</span>
-              <strong id="kpiMissingUnfound" class="font-display text-amber-400 text-sm">0</strong>
+            <div onclick="setTableFilter('unfound')" title="คลิกเพื่อกรองเฉพาะเคสที่ยังไม่พบตัว" class="cursor-pointer bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 rounded-lg px-2.5 py-1.5 flex items-center justify-between transition">
+              <span class="text-amber-200 font-semibold">ยังไม่พบตัว</span>
+              <strong id="kpiMissingUnfound" class="font-display text-amber-300 text-sm">0</strong>
             </div>
           </div>
         </div>
@@ -253,7 +279,7 @@
                 <span class="w-2 h-2 rounded-full bg-sky-400"></span>
                 แผนที่พิกัดจุดพบตัว & จุดจับกุม (Tactical Map)
               </h3>
-              <p class="text-xs text-slate-400">คลิกที่หมุดบนแผนที่เพื่อดูข้อมูลสรุปและเปิดแฟ้มประวัติรายบุคคล</p>
+              <p class="text-xs text-slate-400">คลิกที่หมุดบนแผนที่เพื่อเปิดแฟ้มประวัติ หรือกดนำทาง Google Maps</p>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" onclick="setMapFilter('all')" id="mapFilterAll" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950">ทั้งหมด</button>
@@ -270,8 +296,8 @@
           <div class="relative w-full h-[320px] sm:h-[400px] rounded-xl overflow-hidden border border-slate-800">
             <div id="dashboardMap" class="w-full h-full z-10"></div>
             <div id="mapEmptyOverlay" class="hidden absolute inset-0 z-20 bg-slate-950/75 backdrop-blur-sm flex flex-col items-center justify-center text-center p-4 pointer-events-none">
-              <p class="text-sm font-semibold text-slate-200">ยังไม่มีหมุดพิกัด GPS ในระบบ</p>
-              <p class="text-xs text-slate-400 mt-1">กด "+ บันทึกใหม่" แล้วคลิกปักหมุดบนแผนที่ หรือกด "ซิงก์" จาก Google Sheets</p>
+              <p class="text-sm font-semibold text-slate-200">ยังไม่มีหมุดพิกัด GPS ในเงื่อนไขนี้</p>
+              <p class="text-xs text-slate-400 mt-1">กด "+ บันทึกใหม่" เพื่อปักหมุด หรือกด "ล้างตัวกรอง" / "ซิงก์"</p>
             </div>
           </div>
 
@@ -292,7 +318,7 @@
               <canvas id="statusChart"></canvas>
               <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                 <span id="chartCenterTotal" class="font-display text-2xl font-bold text-white">0</span>
-                <span class="text-[11px] text-slate-400">เคสทั้งหมด</span>
+                <span class="text-[11px] text-slate-400">เคสที่แสดง</span>
               </div>
             </div>
           </div>
@@ -312,7 +338,7 @@
         <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <h3 class="font-bold text-white text-base">ทะเบียนข้อมูลชาวต่างชาติ (แยกสีตามประเภทเคส)</h3>
-            <p class="text-xs text-slate-400">คลิกที่แถวรายการเพื่อเปิดแฟ้มประวัติฉบับเต็ม ดูภาพถ่าย/PDF และสั่งพิมพ์รายงาน</p>
+            <p class="text-xs text-slate-400">คลิกที่แถวรายการเพื่อเปิดแฟ้มประวัติฉบับเต็ม แก้ไขข้อมูล คัดลอกสรุป และสั่งพิมพ์ PDF</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
@@ -324,7 +350,7 @@
             </div>
 
             <div class="relative w-full sm:w-auto">
-              <input id="searchInput" oninput="renderAll()" type="text" placeholder="ค้นหาชื่อ, Passport, สภ., สถานที่..." class="w-full sm:w-64 pl-9 pr-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+              <input id="searchInput" oninput="renderAll()" type="text" placeholder="ค้นหาชื่อ, Passport/บัตร, สภ., สถานที่..." class="w-full sm:w-64 pl-9 pr-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
               <svg class="w-4 h-4 text-slate-500 absolute left-3 top-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
             </div>
           </div>
@@ -336,7 +362,7 @@
               <tr class="bg-slate-900/90 text-slate-400 border-b border-slate-800 text-xs uppercase tracking-wider">
                 <th class="py-3 px-4 font-display">ลำดับ</th>
                 <th class="py-3 px-4">ประเภท</th>
-                <th class="py-3 px-4">รูป / ชื่อ - นามสกุล / Passport</th>
+                <th class="py-3 px-4">รูป / ชื่อ - นามสกุล / เอกสาร</th>
                 <th class="py-3 px-4">สัญชาติ</th>
                 <th class="py-3 px-4">ต้นทาง / จุดรับตัว</th>
                 <th class="py-3 px-4">สถานที่พบตัว / จุดจับกุม</th>
@@ -376,10 +402,16 @@
       <form id="caseForm" onsubmit="handleFormSubmit(event)" class="glass-card rounded-2xl p-4 sm:p-7 space-y-7">
         <input type="hidden" id="formCaseType" value="missing" />
 
+        <!-- Duplicate Warning Alert -->
+        <div id="duplicateWarningBox" class="hidden p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs text-amber-200 flex items-start gap-2.5">
+          <span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold shrink-0">แจ้งเตือนซ้ำ</span>
+          <div id="duplicateWarningText" class="leading-relaxed"></div>
+        </div>
+
         <div class="space-y-4">
           <div class="flex items-center gap-2.5 border-b border-slate-800 pb-2.5">
             <span id="stepBadge1" class="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 font-display font-bold text-sm flex items-center justify-center">1</span>
-            <h4 class="font-bold text-white text-base">ข้อมูลอัตลักษณ์บุคคล & รูปถ่ายใบหน้า / พาสปอร์ต</h4>
+            <h4 class="font-bold text-white text-base">ข้อมูลอัตลักษณ์บุคคล & รูปถ่ายใบหน้า / เอกสารประจำตัว</h4>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -399,13 +431,27 @@
             <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-4">
               <div class="md:col-span-2">
                 <label class="block text-xs font-semibold text-slate-300 mb-1.5">ชื่อ - นามสกุล (และอายุ) *</label>
-                <input id="fName" type="text" required placeholder="เช่น Mr. ZHANG PENG อายุ 28 ปี" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+                <input id="fName" type="text" required oninput="checkDuplicateEntry()" placeholder="เช่น Mr. ZHANG PENG อายุ 28 ปี" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
               </div>
+
               <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1.5">หมายเลขหนังสือเดินทาง (Passport)</label>
-                <input id="fPassport" type="text" placeholder="เช่น ES7411725" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-display focus:outline-none focus:border-sky-500" />
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">ประเภทเอกสารประจำตัว</label>
+                <select id="fDocType" onchange="onDocTypeChange(this.value)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500">
+                  <option value="Passport">หนังสือเดินทาง (Passport)</option>
+                  <option value="บัตรประจำตัวคนซึ่งไม่มีสัญชาติไทย">บัตรสีชมพู (คนไม่มีสัญชาติไทย)</option>
+                  <option value="Border Pass">หนังสือผ่านแดน (Border Pass)</option>
+                  <option value="บัตรประชาชนประเทศต้นทาง">บัตรประชาชนประเทศต้นทาง</option>
+                  <option value="ไม่มีเอกสาร">ไม่มีเอกสารแสดงตน</option>
+                  <option value="เอกสารอื่นๆ">เอกสารอื่นๆ</option>
+                </select>
               </div>
+
               <div>
+                <label id="lblDocNumber" class="block text-xs font-semibold text-slate-300 mb-1.5">หมายเลขหนังสือเดินทาง / เลขเอกสาร</label>
+                <input id="fPassport" type="text" oninput="checkDuplicateEntry()" placeholder="เช่น ES7411725 หรือเลขบัตร 13 หลัก" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-display focus:outline-none focus:border-sky-500" />
+              </div>
+
+              <div class="md:col-span-2">
                 <label class="block text-xs font-semibold text-slate-300 mb-1.5">สัญชาติ *</label>
                 <select id="fNationality" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500">
                   <option value="จีน">จีน (Chinese)</option>
@@ -426,14 +472,18 @@
             <h4 id="step2Title" class="font-bold text-white text-base">ข้อมูลต้นทาง / จุดรับตัว และสถานะการพบตัว</h4>
           </div>
 
+          <!-- ช่องวันที่-เวลาไทย: ต้นทาง / จุดรับตัว -->
           <div id="originFieldsBlock" class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-900/50 p-4 rounded-xl border border-slate-800/80">
             <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1.5">วันที่รับตัว / ต้นทาง</label>
-              <input id="fPickupDate" type="text" placeholder="เช่น 28 พ.ย.69" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5">วันที่รับตัว / ต้นทาง (เวลาไทย)</label>
+              <input id="fPickupDate" type="date" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1.5">เวลาที่รับตัว</label>
-              <input id="fPickupTime" type="text" placeholder="เช่น 15.04 น." class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-xs font-semibold text-slate-300">เวลาที่รับตัว (24 ชม.)</label>
+                <button type="button" onclick="setNowThaiDateTime('fPickupDate', 'fPickupTime')" class="text-[11px] text-sky-400 hover:underline font-semibold">ใช้เวลาปัจจุบัน</button>
+              </div>
+              <input id="fPickupTime" type="time" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-300 mb-1.5">สถานที่รับตัว / จุดเริ่มต้น</label>
@@ -453,14 +503,18 @@
             </label>
           </div>
 
+          <!-- ช่องวันที่-เวลาไทย: จุดพบตัว / จุดจับกุม -->
           <div id="incidentDetailsBlock" class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label id="lblIncidentDate" class="block text-xs font-semibold text-slate-300 mb-1.5">วันที่พบตัว / เกิดเหตุ</label>
-              <input id="fIncidentDate" type="text" placeholder="เช่น 29 พ.ย.69" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+              <label id="lblIncidentDate" class="block text-xs font-semibold text-slate-300 mb-1.5">วันที่พบตัว / เกิดเหตุ (เวลาไทย)</label>
+              <input id="fIncidentDate" type="date" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
             </div>
             <div>
-              <label id="lblIncidentTime" class="block text-xs font-semibold text-slate-300 mb-1.5">เวลาที่พบตัว / เกิดเหตุ</label>
-              <input id="fIncidentTime" type="text" placeholder="เช่น 17.30 น." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+              <div class="flex items-center justify-between mb-1.5">
+                <label id="lblIncidentTime" class="text-xs font-semibold text-slate-300">เวลาที่พบตัว / เกิดเหตุ (24 ชม.)</label>
+                <button type="button" onclick="setNowThaiDateTime('fIncidentDate', 'fIncidentTime')" class="text-[11px] text-emerald-400 hover:underline font-semibold">ใช้เวลาปัจจุบัน</button>
+              </div>
+              <input id="fIncidentTime" type="time" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-300 mb-1.5">หน่วยรับผิดชอบ *</label>
@@ -491,8 +545,11 @@
 
           <div class="bg-[#080D1A] border border-slate-800 rounded-2xl p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-semibold text-amber-300">คลิกบนแผนที่เพื่อปักหมุดพิกัดจุดพบตัว / จุดจับกุม</span>
+              <span class="text-xs font-semibold text-amber-300">คลิกบนแผนที่เพื่อปักหมุด หรือกดดึงพิกัด GPS ปัจจุบัน</span>
               <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="getCurrentGpsForForm('fLat', 'fLng', true)" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition">
+                  ดึงพิกัด GPS ปัจจุบัน
+                </button>
                 <select id="formTileSelect" onchange="changeTileLayer('form', this.value)" class="px-2.5 py-1.5 rounded-lg text-xs bg-slate-900 border border-slate-700 text-slate-200 focus:outline-none">
                   <option value="osm">แผนที่ถนน (OSM)</option>
                   <option value="satellite">ภาพถ่ายดาวเทียม</option>
@@ -548,12 +605,13 @@
   <!-- ==================== MODAL 1: DETAIL ==================== -->
   <div id="detailModal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
     <div class="glass-card rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden border border-slate-700/80 shadow-2xl">
-      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-800/90 flex items-center justify-between gap-2 bg-slate-900">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-2 bg-slate-900">
         <div class="flex items-center gap-2 min-w-0">
           <span id="modalCaseBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold shrink-0">เคสหายตัว</span>
           <h3 id="modalTitle" class="font-bold text-white text-sm sm:text-lg truncate">แฟ้มประวัติรายบุคคล</h3>
         </div>
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button type="button" id="btnCopySummaryModal" onclick="copyCaseSummary()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition whitespace-nowrap">คัดลอกสรุป</button>
           <button type="button" id="btnEditRecordModal" onclick="toggleEditRecordMode(true)" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-bold transition whitespace-nowrap">แก้ไข</button>
           <button type="button" id="btnPrintRecordModal" onclick="printSingleDossier()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-cyan-400 text-slate-950 text-xs font-bold transition whitespace-nowrap">พิมพ์ใบประวัติ / PDF</button>
           <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition shrink-0">✕</button>
@@ -688,8 +746,11 @@
     let profilePhotoFile = null;
     let selectedFiles = [];
     let activeDetailRecord = null;
+    let editExistingFiles = [];
+    let editNewFiles = [];
     let mapFilter = 'all';
     let tableFilter = 'all';
+    let nationalityFilter = 'all';
 
     let dashboardMap = null;
     let dashboardMarkersLayer = null;
@@ -712,22 +773,151 @@
       return "";
     }
 
-    function formatDisplayDate(val) {
-      if (!val) return '-';
-      const str = String(val).trim();
-      if (!str || str === '-') return '-';
-      if (str.includes('GMT') || /^\d{4}-\d{2}-\d{2}T/.test(str)) {
-        const d = new Date(str);
-        if (!isNaN(d.getTime())) {
-          const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-          const day = d.getDate();
-          const m = months[d.getMonth()];
-          let y = d.getFullYear();
-          if (y < 2000) y = y + 543;
-          return `${day} ${m}${String(y).slice(-2)}`;
+    // ==================== THAI DATE & TIME HELPERS ====================
+    function toDateInputValue(val) {
+      if (!val) return '';
+      const s = String(val).trim();
+      if (!s || s === '-') return '';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+
+      // dd/MM/yyyy หรือ dd/MM/พ.ศ.
+      const dmy = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+      if (dmy) {
+        const dd = dmy[1].padStart(2, '0');
+        const mm = dmy[2].padStart(2, '0');
+        let yyyy = Number(dmy[3]);
+        if (yyyy < 100) yyyy += 2500;
+        if (yyyy > 2400) yyyy -= 543;
+        return `${String(yyyy).padStart(4, '0')}-${mm}-${dd}`;
+      }
+
+      // วันที่แบบไทยย่อ เช่น "28 พ.ย.69" หรือ "28 ต.ค. 2569"
+      const thaiMonths = {
+        'ม.ค.': '01', 'ก.พ.': '02', 'มี.ค.': '03', 'เม.ย.': '04',
+        'พ.ค.': '05', 'มิ.ย.': '06', 'ก.ค.': '07', 'ส.ค.': '08',
+        'ก.ย.': '09', 'ต.ค.': '10', 'พ.ย.': '11', 'ธ.ค.': '12'
+      };
+      for (const [mName, mNum] of Object.entries(thaiMonths)) {
+        if (s.includes(mName)) {
+          const mMatch = s.match(new RegExp(`(\\d{1,2})\\s*${mName.replace('.', '\\.')}\\s*(\\d{2,4})`));
+          if (mMatch) {
+            const dd = mMatch[1].padStart(2, '0');
+            let yr = Number(mMatch[2]);
+            if (yr < 100) yr += 2500;
+            if (yr > 2400) yr -= 543;
+            return `${String(yr).padStart(4, '0')}-${mNum}-${dd}`;
+          }
         }
       }
-      return str;
+
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Bangkok',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).formatToParts(d);
+        const y = parts.find(p => p.type === 'year').value;
+        const m = parts.find(p => p.type === 'month').value;
+        const day = parts.find(p => p.type === 'day').value;
+        return `${y}-${m}-${day}`;
+      }
+      return '';
+    }
+
+    function toTimeInputValue(val) {
+      if (!val) return '';
+      const s = String(val).trim();
+      if (!s || s === '-') return '';
+      const hm = s.match(/^(\d{1,2})[:.](\d{2})/);
+      if (hm) {
+        return `${hm[1].padStart(2, '0')}:${hm[2]}`;
+      }
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Bangkok',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        }).formatToParts(d);
+        const h = parts.find(p => p.type === 'hour').value;
+        const min = parts.find(p => p.type === 'minute').value;
+        return `${h}:${min}`;
+      }
+      return '';
+    }
+
+    function formatThaiDate(val) {
+      const iso = toDateInputValue(val);
+      if (!iso) return val ? String(val) : '-';
+      const [yyyy, mm, dd] = iso.split('-');
+      const beYear = Number(yyyy) + 543;
+      return `${dd}/${mm}/${beYear}`;
+    }
+
+    function formatThaiTime(val) {
+      const t = toTimeInputValue(val);
+      if (!t) return val ? String(val) : '';
+      return `${t} น.`;
+    }
+
+    function formatDisplayDate(val) {
+      return formatThaiDate(val);
+    }
+
+    function setNowThaiDateTime(dateInputId, timeInputId) {
+      const now = new Date();
+      const dateParts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Bangkok',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(now);
+      const timeParts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Bangkok',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).formatToParts(now);
+
+      const y = dateParts.find(p => p.type === 'year').value;
+      const m = dateParts.find(p => p.type === 'month').value;
+      const d = dateParts.find(p => p.type === 'day').value;
+      const h = timeParts.find(p => p.type === 'hour').value;
+      const min = timeParts.find(p => p.type === 'minute').value;
+
+      const dateEl = document.getElementById(dateInputId);
+      const timeEl = document.getElementById(timeInputId);
+      if (dateEl) dateEl.value = `${y}-${m}-${d}`;
+      if (timeEl) timeEl.value = `${h}:${min}`;
+      showToast(`ตั้งเวลาไทยปัจจุบัน (${d}/${m}/${Number(y) + 543} ${h}:${min} น.)`);
+    }
+
+    // ==================== GPS CURRENT LOCATION HELPER ====================
+    function getCurrentGpsForForm(latInputId, lngInputId, syncMap) {
+      if (!navigator.geolocation) {
+        showToast('อุปกรณ์นี้ไม่รองรับการดึงพิกัด GPS');
+        return;
+      }
+      showToast('กำลังค้นหาพิกัด GPS ปัจจุบัน...');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = Number(pos.coords.latitude.toFixed(6));
+          const lng = Number(pos.coords.longitude.toFixed(6));
+          const latEl = document.getElementById(latInputId);
+          const lngEl = document.getElementById(lngInputId);
+          if (latEl) latEl.value = lat;
+          if (lngEl) lngEl.value = lng;
+          if (syncMap) setFormMarker(lat, lng);
+          showToast(`ดึงพิกัดสำเร็จ: ${lat}, ${lng}`);
+        },
+        () => {
+          showToast('ไม่สามารถเข้าถึงตำแหน่งได้ กรุณาเปิดสิทธิ์ Location/GPS');
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
     }
 
     function getRecordImages(rec) {
@@ -858,6 +1048,12 @@
         formView.classList.remove('hidden');
         btnForm.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-gradient-to-r from-sky-400 to-cyan-400 text-slate-950 shadow-sm';
         btnDash.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white';
+
+        const incDateEl = document.getElementById('fIncidentDate');
+        const incTimeEl = document.getElementById('fIncidentTime');
+        if (incDateEl && !incDateEl.value && incTimeEl && !incTimeEl.value) {
+          setNowThaiDateTime('fIncidentDate', 'fIncidentTime');
+        }
         setTimeout(() => { try { if (formMap) formMap.invalidateSize(); } catch (e) {} }, 150);
       }
     }
@@ -987,22 +1183,87 @@
         });
     }
 
-    function renderAll() {
-      renderKPIs();
-      try { renderDashboardMap(); } catch (e) {}
-      try { renderCharts(); } catch (e) {}
-      renderTable();
+    // ==================== QUICK FILTER LOGIC ====================
+    function setNationalityFilter(nat) {
+      nationalityFilter = nat;
+      ['all', 'จีน', 'เมียนมาร์', 'ลาว', 'กัมพูชา', 'other'].forEach(k => {
+        const el = document.getElementById('natFilter_' + k);
+        if (!el) return;
+        if (k === nat) {
+          el.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 transition';
+        } else {
+          el.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800/90 text-slate-300 hover:bg-slate-700 transition';
+        }
+      });
+      renderAll();
     }
 
-    function renderKPIs() {
-      const total = records.length;
-      const missingList = records.filter(r => r.type === 'missing');
-      const arrestList = records.filter(r => r.type === 'arrest');
+    function resetDashboardFilters() {
+      nationalityFilter = 'all';
+      tableFilter = 'all';
+      mapFilter = 'all';
+      const df = document.getElementById('filterDateFrom');
+      const dt = document.getElementById('filterDateTo');
+      const si = document.getElementById('searchInput');
+      if (df) df.value = '';
+      if (dt) dt.value = '';
+      if (si) si.value = '';
+
+      setNationalityFilter('all');
+      setTableFilter('all');
+      setMapFilter('all');
+      showToast('ล้างตัวกรองทั้งหมดแล้ว');
+    }
+
+    function getBaseFilteredRecords() {
+      const fromVal = document.getElementById('filterDateFrom')?.value || '';
+      const toVal = document.getElementById('filterDateTo')?.value || '';
+      const query = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+      const majorNats = ['จีน', 'เมียนมาร์', 'ลาว', 'กัมพูชา'];
+
+      return records.filter(r => {
+        if (nationalityFilter !== 'all') {
+          const rNat = (r.nationality || '').trim();
+          if (nationalityFilter === 'other') {
+            if (majorNats.includes(rNat)) return false;
+          } else if (rNat !== nationalityFilter) {
+            return false;
+          }
+        }
+
+        if (fromVal || toVal) {
+          const recIso = toDateInputValue(r.incidentDate) || toDateInputValue(r.pickupDate);
+          if (!recIso) return false;
+          if (fromVal && recIso < fromVal) return false;
+          if (toVal && recIso > toVal) return false;
+        }
+
+        if (query) {
+          const blob = `${r.name} ${r.passport} ${r.docType || ''} ${r.nationality} ${r.pickupPlace} ${r.foundPlace} ${r.unit} ${r.note} ${r.charge}`.toLowerCase();
+          if (!blob.includes(query)) return false;
+        }
+
+        return true;
+      });
+    }
+
+    function renderAll() {
+      const baseList = getBaseFilteredRecords();
+      renderKPIs(baseList);
+      try { renderDashboardMap(baseList); } catch (e) {}
+      try { renderCharts(baseList); } catch (e) {}
+      renderTable(baseList);
+    }
+
+    function renderKPIs(list = records) {
+      const total = list.length;
+      const missingList = list.filter(r => r.type === 'missing');
+      const arrestList = list.filter(r => r.type === 'arrest');
       const missingFound = missingList.filter(r => Number(r.foundStatus) === 1).length;
       const missingUnfound = missingList.filter(r => Number(r.foundStatus) !== 1).length;
 
-      const china = records.filter(r => r.nationality === 'จีน').length;
-      const myanmar = records.filter(r => r.nationality === 'เมียนมาร์').length;
+      const china = list.filter(r => r.nationality === 'จีน').length;
+      const myanmar = list.filter(r => r.nationality === 'เมียนมาร์').length;
       const otherNat = Math.max(0, total - china - myanmar);
 
       document.getElementById('kpiTotal').textContent = total;
@@ -1019,15 +1280,26 @@
       document.getElementById('kpiMissingFound').textContent = missingFound;
       document.getElementById('kpiMissingUnfound').textContent = missingUnfound;
 
+      const alertBadge = document.getElementById('missingAlertBadge');
+      if (alertBadge) {
+        if (missingUnfound > 0) {
+          alertBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span> ค้างติดตาม ${missingUnfound} ราย`;
+          alertBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/25 border border-amber-400/50 text-amber-200 text-xs font-bold shrink-0';
+        } else {
+          alertBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> ติดตามครบแล้ว';
+          alertBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold shrink-0';
+        }
+      }
+
       document.getElementById('kpiArrestTotal').textContent = arrestList.length;
       const arrestChina = arrestList.filter(r => r.nationality === 'จีน').length;
       const arrestMyanmar = arrestList.filter(r => r.nationality === 'เมียนมาร์').length;
       document.getElementById('kpiArrestSub').textContent = arrestList.length
         ? `สัญชาติจีน ${arrestChina} ราย • เมียนมาร์ ${arrestMyanmar} ราย`
-        : 'ยังไม่มีบันทึกการจับกุมในระบบ';
+        : 'ยังไม่มีบันทึกการจับกุมในเงื่อนไขนี้';
 
       const unitCounts = {};
-      records.forEach(r => {
+      list.forEach(r => {
         const u = (r.unit || 'ไม่ระบุหน่วย').trim();
         unitCounts[u] = (unitCounts[u] || 0) + 1;
       });
@@ -1055,14 +1327,14 @@
           btn.className = `px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 ${color} hover:bg-slate-700`;
         }
       });
-      renderDashboardMap();
+      renderDashboardMap(getBaseFilteredRecords());
     }
 
-    function renderDashboardMap() {
+    function renderDashboardMap(list = getBaseFilteredRecords()) {
       if (!dashboardMarkersLayer || typeof L === 'undefined') return;
       dashboardMarkersLayer.clearLayers();
 
-      const validPins = records.filter(r => {
+      const validPins = list.filter(r => {
         if (r.lat === null || r.lng === null || r.lat === '' || r.lng === '' || isNaN(Number(r.lat)) || isNaN(Number(r.lng))) return false;
         if (mapFilter === 'missing') return r.type === 'missing';
         if (mapFilter === 'arrest') return r.type === 'arrest';
@@ -1094,18 +1366,24 @@
           ? `<img src="${imgs[0].url}" class="w-full h-24 object-cover rounded-lg mb-1.5 border border-slate-200" />`
           : '';
 
+        const gmapUrl = `https://www.google.com/maps?q=${rec.lat},${rec.lng}`;
         const marker = L.marker([Number(rec.lat), Number(rec.lng)], { icon }).addTo(dashboardMarkersLayer);
         marker.bindPopup(`
-          <div class="text-slate-900 font-sans min-w-[210px] space-y-1">
+          <div class="text-slate-900 font-sans min-w-[220px] space-y-1.5">
             ${thumbHtml}
             <div class="text-[11px] font-bold uppercase ${isArrest ? 'text-rose-600' : 'text-amber-600'}">
-              ${isArrest ? 'เคสจับกุมตัว' : 'เคสหายตัว'} • #${rec.id}
+              ${isArrest ? 'เคสจับกุมตัว' : 'เคสหายตัว'} • #${rec.id} (${escapeHtml(rec.nationality || '-')})
             </div>
-            <div class="font-bold text-sm">${escapeHtml(rec.name)}</div>
+            <div class="font-bold text-sm leading-tight">${escapeHtml(rec.name)}</div>
             <div class="text-xs text-slate-600">${escapeHtml(rec.foundPlace || '')}</div>
-            <button type="button" onclick="openDetailModal(${rec.id})" class="mt-2 w-full py-1.5 px-2 rounded bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">
-              เปิดดูแฟ้มข้อมูลเต็ม
-            </button>
+            <div class="pt-1 flex gap-1.5">
+              <button type="button" onclick="openDetailModal(${rec.id})" class="flex-1 py-1.5 px-2 rounded bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">
+                เปิดดูแฟ้ม
+              </button>
+              <a href="${gmapUrl}" target="_blank" rel="noopener noreferrer" class="py-1.5 px-2.5 rounded bg-sky-600 text-white text-xs font-semibold hover:bg-sky-500">
+                นำทาง ↗
+              </a>
+            </div>
           </div>
         `);
         bounds.push([Number(rec.lat), Number(rec.lng)]);
@@ -1116,11 +1394,11 @@
       }
     }
 
-    function renderCharts() {
+    function renderCharts(list = getBaseFilteredRecords()) {
       if (typeof Chart === 'undefined') return;
-      const missingFound = records.filter(r => r.type === 'missing' && Number(r.foundStatus) === 1).length;
-      const missingUnfound = records.filter(r => r.type === 'missing' && Number(r.foundStatus) !== 1).length;
-      const arrestCount = records.filter(r => r.type === 'arrest').length;
+      const missingFound = list.filter(r => r.type === 'missing' && Number(r.foundStatus) === 1).length;
+      const missingUnfound = list.filter(r => r.type === 'missing' && Number(r.foundStatus) !== 1).length;
+      const arrestCount = list.filter(r => r.type === 'arrest').length;
 
       const ctxStatus = document.getElementById('statusChart').getContext('2d');
       if (statusChartInstance) statusChartInstance.destroy();
@@ -1149,7 +1427,7 @@
       });
 
       const unitMap = {};
-      records.forEach(r => {
+      list.forEach(r => {
         const u = (r.unit || 'ไม่ระบุ').trim();
         unitMap[u] = (unitMap[u] || 0) + 1;
       });
@@ -1207,21 +1485,17 @@
           el.className = `px-2.5 py-1 rounded-lg font-semibold ${txt} hover:bg-slate-800`;
         }
       });
-      renderTable();
+      renderTable(getBaseFilteredRecords());
     }
 
-    function renderTable() {
+    function renderTable(baseList = getBaseFilteredRecords()) {
       const tbody = document.getElementById('recordsTableBody');
-      const query = document.getElementById('searchInput').value.trim().toLowerCase();
 
-      const filtered = records.filter(r => {
+      const filtered = baseList.filter(r => {
         if (tableFilter === 'missing' && r.type !== 'missing') return false;
         if (tableFilter === 'unfound' && !(r.type === 'missing' && Number(r.foundStatus) !== 1)) return false;
         if (tableFilter === 'arrest' && r.type !== 'arrest') return false;
-
-        if (!query) return true;
-        const blob = `${r.name} ${r.passport} ${r.nationality} ${r.pickupPlace} ${r.foundPlace} ${r.unit} ${r.note} ${r.charge}`.toLowerCase();
-        return blob.includes(query);
+        return true;
       });
 
       if (filtered.length === 0) {
@@ -1229,7 +1503,7 @@
           <tr>
             <td colspan="9" class="py-12 text-center text-slate-400">
               <p class="text-sm font-semibold text-slate-300">ยังไม่มีรายการข้อมูลที่แสดง</p>
-              <p class="text-xs mt-1">กดปุ่ม "+ บันทึกใหม่" ด้านบนเพื่อเริ่มกรอกข้อมูล หรือกด "ซิงก์" เพื่อดึงข้อมูลจาก Google Sheets</p>
+              <p class="text-xs mt-1">กดปุ่ม "+ บันทึกใหม่" ด้านบนเพื่อเริ่มกรอกข้อมูล หรือกด "ล้างตัวกรอง" / "ซิงก์"</p>
             </td>
           </tr>
         `;
@@ -1261,6 +1535,8 @@
           ? `<img src="${imgs[0].url}" class="w-10 h-10 rounded-xl object-cover border border-slate-700 shrink-0 shadow-sm" />`
           : `<div class="w-10 h-10 rounded-xl bg-slate-800/90 border border-slate-700/80 text-slate-400 flex items-center justify-center shrink-0 font-display text-xs font-bold">#${r.id}</div>`;
 
+        const docLabel = r.docType ? escapeHtml(r.docType) : 'Passport';
+
         return `
           <tr onclick="openDetailModal(${r.id})" class="${rowAccent} cursor-pointer transition-colors">
             <td class="py-3 px-4 font-display font-bold text-slate-300">#${r.id}</td>
@@ -1270,18 +1546,18 @@
                 ${avatarHtml}
                 <div class="min-w-0">
                   <div class="font-semibold text-white flex items-center truncate">${escapeHtml(r.name)}${fileCount}</div>
-                  <div class="text-xs text-slate-400 font-display">${r.passport ? 'Passport: ' + escapeHtml(r.passport) : 'ไม่มีข้อมูล Passport'}</div>
+                  <div class="text-xs text-slate-400 font-display">${r.passport ? `${docLabel}: ${escapeHtml(r.passport)}` : 'ไม่มีข้อมูลเอกสาร'}</div>
                 </div>
               </div>
             </td>
             <td class="py-3 px-4 whitespace-nowrap text-slate-200">${escapeHtml(r.nationality || '-')}</td>
             <td class="py-3 px-4 max-w-[180px]">
               <div class="truncate text-slate-300">${escapeHtml(r.pickupPlace || '-')}</div>
-              <div class="text-[11px] text-slate-500">${escapeHtml(formatDisplayDate(r.pickupDate))} ${escapeHtml(r.pickupTime || '')}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(formatThaiDate(r.pickupDate))} ${escapeHtml(formatThaiTime(r.pickupTime))}</div>
             </td>
             <td class="py-3 px-4 max-w-[220px]">
               <div class="truncate text-slate-200">${escapeHtml(r.foundPlace || 'ยังไม่พบตัว')}</div>
-              <div class="text-[11px] text-slate-500">${escapeHtml(formatDisplayDate(r.incidentDate))} ${escapeHtml(r.incidentTime || '')}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(formatThaiDate(r.incidentDate))} ${escapeHtml(formatThaiTime(r.incidentTime))}</div>
             </td>
             <td class="py-3 px-4 whitespace-nowrap">${statusBadge}</td>
             <td class="py-3 px-4 whitespace-nowrap text-slate-300">${escapeHtml(r.unit || '-')}</td>
@@ -1292,6 +1568,48 @@
           </tr>
         `;
       }).join('');
+    }
+
+    // ==================== FORM HELPERS & DUPLICATE CHECK ====================
+    function onDocTypeChange(docType) {
+      const inp = document.getElementById('fPassport');
+      if (!inp) return;
+      if (docType === 'ไม่มีเอกสาร') {
+        inp.value = '';
+        inp.placeholder = 'ไม่มีเอกสารแสดงตน';
+      } else {
+        inp.placeholder = 'กรอกหมายเลข ' + docType;
+      }
+      checkDuplicateEntry();
+    }
+
+    function checkDuplicateEntry() {
+      const nameVal = (document.getElementById('fName')?.value || '').trim().toLowerCase();
+      const docVal = (document.getElementById('fPassport')?.value || '').trim().toLowerCase();
+      const box = document.getElementById('duplicateWarningBox');
+      const txt = document.getElementById('duplicateWarningText');
+      if (!box || !txt) return;
+
+      if (nameVal.length < 3 && docVal.length < 4) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      const matches = records.filter(r => {
+        const rName = (r.name || '').trim().toLowerCase();
+        const rDoc = (r.passport || '').trim().toLowerCase();
+        const nameMatch = nameVal.length >= 3 && rName && (rName === nameVal || rName.includes(nameVal));
+        const docMatch = docVal.length >= 4 && rDoc && rDoc === docVal;
+        return nameMatch || docMatch;
+      });
+
+      if (matches.length > 0) {
+        const summaryList = matches.slice(0, 3).map(m => `#${m.id} ${escapeHtml(m.name)} (${escapeHtml(m.passport || 'ไม่ระบุเลขเอกสาร')})`).join(', ');
+        txt.innerHTML = `พบข้อมูลใกล้เคียงในระบบแล้ว ${matches.length} รายการ: <strong>${summaryList}</strong> — กรุณาตรวจสอบก่อนบันทึกซ้ำ`;
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
     }
 
     function selectFormType(type) {
@@ -1312,8 +1630,8 @@
         document.getElementById('missingStatusBlock').classList.remove('hidden');
         document.getElementById('chargeBlock').classList.add('hidden');
         document.getElementById('step2Title').textContent = 'ข้อมูลต้นทาง / จุดรับตัว และสถานะการพบตัว';
-        document.getElementById('lblIncidentDate').textContent = 'วันที่พบตัว / เกิดเหตุ';
-        document.getElementById('lblIncidentTime').textContent = 'เวลาที่พบตัว / เกิดเหตุ';
+        document.getElementById('lblIncidentDate').textContent = 'วันที่พบตัว / เกิดเหตุ (เวลาไทย)';
+        document.getElementById('lblIncidentTime').textContent = 'เวลาที่พบตัว / เกิดเหตุ (24 ชม.)';
         document.getElementById('lblFoundPlace').textContent = 'สถานที่พบตัวล่าสุด';
         document.getElementById('fFoundPlace').value = 'ยังไม่พบตัว';
 
@@ -1328,8 +1646,8 @@
         document.getElementById('missingStatusBlock').classList.add('hidden');
         document.getElementById('chargeBlock').classList.remove('hidden');
         document.getElementById('step2Title').textContent = 'ข้อมูลสถานที่จับกุมตัว และข้อกล่าวหา';
-        document.getElementById('lblIncidentDate').textContent = 'วันที่จับกุม *';
-        document.getElementById('lblIncidentTime').textContent = 'เวลาที่จับกุม *';
+        document.getElementById('lblIncidentDate').textContent = 'วันที่จับกุม * (เวลาไทย)';
+        document.getElementById('lblIncidentTime').textContent = 'เวลาที่จับกุม * (24 ชม.)';
         document.getElementById('lblFoundPlace').textContent = 'สถานที่จับกุมตัว *';
         if (document.getElementById('fFoundPlace').value === 'ยังไม่พบตัว') {
           document.getElementById('fFoundPlace').value = '';
