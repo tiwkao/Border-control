@@ -1989,14 +1989,128 @@
             ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">พบตัวแล้ว</span>'
             : '<span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-semibold">ยังไม่พบตัว</span>');
 
+      document.getElementById('modalBodyContent').innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+          <div class="md:col-span-4">${portraitSlotHtml}</div>
+          <div class="md:col-span-8 flex flex-col justify-between gap-3">
+            <div class="glass-subcard p-4 rounded-2xl flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-[11px] uppercase tracking-wider text-slate-400">ชื่อ - นามสกุล</span>
+                <div class="text-lg font-bold text-white mt-0.5">${escapeHtml(rec.name)}</div>
+              </div>
+              <div>${statusPill}</div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="glass-subcard p-3.5 rounded-xl">
+                <span class="text-slate-400">หมายเลข Passport / สัญชาติ</span>
+                <div class="text-sm font-bold text-white font-display mt-1">${escapeHtml(rec.passport || '-')} • <span class="font-sans text-sky-300">${escapeHtml(rec.nationality || '-')}</span></div>
+              </div>
+              <div class="glass-subcard p-3.5 rounded-xl">
+                <span class="text-slate-400">หน่วยรับผิดชอบ</span>
+                <div class="text-sm font-bold text-sky-300 mt-1">${escapeHtml(rec.unit || '-')}</div>
+              </div>
+            </div>
+
+            <div class="glass-subcard p-3.5 rounded-xl text-xs">
+              <span class="text-slate-400 font-semibold">หมายเหตุ / พฤติการณ์:</span>
+              <span class="text-slate-100 ml-1">${escapeHtml(rec.note || '-')}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div class="glass-subcard p-4 rounded-2xl space-y-2 border-l-4 border-l-slate-600">
+            <div class="font-bold text-slate-300 uppercase tracking-wider">ข้อมูลต้นทาง / จุดรับตัว</div>
+            <div><span class="text-slate-400">สถานที่:</span> <span class="text-white">${escapeHtml(rec.pickupPlace || '-')}</span></div>
+            <div><span class="text-slate-400">วัน-เวลา:</span> <span class="text-white">${escapeHtml(formatDisplayDate(rec.pickupDate))} ${escapeHtml(rec.pickupTime || '')}</span></div>
+          </div>
+          <div class="glass-subcard p-4 rounded-2xl space-y-2 border-l-4 ${isArrest ? 'border-l-rose-500' : 'border-l-emerald-500'}">
+            <div class="font-bold ${isArrest ? 'text-rose-300' : 'text-emerald-300'} uppercase tracking-wider">
+              ${isArrest ? 'ข้อมูลจุดจับกุมตัว' : 'ข้อมูลจุดพบตัวล่าสุด'}
+            </div>
+            <div><span class="text-slate-400">สถานที่:</span> <span class="text-white font-semibold">${escapeHtml(rec.foundPlace || 'ยังไม่พบตัว')}</span></div>
+            <div><span class="text-slate-400">วัน-เวลา:</span> <span class="text-white">${escapeHtml(formatDisplayDate(rec.incidentDate))} ${escapeHtml(rec.incidentTime || '')}</span></div>
+          </div>
+        </div>
+
+        ${rec.charge ? `
+          <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs">
+            <div class="font-bold text-rose-300 mb-1">ข้อกล่าวหา</div>
+            <div class="text-slate-100 leading-relaxed">${escapeHtml(rec.charge)}</div>
+          </div>
+        ` : ''}
+
+        <div class="glass-subcard p-4 rounded-2xl">
+          <div class="font-bold text-white text-xs flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            ช่องแสดงรูปภาพและหลักฐานเอกสารแนบ (${allFiles.length} ไฟล์)
+          </div>
+          ${filesHtml}
+        </div>
+
+        ${hasCoords ? `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-300">พิกัด GPS: <span class="font-display text-sky-400">${rec.lat}, ${rec.lng}</span></span>
+              <a href="https://www.google.com/maps?q=${rec.lat},${rec.lng}" target="_blank" class="text-sky-400 hover:underline">เปิดใน Google Maps ↗</a>
+            </div>
+            <div id="detailMiniMap" class="w-full h-48 rounded-2xl overflow-hidden border border-slate-800"></div>
+          </div>
+        ` : ''}
+      `;
+
+      document.getElementById('detailModal').classList.remove('hidden');
+
+      if (hasCoords && typeof L !== 'undefined') {
+        setTimeout(() => {
+          try {
+            if (detailMiniMap) detailMiniMap.remove();
+            detailMiniMap = L.map('detailMiniMap').setView([Number(rec.lat), Number(rec.lng)], 14);
+            const layers = createTileLayers('hybrid');
+            if (layers.base) layers.base.addTo(detailMiniMap);
+            if (layers.labels) layers.labels.addTo(detailMiniMap);
+            L.marker([Number(rec.lat), Number(rec.lng)]).addTo(detailMiniMap);
+          } catch (e) {}
+        }, 120);
+      }
+    }
+
+    function closeDetailModal() {
+      const editBtn = document.getElementById('btnEditRecordModal');
+      const printBtn = document.getElementById('btnPrintRecordModal');
+      if (editBtn) editBtn.textContent = 'แก้ไข';
+      if (printBtn) printBtn.classList.remove('hidden');
+      document.getElementById('detailModal').classList.add('hidden');
+    }
+
+    function toggleEditRecordMode(enable) {
+      if (!activeDetailRecord) return;
+      const editBtn = document.getElementById('btnEditRecordModal');
+      const printBtn = document.getElementById('btnPrintRecordModal');
+
+      if (!enable) {
+        if (editBtn) editBtn.textContent = 'แก้ไข';
+        if (printBtn) printBtn.classList.remove('hidden');
+        openDetailModal(activeDetailRecord.id);
+        return;
+      }
+
+      const r = activeDetailRecord;
+      const isArrest = r.type === 'arrest';
+      const isFound = Number(r.foundStatus) === 1;
+
+      if (editBtn) editBtn.textContent = 'ยกเลิกแก้ไข';
+      if (printBtn) printBtn.classList.add('hidden');
+
       // Prepare existing files for edit mode
       editExistingFiles = Array.isArray(r.files) ? r.files.map(f => ({...f})) : [];
       editNewFiles = [];
 
-      const pickupDateIso = toDateInputValue(r.pickupDate);
-      const pickupTimeVal = toTimeInputValue(r.pickupTime);
-      const incidentDateIso = toDateInputValue(r.incidentDate);
-      const incidentTimeVal = toTimeInputValue(r.incidentTime);
+      const pickupDateIso = toDateInputValue(r.pickupDate) || '';
+      const pickupTimeVal = toTimeInputValue(r.pickupTime) || '';
+      const incidentDateIso = toDateInputValue(r.incidentDate) || '';
+      const incidentTimeVal = toTimeInputValue(r.incidentTime) || '';
 
       document.getElementById('modalBodyContent').innerHTML = `
         <form id="editRecordForm" onsubmit="saveEditedRecord(event)" class="space-y-4 text-xs">
@@ -2107,7 +2221,6 @@
             <textarea id="editNote" rows="2" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">${escapeHtml(r.note || '')}</textarea>
           </div>
 
-          <!-- File management in edit mode -->
           <div class="glass-subcard p-3.5 rounded-xl space-y-3">
             <div class="font-bold text-sky-300">ไฟล์แนบปัจจุบัน / เพิ่มไฟล์ใหม่</div>
             <div id="editFilesList" class="space-y-2"></div>
@@ -2124,7 +2237,6 @@
         </form>
       `;
       renderEditFilesList();
-
     }
 
     function onEditTypeChange(val) {
