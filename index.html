@@ -2260,6 +2260,102 @@
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
     }
+        // แปลงค่าวันที่ใดๆ ให้เป็น YYYY-MM-DD สำหรับใส่ใน <input type="date">
+    function toDateInputValue(val) {
+      if (!val) return '';
+      const s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      // รูปแบบ dd/MM/yyyy หรือ dd/MM/yyyy HH:mm:ss
+      const dmy = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (dmy) {
+        const dd = dmy[1].padStart(2, '0');
+        const mm = dmy[2].padStart(2, '0');
+        const yyyy = dmy[3];
+        return `${yyyy}-${mm}-${dd}`;
+      }
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Bangkok',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).formatToParts(d);
+        const y = parts.find(p => p.type === 'year').value;
+        const m = parts.find(p => p.type === 'month').value;
+        const day = parts.find(p => p.type === 'day').value;
+        return `${y}-${m}-${day}`;
+      }
+      return '';
+    }
+
+    // แปลงค่าเวลาใดๆ ให้เป็น HH:mm สำหรับใส่ใน <input type="time">
+    function toTimeInputValue(val) {
+      if (!val) return '';
+      const s = String(val).trim();
+      const hm = s.match(/^(\d{1,2}):(\d{2})/);
+      if (hm) {
+        return `${hm[1].padStart(2, '0')}:${hm[2]}`;
+      }
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Bangkok',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        }).formatToParts(d);
+        const h = parts.find(p => p.type === 'hour').value;
+        const min = parts.find(p => p.type === 'minute').value;
+        return `${h}:${min}`;
+      }
+      return '';
+    }
+
+    // แสดงวันที่แบบไทยชัดเจน เช่น 02/12/2569 หรือ 02/12/2026
+    function formatThaiDate(val) {
+      const iso = toDateInputValue(val);
+      if (!iso) return val ? String(val) : '-';
+      const [yyyy, mm, dd] = iso.split('-');
+      const beYear = Number(yyyy) + 543;
+      return `${dd}/${mm}/${beYear}`;
+    }
+
+    // แสดงเวลาแบบไทย 24 ชม. เช่น 08:04 น.
+    function formatThaiTime(val) {
+      const t = toTimeInputValue(val);
+      if (!t) return val ? String(val) : '';
+      return `${t} น.`;
+    }
+
+    // เติมวันที่และเวลาปัจจุบัน (เวลาไทย) ลงคู่ช่องที่ระบุ
+    function setNowThaiDateTime(dateInputId, timeInputId) {
+      const now = new Date();
+      const dateParts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Bangkok',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(now);
+      const timeParts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Bangkok',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).formatToParts(now);
+
+      const y = dateParts.find(p => p.type === 'year').value;
+      const m = dateParts.find(p => p.type === 'month').value;
+      const d = dateParts.find(p => p.type === 'day').value;
+      const h = timeParts.find(p => p.type === 'hour').value;
+      const min = timeParts.find(p => p.type === 'minute').value;
+
+      const dateEl = document.getElementById(dateInputId);
+      const timeEl = document.getElementById(timeInputId);
+      if (dateEl) dateEl.value = `${y}-${m}-${d}`;
+      if (timeEl) timeEl.value = `${h}:${min}`;
+    }
+
   </script>
 </body>
 </html>
