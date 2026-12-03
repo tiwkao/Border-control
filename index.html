@@ -644,6 +644,7 @@
       <div id="adminLockBox" class="space-y-4 py-2">
         <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 text-center space-y-2">
           <h4 class="text-sm font-bold text-white">ยืนยันรหัสผ่านผู้ดูแลระบบ (Admin)</h4>
+          <p class="text-xs text-slate-400">รหัสผ่านเริ่มต้น: admin1234</p>
         </div>
 
         <div class="space-y-2">
@@ -699,7 +700,7 @@
       </div>
     </div>
     <div class="flex-1 overflow-auto p-3 sm:p-6 bg-slate-900/70 flex justify-center">
-      <div id="reportPaperSheet" class="bg-white text-slate-900 w-full max-w-[794px] min-h-[1050px] p-5 sm:p-8 rounded-xl shadow-2xl"></div>
+      <div id="reportPaperSheet" class="bg-white text-slate-900 w-full max-w-[794px] min-h-[900px] p-4 sm:p-8 rounded-xl shadow-2xl overflow-x-auto" style="box-sizing:border-box;"></div>
     </div>
   </div>
 
@@ -773,44 +774,77 @@
     }
 
     // ==================== THAI DATE & TIME HELPERS ====================
+    // ==================== THAI DATE & TIME HELPERS (robust) ====================
     function toDateInputValue(val) {
-      if (!val) return '';
+      if (val === null || val === undefined) return '';
+      // Excel / Sheets serial number (days since 1899-12-30)
+      if (typeof val === 'number' && isFinite(val) && val > 20000 && val < 80000) {
+        const epoch = new Date(Date.UTC(1899, 11, 30));
+        epoch.setUTCDate(epoch.getUTCDate() + Math.floor(val));
+        const y = epoch.getUTCFullYear();
+        const m = String(epoch.getUTCMonth() + 1).padStart(2, '0');
+        const d = String(epoch.getUTCDate()).padStart(2, '0');
+        // Guard against broken serials that land in 1899/1900
+        if (y < 1990) return '';
+        return `${y}-${m}-${d}`;
+      }
+
       const s = String(val).trim();
-      if (!s || s === '-') return '';
+      if (!s || s === '-' || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined') return '';
       if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
 
-      // dd/MM/yyyy หรือ dd/MM/พ.ศ.
+      // Reject obvious garbage like "Sat Dec 30 1899..."
+      if (/1899|1900|Dec 30|GMT\+/i.test(s) && !/\d{1,2}\/\d{1,2}\/25\d{2}/.test(s)) {
+        // try extract Thai dd/mm/be first if mixed
+        const thaiPart = s.match(/(\d{1,2})\/(\d{1,2})\/(25\d{2})/);
+        if (thaiPart) {
+          let yyyy = Number(thaiPart[3]) - 543;
+          return `${String(yyyy).padStart(4, '0')}-${thaiPart[2].padStart(2, '0')}-${thaiPart[1].padStart(2, '0')}`;
+        }
+        return '';
+      }
+
+      // dd/MM/yyyy or dd/MM/พ.ศ. (256x)
       const dmy = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
       if (dmy) {
         const dd = dmy[1].padStart(2, '0');
         const mm = dmy[2].padStart(2, '0');
         let yyyy = Number(dmy[3]);
-        if (yyyy < 100) yyyy += 2500;
-        if (yyyy > 2400) yyyy -= 543;
+        if (yyyy < 100) yyyy += 2500;      // 69 -> 2569
+        if (yyyy > 2400) yyyy -= 543;      // Buddhist -> Gregorian
+        if (yyyy < 1990 || yyyy > 2100) return '';
         return `${String(yyyy).padStart(4, '0')}-${mm}-${dd}`;
       }
 
-      // วันที่แบบไทยย่อ เช่น "28 พ.ย.69" หรือ "28 ต.ค. 2569"
+      // Thai short month: "28 พ.ย.69" / "28 ต.ค. 2569"
       const thaiMonths = {
         'ม.ค.': '01', 'ก.พ.': '02', 'มี.ค.': '03', 'เม.ย.': '04',
         'พ.ค.': '05', 'มิ.ย.': '06', 'ก.ค.': '07', 'ส.ค.': '08',
-        'ก.ย.': '09', 'ต.ค.': '10', 'พ.ย.': '11', 'ธ.ค.': '12'
+        'ก.ย.': '09', 'ต.ค.': '10', 'พ.ย.': '11', 'ธ.ค.': '12',
+        'ม.ค': '01', 'ก.พ': '02', 'มี.ค': '03', 'เม.ย': '04',
+        'พ.ค': '05', 'มิ.ย': '06', 'ก.ค': '07', 'ส.ค': '08',
+        'ก.ย': '09', 'ต.ค': '10', 'พ.ย': '11', 'ธ.ค': '12'
       };
       for (const [mName, mNum] of Object.entries(thaiMonths)) {
         if (s.includes(mName)) {
-          const mMatch = s.match(new RegExp(`(\\d{1,2})\\s*${mName.replace('.', '\\.')}\\s*(\\d{2,4})`));
+          const esc = mName.replace(/\./g, '\\.');
+          const mMatch = s.match(new RegExp(`(\\d{1,2})\\s*${esc}\\s*(\\d{2,4})`));
           if (mMatch) {
             const dd = mMatch[1].padStart(2, '0');
             let yr = Number(mMatch[2]);
             if (yr < 100) yr += 2500;
             if (yr > 2400) yr -= 543;
+            if (yr < 1990 || yr > 2100) return '';
             return `${String(yr).padStart(4, '0')}-${mNum}-${dd}`;
           }
         }
       }
 
+      // Native Date parse (ISO / RFC) — but reject 1899-era
       const d = new Date(s);
       if (!isNaN(d.getTime())) {
+        const yCheck = d.getFullYear();
+        if (yCheck < 1990 || yCheck > 2100) return '';
         const parts = new Intl.DateTimeFormat('en-CA', {
           timeZone: 'Asia/Bangkok',
           year: 'numeric',
@@ -826,15 +860,40 @@
     }
 
     function toTimeInputValue(val) {
-      if (!val) return '';
-      const s = String(val).trim();
-      if (!s || s === '-') return '';
-      const hm = s.match(/^(\d{1,2})[:.](\d{2})/);
-      if (hm) {
-        return `${hm[1].padStart(2, '0')}:${hm[2]}`;
+      if (val === null || val === undefined) return '';
+      // Excel serial fraction of day
+      if (typeof val === 'number' && isFinite(val)) {
+        const frac = val % 1;
+        if (frac > 0 || (val >= 0 && val < 1)) {
+          const totalMin = Math.round(frac * 24 * 60);
+          const h = Math.floor(totalMin / 60) % 24;
+          const min = totalMin % 60;
+          return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+        }
       }
+
+      const s = String(val).trim();
+      if (!s || s === '-' || s.toLowerCase() === 'null') return '';
+
+      // Pure HH:mm or HH.mm (optionally with "น.")
+      const hm = s.match(/^(\d{1,2})[:.](\d{2})(?:\s*น\.?)?/);
+      if (hm) {
+        const h = Math.min(23, Number(hm[1]));
+        const m = Math.min(59, Number(hm[2]));
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      }
+
+      // Embedded time inside longer string e.g. "23/11/2569 17:30:00" or "17:30:00 GMT"
+      const embedded = s.match(/(?:^|[\sT])(\d{1,2})[:.](\d{2})(?::\d{2})?/);
+      if (embedded) {
+        return `${embedded[1].padStart(2, '0')}:${embedded[2]}`;
+      }
+
+      // Reject 1899 garbage without usable time
+      if (/1899|Dec 30 1899/i.test(s)) return '';
+
       const d = new Date(s);
-      if (!isNaN(d.getTime())) {
+      if (!isNaN(d.getTime()) && d.getFullYear() >= 1990) {
         const parts = new Intl.DateTimeFormat('en-GB', {
           timeZone: 'Asia/Bangkok',
           hour: '2-digit',
@@ -850,7 +909,7 @@
 
     function formatThaiDate(val) {
       const iso = toDateInputValue(val);
-      if (!iso) return val ? String(val) : '-';
+      if (!iso) return '-';
       const [yyyy, mm, dd] = iso.split('-');
       const beYear = Number(yyyy) + 543;
       return `${dd}/${mm}/${beYear}`;
@@ -858,8 +917,17 @@
 
     function formatThaiTime(val) {
       const t = toTimeInputValue(val);
-      if (!t) return val ? String(val) : '';
+      if (!t) return '';
       return `${t} น.`;
+    }
+
+    /** รวมวันที่+เวลา แสดงแบบไทยชัดเจน เช่น "23/11/2569 17:30 น." */
+    function formatThaiDateTime(dateVal, timeVal) {
+      const d = formatThaiDate(dateVal);
+      const t = formatThaiTime(timeVal);
+      if (d === '-' && !t) return '-';
+      if (d === '-') return t || '-';
+      return t ? `${d} ${t}` : d;
     }
 
     function formatDisplayDate(val) {
@@ -1552,16 +1620,16 @@
             <td class="py-3 px-4 whitespace-nowrap text-slate-200">${escapeHtml(r.nationality || '-')}</td>
             <td class="py-3 px-4 max-w-[180px]">
               <div class="truncate text-slate-300">${escapeHtml(r.pickupPlace || '-')}</div>
-              <div class="text-[11px] text-slate-500">${escapeHtml(formatThaiDate(r.pickupDate))} ${escapeHtml(formatThaiTime(r.pickupTime))}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(formatThaiDateTime(r.pickupDate, r.pickupTime))}</div>
             </td>
             <td class="py-3 px-4 max-w-[220px]">
-              <div class="truncate text-slate-200">${escapeHtml(r.foundPlace || 'ยังไม่พบตัว')}</div>
-              <div class="text-[11px] text-slate-500">${escapeHtml(formatThaiDate(r.incidentDate))} ${escapeHtml(formatThaiTime(r.incidentTime))}</div>
+              <div class="truncate text-slate-200">${escapeHtml((!isArrest && !isFound && (!r.foundPlace || r.foundPlace === 'ยังไม่พบตัว')) ? '—' : (r.foundPlace || '—'))}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(formatThaiDateTime(r.incidentDate, r.incidentTime))}</div>
             </td>
             <td class="py-3 px-4 whitespace-nowrap">${statusBadge}</td>
             <td class="py-3 px-4 whitespace-nowrap text-slate-300">${escapeHtml(r.unit || '-')}</td>
             <td class="py-3 px-4 text-right whitespace-nowrap" onclick="event.stopPropagation()">
-              ${(!isArrest && !isFound) ? `<button type="button" onclick="quickMarkFound(${r.id})" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-semibold mr-1">พบตัวแล้ว</button>` : ''}
+              ${(!isArrest && !isFound) ? `<button type="button" onclick="quickMarkFound(${r.id})" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-semibold mr-1" title="อัปเดตสถานะเป็นพบตัวแล้ว">อัปเดตพบตัว</button>` : ''}
               <button type="button" onclick="openDetailModal(${r.id})" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">ดูแฟ้ม</button>
             </td>
           </tr>
@@ -1884,9 +1952,17 @@
     function quickMarkFound(id) {
       const place = prompt('ระบุสถานที่พบตัว (เช่น จุดตรวจแม่ท้อ ต.แม่ท้อ อ.เมือง จ.ตาก):', 'พบตัวแล้ว');
       if (place === null) return;
+
+      // เก็บเป็น ISO + HH:mm เสมอ (เวลาไทย) เพื่อไม่ให้พังตอนแสดงผล
       const now = new Date();
-      const dateStr = now.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
-      const timeStr = now.toTimeString().slice(0, 5) + ' น.';
+      const dateParts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(now);
+      const timeParts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hour12: false
+      }).formatToParts(now);
+      const dateStr = `${dateParts.find(p => p.type === 'year').value}-${dateParts.find(p => p.type === 'month').value}-${dateParts.find(p => p.type === 'day').value}`;
+      const timeStr = `${timeParts.find(p => p.type === 'hour').value}:${timeParts.find(p => p.type === 'minute').value}`;
 
       const rec = records.find(r => Number(r.id) === Number(id));
       if (!rec) return;
@@ -2022,14 +2098,14 @@
           <div class="glass-subcard p-4 rounded-2xl space-y-2 border-l-4 border-l-slate-600">
             <div class="font-bold text-slate-300 uppercase tracking-wider">ข้อมูลต้นทาง / จุดรับตัว</div>
             <div><span class="text-slate-400">สถานที่:</span> <span class="text-white">${escapeHtml(rec.pickupPlace || '-')}</span></div>
-            <div><span class="text-slate-400">วัน-เวลา:</span> <span class="text-white">${escapeHtml(formatDisplayDate(rec.pickupDate))} ${escapeHtml(rec.pickupTime || '')}</span></div>
+            <div><span class="text-slate-400">วัน-เวลา:</span> <span class="text-white">${escapeHtml(formatThaiDateTime(rec.pickupDate, rec.pickupTime))}</span></div>
           </div>
           <div class="glass-subcard p-4 rounded-2xl space-y-2 border-l-4 ${isArrest ? 'border-l-rose-500' : 'border-l-emerald-500'}">
             <div class="font-bold ${isArrest ? 'text-rose-300' : 'text-emerald-300'} uppercase tracking-wider">
               ${isArrest ? 'ข้อมูลจุดจับกุมตัว' : 'ข้อมูลจุดพบตัวล่าสุด'}
             </div>
             <div><span class="text-slate-400">สถานที่:</span> <span class="text-white font-semibold">${escapeHtml(rec.foundPlace || 'ยังไม่พบตัว')}</span></div>
-            <div><span class="text-slate-400">วัน-เวลา:</span> <span class="text-white">${escapeHtml(formatDisplayDate(rec.incidentDate))} ${escapeHtml(rec.incidentTime || '')}</span></div>
+            <div><span class="text-slate-400">วัน-เวลา:</span> <span class="text-white">${escapeHtml(formatThaiDateTime(rec.incidentDate, rec.incidentTime))}</span></div>
           </div>
         </div>
 
@@ -2487,11 +2563,19 @@
 
       const element = document.getElementById('reportPaperSheet');
       const opt = {
-        margin: [10, 10, 10, 10],
+        margin: [12, 12, 12, 12],
         filename: currentReportFilename,
-        image: { type: 'jpeg', quality: 0.95 },
-        html2canvas: { scale: 2, useCORS: true, allowTaint: true, logging: false },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        image: { type: 'jpeg', quality: 0.92 },
+        html2canvas: {
+          scale: 2,
+          useCORS: true,
+          allowTaint: true,
+          logging: false,
+          backgroundColor: '#ffffff',
+          windowWidth: 794
+        },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
       };
 
       html2pdf().set(opt).from(element).save()
@@ -2549,32 +2633,89 @@
     function printSingleDossier() {
       if (!activeDetailRecord) return;
       const r = activeDetailRecord;
+      const isArrest = r.type === 'arrest';
+      const isFound = Number(r.foundStatus) === 1;
+      const typeLabel = isArrest ? 'เคสจับกุมตัว' : 'เคสหายตัว';
+      const statusLabel = isArrest
+        ? 'ดำเนินคดี / จับกุมแล้ว'
+        : (isFound ? 'พบตัวแล้ว' : 'ยังไม่พบตัว');
       const imgFiles = getRecordImages(r);
+      // ใช้เฉพาะ data URL เพื่อไม่พัง CORS บนมือถือตอนสร้าง PDF
+      const photoSrc = (imgFiles[0] && (String(imgFiles[0].url || '').startsWith('data:') || String(imgFiles[0].previewUrl || '').startsWith('data:')))
+        ? (imgFiles[0].url || imgFiles[0].previewUrl)
+        : '';
+
       const html = `
-        <div style="font-family:'Sarabun',sans-serif; color:#0f172a;">
-          <div style="border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:12px;">
-            <div>
-              <h2 style="margin:0; font-size:19px; font-weight:bold;">แบบบันทึกประวัติรายบุคคล (${r.type === 'arrest' ? 'เคสจับกุมตัว' : 'เคสหายตัว'})</h2>
-              <p style="margin:4px 0 0 0; font-size:12px; color:#475569;">รหัสอ้างอิง #${r.id} • หน่วยรับผิดชอบ: ${escapeHtml(r.unit || '-')}</p>
+        <div style="font-family:'Sarabun',Tahoma,sans-serif; color:#0f172a; font-size:13px; line-height:1.45;">
+          <div style="border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+              <div style="flex:1; min-width:0;">
+                <div style="font-size:11px; color:#64748b; margin-bottom:2px;">FOREIGN CASE COMMAND</div>
+                <h2 style="margin:0; font-size:17px; font-weight:bold;">แบบบันทึกประวัติรายบุคคล</h2>
+                <p style="margin:4px 0 0 0; font-size:12px; color:#475569;">
+                  ${typeLabel} • รหัส #${r.id} • ${statusLabel}
+                </p>
+              </div>
+              ${photoSrc ? `<img src="${photoSrc}" style="width:72px; height:72px; object-fit:cover; border:1px solid #94a3b8; border-radius:6px; flex-shrink:0;" />` : ''}
             </div>
-            ${imgFiles.length > 0 ? `<img src="${imgFiles[0].url}" crossorigin="anonymous" style="width:92px; height:92px; object-fit:cover; border:1px solid #94a3b8; border-radius:6px;" />` : ''}
           </div>
-          <table style="width:100%; border-collapse:collapse; font-size:13px; margin-bottom:18px;">
-            <tr><td style="border:1px solid #cbd5e1; padding:8px; width:32%; background:#f8fafc; font-weight:bold;">ชื่อ - นามสกุล</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.name)}</td></tr>
-            <tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">Passport / สัญชาติ</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.passport || '-')} / ${escapeHtml(r.nationality || '-')}</td></tr>
-            <tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">ต้นทาง / จุดรับตัว</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.pickupPlace || '-')} (${escapeHtml(formatDisplayDate(r.pickupDate))} ${escapeHtml(r.pickupTime || '')})</td></tr>
-            <tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">สถานที่พบตัว / จับกุม</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.foundPlace || '-')} (${escapeHtml(formatDisplayDate(r.incidentDate))} ${escapeHtml(r.incidentTime || '')})</td></tr>
-            <tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">พิกัด GPS</td><td style="border:1px solid #cbd5e1; padding:8px;">${r.lat !== null && r.lng !== null && r.lat !== '' ? `${r.lat}, ${r.lng}` : '-'}</td></tr>
-            ${r.charge ? `<tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">ข้อกล่าวหา</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.charge)}</td></tr>` : ''}
-            <tr><td style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc; font-weight:bold;">หมายเหตุ / พฤติการณ์</td><td style="border:1px solid #cbd5e1; padding:8px;">${escapeHtml(r.note || '-')}</td></tr>
+
+          <table style="width:100%; border-collapse:collapse; font-size:12.5px; margin-bottom:12px;">
+            <tr>
+              <td style="border:1px solid #cbd5e1; padding:7px 8px; width:34%; background:#f8fafc; font-weight:bold; vertical-align:top;">ชื่อ - นามสกุล</td>
+              <td style="border:1px solid #cbd5e1; padding:7px 8px; vertical-align:top;">${escapeHtml(r.name || '-')}</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #cbd5e1; padding:7px 8px; background:#f8fafc; font-weight:bold; vertical-align:top;">เอกสาร / สัญชาติ</td>
+              <td style="border:1px solid #cbd5e1; padding:7px 8px; vertical-align:top;">${escapeHtml(r.passport || '-')} / ${escapeHtml(r.nationality || '-')}</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #cbd5e1; padding:7px 8px; background:#f8fafc; font-weight:bold; vertical-align:top;">หน่วยรับผิดชอบ</td>
+              <td style="border:1px solid #cbd5e1; padding:7px 8px; vertical-align:top;">${escapeHtml(r.unit || '-')}</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #cbd5e1; padding:7px 8px; background:#f8fafc; font-weight:bold; vertical-align:top;">ต้นทาง / จุดรับตัว</td>
+              <td style="border:1px solid #cbd5e1; padding:7px 8px; vertical-align:top;">
+                ${escapeHtml(r.pickupPlace || '-')}<br/>
+                <span style="color:#475569; font-size:11.5px;">${escapeHtml(formatThaiDateTime(r.pickupDate, r.pickupTime))}</span>
+              </td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #cbd5e1; padding:7px 8px; background:#f8fafc; font-weight:bold; vertical-align:top;">${isArrest ? 'จุดจับกุมตัว' : 'จุดพบตัวล่าสุด'}</td>
+              <td style="border:1px solid #cbd5e1; padding:7px 8px; vertical-align:top;">
+                ${escapeHtml(r.foundPlace || (isFound ? 'พบตัวแล้ว' : 'ยังไม่พบตัว'))}<br/>
+                <span style="color:#475569; font-size:11.5px;">${escapeHtml(formatThaiDateTime(r.incidentDate, r.incidentTime))}</span>
+              </td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #cbd5e1; padding:7px 8px; background:#f8fafc; font-weight:bold; vertical-align:top;">พิกัด GPS</td>
+              <td style="border:1px solid #cbd5e1; padding:7px 8px; vertical-align:top;">
+                ${r.lat != null && r.lng != null && r.lat !== '' ? `${r.lat}, ${r.lng}` : '-'}
+                ${r.lat != null && r.lng != null && r.lat !== '' ? `<br/><span style="color:#0369a1; font-size:11px;">https://www.google.com/maps?q=${r.lat},${r.lng}</span>` : ''}
+              </td>
+            </tr>
+            ${r.charge ? `
+            <tr>
+              <td style="border:1px solid #cbd5e1; padding:7px 8px; background:#f8fafc; font-weight:bold; vertical-align:top;">ข้อกล่าวหา</td>
+              <td style="border:1px solid #cbd5e1; padding:7px 8px; vertical-align:top;">${escapeHtml(r.charge)}</td>
+            </tr>` : ''}
+            <tr>
+              <td style="border:1px solid #cbd5e1; padding:7px 8px; background:#f8fafc; font-weight:bold; vertical-align:top;">หมายเหตุ / พฤติการณ์</td>
+              <td style="border:1px solid #cbd5e1; padding:7px 8px; vertical-align:top;">${escapeHtml(r.note || '-')}</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #cbd5e1; padding:7px 8px; background:#f8fafc; font-weight:bold; vertical-align:top;">สถานะ</td>
+              <td style="border:1px solid #cbd5e1; padding:7px 8px; vertical-align:top; font-weight:600;">${statusLabel}</td>
+            </tr>
           </table>
+
+          <p style="margin:10px 0 0 0; font-size:10px; color:#94a3b8; text-align:right;">
+            พิมพ์จากระบบ Foreign Case Command • ${new Date().toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' })}
+          </p>
         </div>
       `;
-      openPrintHtml(html, `ใบประวัติ #${r.id} - ${r.name}`, `ใบประวัติ_${r.id}_${r.name}.pdf`);
+      openPrintHtml(html, `ใบประวัติ #${r.id} - ${r.name}`, `ใบประวัติ_${r.id}_${(r.name || '').replace(/\\s+/g, '_')}.pdf`);
     }
-
-
-
 
     function exportToExcel() {
       if (typeof XLSX === 'undefined') {
@@ -2587,11 +2728,11 @@
         'ชื่อ - นามสกุล': r.name,
         'Passport': r.passport,
         'สัญชาติ': r.nationality,
-        'วันที่รับตัว': formatDisplayDate(r.pickupDate),
-        'เวลาที่รับตัว': r.pickupTime,
+        'วันที่รับตัว': formatThaiDate(r.pickupDate),
+        'เวลาที่รับตัว': formatThaiTime(r.pickupTime),
         'สถานที่รับตัว': r.pickupPlace,
-        'วันที่เกิดเหตุ': formatDisplayDate(r.incidentDate),
-        'เวลาที่เกิดเหตุ': r.incidentTime,
+        'วันที่เกิดเหตุ': formatThaiDate(r.incidentDate),
+        'เวลาที่เกิดเหตุ': formatThaiTime(r.incidentTime),
         'สถานที่พบตัว': r.foundPlace,
         'สถานะการพบตัว': Number(r.foundStatus),
         'ข้อกล่าวหา': r.charge,
@@ -2688,11 +2829,11 @@
       text += `เอกสาร: ${r.passport || '-'} / สัญชาติ: ${r.nationality || '-'}\n`;
       if (r.pickupPlace) {
         text += `ต้นทาง/จุดรับตัว: ${r.pickupPlace}`;
-        if (r.pickupDate || r.pickupTime) text += ` (${formatDisplayDate(r.pickupDate)} ${formatThaiTime(r.pickupTime)})`;
+        if (r.pickupDate || r.pickupTime) text += ` (${formatThaiDateTime(r.pickupDate, r.pickupTime)})`;
         text += `\n`;
       }
       text += `สถานที่พบตัว/จับกุม: ${r.foundPlace || '-'}\n`;
-      text += `วัน-เวลา: ${formatDisplayDate(r.incidentDate)} ${formatThaiTime(r.incidentTime)}\n`;
+      text += `วัน-เวลา: ${formatThaiDateTime(r.incidentDate, r.incidentTime)}\n`;
       text += `หน่วยรับผิดชอบ: ${r.unit || '-'}\n`;
       if (r.lat != null && r.lng != null && r.lat !== '' && r.lng !== '') {
         text += `พิกัด GPS: ${r.lat}, ${r.lng}\n`;
