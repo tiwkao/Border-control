@@ -133,7 +133,10 @@
               พร้อมใช้งาน
             </span>
           </div>
-          <p class="text-[11px] sm:text-xs text-slate-400 truncate">ระบบบริหารจัดการและติดตามข้อมูลชาวต่างชาติ (เคสหายตัว / เคสจับกุมตัว)</p>
+          <p class="text-[11px] sm:text-xs text-slate-400 truncate">
+            ระบบบริหารจัดการและติดตามข้อมูลชาวต่างชาติ
+            <span id="lastSyncText" class="text-sky-400/90 ml-1"></span>
+          </p>
         </div>
       </div>
 
@@ -175,7 +178,7 @@
     <!-- ==================== VIEW 1: DASHBOARD ==================== -->
     <section id="dashboardView" class="space-y-5">
 
-      <!-- Quick Filter Bar (กรองสัญชาติ + ช่วงวันที่ + ล้างตัวกรอง) -->
+      <!-- Quick Filter Bar -->
       <div class="glass-card rounded-2xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="text-xs font-bold text-slate-300 mr-1">กรองสัญชาติ:</span>
@@ -234,7 +237,7 @@
             </span>
           </div>
           <div class="mt-4 grid grid-cols-2 gap-2 text-xs">
-            <div class="bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+            <div onclick="setTableFilter('found')" title="คลิกเพื่อกรองเคสที่พบตัวแล้ว" class="cursor-pointer bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 rounded-lg px-2.5 py-1.5 flex items-center justify-between transition">
               <span class="text-emerald-300">พบตัวแล้ว</span>
               <strong id="kpiMissingFound" class="font-display text-emerald-400 text-sm">0</strong>
             </div>
@@ -314,11 +317,12 @@
           <div>
             <h3 class="font-bold text-white text-sm sm:text-base">สัดส่วนสถานะการติดตาม & จับกุม</h3>
             <p class="text-xs text-slate-400">เปรียบเทียบเคสพบตัวแล้ว ยังไม่พบตัว และเคสจับกุมตัว</p>
-            <div class="relative h-44 mt-2 flex items-center justify-center">
+            <!-- จัดกึ่งกลางวงกลมและย้าย Legend ลงด้านล่าง ไม่ให้ตัวเลขทับเส้นกราฟ -->
+            <div class="relative h-56 mt-2 flex items-center justify-center">
               <canvas id="statusChart"></canvas>
-              <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <span id="chartCenterTotal" class="font-display text-2xl font-bold text-white">0</span>
-                <span class="text-[11px] text-slate-400">เคสที่แสดง</span>
+              <div class="absolute inset-x-0 top-0 bottom-7 flex flex-col items-center justify-center pointer-events-none">
+                <span id="chartCenterTotal" class="font-display text-2xl font-bold text-white leading-none">0</span>
+                <span class="text-[11px] text-slate-400 mt-1">เคสที่แสดง</span>
               </div>
             </div>
           </div>
@@ -333,19 +337,19 @@
         </div>
       </div>
 
-      <!-- Data Table Section -->
+      <!-- Data Table & Mobile Cards Section -->
       <div class="glass-card rounded-2xl overflow-hidden">
         <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <h3 class="font-bold text-white text-base">ทะเบียนข้อมูลชาวต่างชาติ (แยกสีตามประเภทเคส)</h3>
-            <p class="text-xs text-slate-400">คลิกที่แถวรายการเพื่อเปิดแฟ้มประวัติฉบับเต็ม แก้ไขข้อมูล คัดลอกสรุป และสั่งพิมพ์ PDF</p>
+            <p class="text-xs text-slate-400">แตะรายการเพื่อเปิดแฟ้มประวัติ แก้ไข คัดลอก/แชร์สรุป และพิมพ์ใบประวัติ PDF</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <div class="flex items-center bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs">
+            <div class="flex flex-wrap items-center bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs gap-0.5">
               <button type="button" onclick="setTableFilter('all')" id="tblFilterAll" class="px-2.5 py-1 rounded-lg font-semibold bg-sky-500 text-slate-950">ทั้งหมด</button>
-              <button type="button" onclick="setTableFilter('missing')" id="tblFilterMissing" class="px-2.5 py-1 rounded-lg font-semibold text-amber-300 hover:bg-slate-800">หายตัว</button>
               <button type="button" onclick="setTableFilter('unfound')" id="tblFilterUnfound" class="px-2.5 py-1 rounded-lg font-semibold text-orange-300 hover:bg-slate-800">ยังไม่พบตัว</button>
+              <button type="button" onclick="setTableFilter('found')" id="tblFilterFound" class="px-2.5 py-1 rounded-lg font-semibold text-emerald-300 hover:bg-slate-800">พบตัวแล้ว</button>
               <button type="button" onclick="setTableFilter('arrest')" id="tblFilterArrest" class="px-2.5 py-1 rounded-lg font-semibold text-rose-300 hover:bg-slate-800">จับกุมตัว</button>
             </div>
 
@@ -356,7 +360,11 @@
           </div>
         </div>
 
-        <div class="overflow-x-auto">
+        <!-- Mobile Cards List (< md) -->
+        <div id="recordsMobileList" class="md:hidden divide-y divide-slate-800/80"></div>
+
+        <!-- Desktop Table (>= md) -->
+        <div class="hidden md:block overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
               <tr class="bg-slate-900/90 text-slate-400 border-b border-slate-800 text-xs uppercase tracking-wider">
@@ -366,7 +374,7 @@
                 <th class="py-3 px-4">สัญชาติ</th>
                 <th class="py-3 px-4">ต้นทาง / จุดรับตัว</th>
                 <th class="py-3 px-4">สถานที่พบตัว / จุดจับกุม</th>
-                <th class="py-3 px-4">สถานะ</th>
+                <th class="py-3 px-4">สถานะ (แตะเพื่อเปลี่ยน)</th>
                 <th class="py-3 px-4">หน่วยรับผิดชอบ</th>
                 <th class="py-3 px-4 text-right">จัดการ</th>
               </tr>
@@ -472,7 +480,6 @@
             <h4 id="step2Title" class="font-bold text-white text-base">ข้อมูลต้นทาง / จุดรับตัว และสถานะการพบตัว</h4>
           </div>
 
-          <!-- ช่องวันที่-เวลาไทย: ต้นทาง / จุดรับตัว -->
           <div id="originFieldsBlock" class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-900/50 p-4 rounded-xl border border-slate-800/80">
             <div>
               <label class="block text-xs font-semibold text-slate-300 mb-1.5">วันที่รับตัว / ต้นทาง (เวลาไทย)</label>
@@ -503,15 +510,14 @@
             </label>
           </div>
 
-          <!-- ช่องวันที่-เวลาไทย: จุดพบตัว / จุดจับกุม -->
           <div id="incidentDetailsBlock" class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label id="lblIncidentDate" class="block text-xs font-semibold text-slate-300 mb-1.5">วันที่พบตัว / เกิดเหตุ (เวลาไทย)</label>
+              <label id="lblIncidentDate" class="block text-xs font-semibold text-slate-300 mb-1.5">วันที่รับแจ้ง / พบตัว (เวลาไทย)</label>
               <input id="fIncidentDate" type="date" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
             </div>
             <div>
               <div class="flex items-center justify-between mb-1.5">
-                <label id="lblIncidentTime" class="text-xs font-semibold text-slate-300">เวลาที่พบตัว / เกิดเหตุ (24 ชม.)</label>
+                <label id="lblIncidentTime" class="text-xs font-semibold text-slate-300">เวลาที่รับแจ้ง / พบตัว (24 ชม.)</label>
                 <button type="button" onclick="setNowThaiDateTime('fIncidentDate', 'fIncidentTime')" class="text-[11px] text-emerald-400 hover:underline font-semibold">ใช้เวลาปัจจุบัน</button>
               </div>
               <input id="fIncidentTime" type="time" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
@@ -521,8 +527,8 @@
               <input id="fUnit" type="text" required placeholder="เช่น สภ.พบพระ, สภ.แม่ท้อ" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
             </div>
             <div class="md:col-span-3">
-              <label id="lblFoundPlace" class="block text-xs font-semibold text-slate-300 mb-1.5">สถานที่พบตัว / จุดจับกุม</label>
-              <input id="fFoundPlace" type="text" value="ยังไม่พบตัว" placeholder="ระบุหมู่บ้าน ตำบล อำเภอ จังหวัด" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+              <label id="lblFoundPlace" class="block text-xs font-semibold text-slate-300 mb-1.5">สถานที่พบตัวล่าสุด (เว้นว่างได้หากยังไม่พบตัว)</label>
+              <input id="fFoundPlace" type="text" value="" placeholder="เว้นว่างหากยังไม่พบตัว หรือระบุหมู่บ้าน ตำบล อำเภอ จังหวัด" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
             </div>
           </div>
 
@@ -603,21 +609,22 @@
   </main>
 
   <!-- ==================== MODAL 1: DETAIL ==================== -->
-  <div id="detailModal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+  <div id="detailModal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-6 overflow-y-auto">
     <div class="glass-card rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden border border-slate-700/80 shadow-2xl">
-      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-2 bg-slate-900">
+      <div class="px-3.5 sm:px-5 py-3 border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-2 bg-slate-900">
         <div class="flex items-center gap-2 min-w-0">
           <span id="modalCaseBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold shrink-0">เคสหายตัว</span>
           <h3 id="modalTitle" class="font-bold text-white text-sm sm:text-lg truncate">แฟ้มประวัติรายบุคคล</h3>
         </div>
-        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <button type="button" id="btnCopySummaryModal" onclick="copyCaseSummary()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition whitespace-nowrap">คัดลอกสรุป</button>
-          <button type="button" id="btnEditRecordModal" onclick="toggleEditRecordMode(true)" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-bold transition whitespace-nowrap">แก้ไข</button>
-          <button type="button" id="btnPrintRecordModal" onclick="printSingleDossier()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-cyan-400 text-slate-950 text-xs font-bold transition whitespace-nowrap">พิมพ์ใบประวัติ / PDF</button>
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+          <button type="button" id="btnShareSummaryModal" onclick="shareCaseSummary()" class="px-2.5 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-300 text-xs font-bold transition whitespace-nowrap">แชร์</button>
+          <button type="button" id="btnCopySummaryModal" onclick="copyCaseSummary()" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition whitespace-nowrap">คัดลอกสรุป</button>
+          <button type="button" id="btnEditRecordModal" onclick="toggleEditRecordMode(true)" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-bold transition whitespace-nowrap">แก้ไข</button>
+          <button type="button" id="btnPrintRecordModal" onclick="printSingleDossier()" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-cyan-400 text-slate-950 text-xs font-bold transition whitespace-nowrap">ใบประวัติ / PDF</button>
           <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition shrink-0">✕</button>
         </div>
       </div>
-      <div id="modalBodyContent" class="p-4 sm:p-6 overflow-y-auto space-y-5"></div>
+      <div id="modalBodyContent" class="p-3.5 sm:p-6 overflow-y-auto space-y-5"></div>
     </div>
   </div>
 
@@ -666,7 +673,7 @@
 
         <div class="pt-3 border-t border-slate-800/80">
           <label class="block font-semibold text-emerald-300 mb-1.5">เปลี่ยนรหัสผ่านแอดมินใหม่ (เว้นว่างหากใช้รหัสเดิม)</label>
-          <input id="inputNewAdminPass" type="password" placeholder="ตั้งรหัสผ่านแอดมินใหม่..." class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
+          <input id="inputNewAdminPass" type="password" placeholder="ตั้งรหัสผ่านแอดมินใหม่..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
         </div>
 
         <div class="flex items-center justify-between pt-3 border-t border-slate-800">
@@ -685,8 +692,8 @@
 
   <!-- ==================== MODAL 4: IN-APP REPORT / PDF VIEWER ==================== -->
   <div id="reportPreviewModal" class="no-print hidden fixed inset-0 z-[65] bg-slate-950/95 backdrop-blur-md flex flex-col">
-    <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
-      <span id="reportPreviewTitle" class="text-sm font-bold text-white truncate">ตัวอย่างใบประวัติ / รายงาน</span>
+    <div class="px-3 sm:px-4 py-3 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <span id="reportPreviewTitle" class="text-xs sm:text-sm font-bold text-white truncate">ตัวอย่างใบประวัติ / รายงาน</span>
       <div class="flex items-center gap-2">
         <button type="button" onclick="downloadReportAsPdf()" id="btnDownloadPdf" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold shadow">
           บันทึกเป็นไฟล์ PDF
@@ -699,8 +706,8 @@
         </button>
       </div>
     </div>
-    <div class="flex-1 overflow-auto p-3 sm:p-6 bg-slate-900/70 flex justify-center">
-      <div id="reportPaperSheet" class="bg-white text-slate-900 w-full max-w-[794px] min-h-[900px] p-4 sm:p-8 rounded-xl shadow-2xl overflow-x-auto" style="box-sizing:border-box;"></div>
+    <div class="flex-1 overflow-auto p-3 sm:p-6 bg-slate-900/70 flex justify-center items-start">
+      <div id="reportPaperSheet" class="bg-white text-slate-900 w-full max-w-[760px] p-5 sm:p-8 rounded-xl shadow-2xl" style="box-sizing:border-box;"></div>
     </div>
   </div>
 
@@ -751,6 +758,7 @@
     let mapFilter = 'all';
     let tableFilter = 'all';
     let nationalityFilter = 'all';
+    let autoSyncTimer = null;
 
     let dashboardMap = null;
     let dashboardMarkersLayer = null;
@@ -774,17 +782,14 @@
     }
 
     // ==================== THAI DATE & TIME HELPERS ====================
-    // ==================== THAI DATE & TIME HELPERS (robust) ====================
     function toDateInputValue(val) {
       if (val === null || val === undefined) return '';
-      // Excel / Sheets serial number (days since 1899-12-30)
       if (typeof val === 'number' && isFinite(val) && val > 20000 && val < 80000) {
         const epoch = new Date(Date.UTC(1899, 11, 30));
         epoch.setUTCDate(epoch.getUTCDate() + Math.floor(val));
         const y = epoch.getUTCFullYear();
         const m = String(epoch.getUTCMonth() + 1).padStart(2, '0');
         const d = String(epoch.getUTCDate()).padStart(2, '0');
-        // Guard against broken serials that land in 1899/1900
         if (y < 1990) return '';
         return `${y}-${m}-${d}`;
       }
@@ -793,9 +798,7 @@
       if (!s || s === '-' || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined') return '';
       if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
 
-      // Reject obvious garbage like "Sat Dec 30 1899..."
       if (/1899|1900|Dec 30|GMT\+/i.test(s) && !/\d{1,2}\/\d{1,2}\/25\d{2}/.test(s)) {
-        // try extract Thai dd/mm/be first if mixed
         const thaiPart = s.match(/(\d{1,2})\/(\d{1,2})\/(25\d{2})/);
         if (thaiPart) {
           let yyyy = Number(thaiPart[3]) - 543;
@@ -804,19 +807,17 @@
         return '';
       }
 
-      // dd/MM/yyyy or dd/MM/พ.ศ. (256x)
       const dmy = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
       if (dmy) {
         const dd = dmy[1].padStart(2, '0');
         const mm = dmy[2].padStart(2, '0');
         let yyyy = Number(dmy[3]);
-        if (yyyy < 100) yyyy += 2500;      // 69 -> 2569
-        if (yyyy > 2400) yyyy -= 543;      // Buddhist -> Gregorian
+        if (yyyy < 100) yyyy += 2500;
+        if (yyyy > 2400) yyyy -= 543;
         if (yyyy < 1990 || yyyy > 2100) return '';
         return `${String(yyyy).padStart(4, '0')}-${mm}-${dd}`;
       }
 
-      // Thai short month: "28 พ.ย.69" / "28 ต.ค. 2569"
       const thaiMonths = {
         'ม.ค.': '01', 'ก.พ.': '02', 'มี.ค.': '03', 'เม.ย.': '04',
         'พ.ค.': '05', 'มิ.ย.': '06', 'ก.ค.': '07', 'ส.ค.': '08',
@@ -827,8 +828,8 @@
       };
       for (const [mName, mNum] of Object.entries(thaiMonths)) {
         if (s.includes(mName)) {
-          const esc = mName.replace(/\./g, '\\.');
-          const mMatch = s.match(new RegExp(`(\\d{1,2})\\s*${esc}\\s*(\\d{2,4})`));
+          const esc = mName.replace(/\./g, '\.');
+          const mMatch = s.match(new RegExp(`(\d{1,2})\s*${esc}\s*(\d{2,4})`));
           if (mMatch) {
             const dd = mMatch[1].padStart(2, '0');
             let yr = Number(mMatch[2]);
@@ -840,7 +841,6 @@
         }
       }
 
-      // Native Date parse (ISO / RFC) — but reject 1899-era
       const d = new Date(s);
       if (!isNaN(d.getTime())) {
         const yCheck = d.getFullYear();
@@ -861,7 +861,6 @@
 
     function toTimeInputValue(val) {
       if (val === null || val === undefined) return '';
-      // Excel serial fraction of day
       if (typeof val === 'number' && isFinite(val)) {
         const frac = val % 1;
         if (frac > 0 || (val >= 0 && val < 1)) {
@@ -875,35 +874,24 @@
       const s = String(val).trim();
       if (!s || s === '-' || s.toLowerCase() === 'null') return '';
 
-      // Pure HH:mm or HH.mm (optionally with "น.")
-      const hm = s.match(/^(\d{1,2})[:.](\d{2})(?:\s*น\.?)?/);
+      // ตัดส่วน GMT+0642 หรือ GMT+0700 ออกก่อนเพื่อกันเลข timezone ปน
+      const cleaned = s.replace(/GMT[+-]\d{3,4}.*$/i, '').trim();
+
+      const hm = cleaned.match(/^(\d{1,2})[:.](\d{2})(?:\s*น\.?)?/);
       if (hm) {
         const h = Math.min(23, Number(hm[1]));
         const m = Math.min(59, Number(hm[2]));
         return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
       }
 
-      // Embedded time inside longer string e.g. "23/11/2569 17:30:00" or "17:30:00 GMT"
-      const embedded = s.match(/(?:^|[\sT])(\d{1,2})[:.](\d{2})(?::\d{2})?/);
+      // จับเวลาที่ฝังอยู่ในสตริง เช่น "Sat Dec 30 1899 17:30:00" -> 17:30
+      const embedded = cleaned.match(/(?:^|[\sT])(\d{1,2})[:.](\d{2})(?::\d{2})?/);
       if (embedded) {
-        return `${embedded[1].padStart(2, '0')}:${embedded[2]}`;
+        const h = Math.min(23, Number(embedded[1]));
+        const m = Math.min(59, Number(embedded[2]));
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
       }
 
-      // Reject 1899 garbage without usable time
-      if (/1899|Dec 30 1899/i.test(s)) return '';
-
-      const d = new Date(s);
-      if (!isNaN(d.getTime()) && d.getFullYear() >= 1990) {
-        const parts = new Intl.DateTimeFormat('en-GB', {
-          timeZone: 'Asia/Bangkok',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false
-        }).formatToParts(d);
-        const h = parts.find(p => p.type === 'hour').value;
-        const min = parts.find(p => p.type === 'minute').value;
-        return `${h}:${min}`;
-      }
       return '';
     }
 
@@ -918,10 +906,9 @@
     function formatThaiTime(val) {
       const t = toTimeInputValue(val);
       if (!t) return '';
-      return `${t} น.`;
+      return `เวลา ${t} น.`;
     }
 
-    /** รวมวันที่+เวลา แสดงแบบไทยชัดเจน เช่น "23/11/2569 17:30 น." */
     function formatThaiDateTime(dateVal, timeVal) {
       const d = formatThaiDate(dateVal);
       const t = formatThaiTime(timeVal);
@@ -930,36 +917,33 @@
       return t ? `${d} ${t}` : d;
     }
 
-    function formatDisplayDate(val) {
-      return formatThaiDate(val);
-    }
-
-    function setNowThaiDateTime(dateInputId, timeInputId) {
+    function getCurrentThaiNow() {
       const now = new Date();
       const dateParts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Bangkok',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit'
+        timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit'
       }).formatToParts(now);
       const timeParts = new Intl.DateTimeFormat('en-GB', {
-        timeZone: 'Asia/Bangkok',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false
+        timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hour12: false
       }).formatToParts(now);
-
       const y = dateParts.find(p => p.type === 'year').value;
       const m = dateParts.find(p => p.type === 'month').value;
       const d = dateParts.find(p => p.type === 'day').value;
       const h = timeParts.find(p => p.type === 'hour').value;
       const min = timeParts.find(p => p.type === 'minute').value;
+      return {
+        isoDate: `${y}-${m}-${d}`,
+        time24: `${h}:${min}`,
+        thaiDisplay: `${d}/${m}/${Number(y) + 543} เวลา ${h}:${min} น.`
+      };
+    }
 
+    function setNowThaiDateTime(dateInputId, timeInputId) {
+      const nowThai = getCurrentThaiNow();
       const dateEl = document.getElementById(dateInputId);
       const timeEl = document.getElementById(timeInputId);
-      if (dateEl) dateEl.value = `${y}-${m}-${d}`;
-      if (timeEl) timeEl.value = `${h}:${min}`;
-      showToast(`ตั้งเวลาไทยปัจจุบัน (${d}/${m}/${Number(y) + 543} ${h}:${min} น.)`);
+      if (dateEl) dateEl.value = nowThai.isoDate;
+      if (timeEl) timeEl.value = nowThai.time24;
+      showToast(`ตั้งเวลาไทยปัจจุบัน (${nowThai.thaiDisplay})`);
     }
 
     // ==================== GPS CURRENT LOCATION HELPER ====================
@@ -1060,8 +1044,22 @@
       if (hasGasScriptBridge() || getActiveGasUrl()) {
         updateSyncBadge(true);
         syncFromGoogleSheet(false);
+        startAutoSyncLoop();
       }
     });
+
+    function startAutoSyncLoop() {
+      if (autoSyncTimer) clearInterval(autoSyncTimer);
+      autoSyncTimer = setInterval(() => {
+        const formVisible = !document.getElementById('formView').classList.contains('hidden');
+        const detailOpen = !document.getElementById('detailModal').classList.contains('hidden');
+        const reportOpen = !document.getElementById('reportPreviewModal').classList.contains('hidden');
+        const settingsOpen = !document.getElementById('settingsModal').classList.contains('hidden');
+        if (!formVisible && !detailOpen && !reportOpen && !settingsOpen && !document.hidden) {
+          syncFromGoogleSheet(false);
+        }
+      }, 60000);
+    }
 
     function loadLocalRecords() {
       try {
@@ -1088,6 +1086,11 @@
 
     function updateSyncBadge(connected) {
       const badge = document.getElementById('syncBadge');
+      const lastSyncEl = document.getElementById('lastSyncText');
+      if (lastSyncEl && connected) {
+        const nowThai = getCurrentThaiNow();
+        lastSyncEl.textContent = `• ซิงก์ล่าสุด ${nowThai.time24} น.`;
+      }
       if (!badge) return;
       if (connected) {
         badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> เชื่อมต่อ Google Sheets & Drive';
@@ -1483,11 +1486,16 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          cutout: '68%',
+          cutout: '72%',
           plugins: {
             legend: {
-              position: 'right',
-              labels: { color: '#cbd5e1', font: { family: 'Sarabun', size: 11 }, boxWidth: 12 }
+              position: 'bottom',
+              labels: {
+                color: '#cbd5e1',
+                font: { family: 'Sarabun', size: 11 },
+                boxWidth: 10,
+                padding: 12
+              }
             }
           }
         }
@@ -1538,8 +1546,8 @@
       tableFilter = filter;
       const mapIds = {
         all: 'tblFilterAll',
-        missing: 'tblFilterMissing',
         unfound: 'tblFilterUnfound',
+        found: 'tblFilterFound',
         arrest: 'tblFilterArrest'
       };
       Object.entries(mapIds).forEach(([k, elId]) => {
@@ -1548,7 +1556,7 @@
         if (k === filter) {
           el.className = 'px-2.5 py-1 rounded-lg font-semibold bg-sky-500 text-slate-950';
         } else {
-          const txt = k === 'missing' ? 'text-amber-300' : (k === 'unfound' ? 'text-orange-300' : (k === 'arrest' ? 'text-rose-300' : 'text-slate-300'));
+          const txt = k === 'found' ? 'text-emerald-300' : (k === 'unfound' ? 'text-orange-300' : (k === 'arrest' ? 'text-rose-300' : 'text-slate-300'));
           el.className = `px-2.5 py-1 rounded-lg font-semibold ${txt} hover:bg-slate-800`;
         }
       });
@@ -1557,84 +1565,147 @@
 
     function renderTable(baseList = getBaseFilteredRecords()) {
       const tbody = document.getElementById('recordsTableBody');
+      const mobileList = document.getElementById('recordsMobileList');
 
       const filtered = baseList.filter(r => {
-        if (tableFilter === 'missing' && r.type !== 'missing') return false;
         if (tableFilter === 'unfound' && !(r.type === 'missing' && Number(r.foundStatus) !== 1)) return false;
+        if (tableFilter === 'found' && !(r.type === 'missing' && Number(r.foundStatus) === 1)) return false;
         if (tableFilter === 'arrest' && r.type !== 'arrest') return false;
         return true;
       });
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="9" class="py-12 text-center text-slate-400">
-              <p class="text-sm font-semibold text-slate-300">ยังไม่มีรายการข้อมูลที่แสดง</p>
-              <p class="text-xs mt-1">กดปุ่ม "+ บันทึกใหม่" ด้านบนเพื่อเริ่มกรอกข้อมูล หรือกด "ล้างตัวกรอง" / "ซิงก์"</p>
-            </td>
-          </tr>
+        const emptyHtml = `
+          <div class="py-12 text-center text-slate-400 px-4">
+            <p class="text-sm font-semibold text-slate-300">ยังไม่มีรายการข้อมูลที่แสดง</p>
+            <p class="text-xs mt-1">กดปุ่ม "+ บันทึกใหม่" ด้านบนเพื่อเริ่มกรอกข้อมูล หรือกด "ล้างตัวกรอง" / "ซิงก์"</p>
+          </div>
         `;
+        if (mobileList) mobileList.innerHTML = emptyHtml;
+        if (tbody) tbody.innerHTML = `<tr><td colspan="9">${emptyHtml}</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = filtered.map(r => {
-        const isArrest = r.type === 'arrest';
-        const isFound = Number(r.foundStatus) === 1;
-        const rowAccent = isArrest
-          ? 'border-l-4 border-l-rose-500 bg-rose-500/[0.03] hover:bg-rose-500/[0.09]'
-          : 'border-l-4 border-l-amber-500 bg-amber-500/[0.03] hover:bg-amber-500/[0.09]';
+      // 1. Mobile Cards View (< md)
+      if (mobileList) {
+        mobileList.innerHTML = filtered.map(r => {
+          const isArrest = r.type === 'arrest';
+          const isFound = Number(r.foundStatus) === 1;
+          const borderAccent = isArrest ? 'border-l-4 border-l-rose-500' : (isFound ? 'border-l-4 border-l-emerald-500' : 'border-l-4 border-l-amber-500');
+          const imgs = getRecordImages(r);
+          const avatarHtml = imgs.length > 0
+            ? `<img src="${imgs[0].url}" class="w-12 h-12 rounded-xl object-cover border border-slate-700 shrink-0" />`
+            : `<div class="w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 flex items-center justify-center shrink-0 font-display text-xs font-bold">#${r.id}</div>`;
 
-        const typeBadge = isArrest
-          ? '<span class="px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-500/30 text-rose-300 text-[11px] font-bold">จับกุมตัว</span>'
-          : '<span class="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/30 text-amber-300 text-[11px] font-bold">หายตัว</span>';
+          const statusActionPill = isArrest
+            ? `<span class="px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-500/35 text-rose-300 text-[11px] font-bold">ดำเนินคดี</span>`
+            : (isFound
+                ? `<span class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/35 text-emerald-300 text-[11px] font-bold">พบตัวแล้ว</span>`
+                : `<button type="button" onclick="event.stopPropagation(); quickMarkFound(${r.id})" class="px-2.5 py-1 rounded-full bg-amber-500/20 hover:bg-emerald-500/25 border border-amber-500/45 text-amber-300 text-[11px] font-bold">ยังไม่พบตัว • อัปเดต ✓</button>`);
 
-        const statusBadge = isArrest
-          ? '<span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 text-[11px] font-semibold">ดำเนินคดี</span>'
-          : (isFound
-              ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px] font-semibold">พบตัวแล้ว</span>'
-              : '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-semibold">ยังไม่พบตัว</span>');
+          const cleanLocation = (!isArrest && !isFound && (!r.foundPlace || r.foundPlace === 'ยังไม่พบตัว'))
+            ? '— (อยู่ระหว่างติดตาม)'
+            : (r.foundPlace || '—');
 
-        const imgs = getRecordImages(r);
-        const totalFiles = (r.files ? r.files.length : 0);
-        const fileCount = totalFiles > 0 ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px]">📎 ${totalFiles}</span>` : '';
+          const hasGps = r.lat != null && r.lng != null && r.lat !== '' && !isNaN(Number(r.lat));
 
-        const avatarHtml = imgs.length > 0
-          ? `<img src="${imgs[0].url}" class="w-10 h-10 rounded-xl object-cover border border-slate-700 shrink-0 shadow-sm" />`
-          : `<div class="w-10 h-10 rounded-xl bg-slate-800/90 border border-slate-700/80 text-slate-400 flex items-center justify-center shrink-0 font-display text-xs font-bold">#${r.id}</div>`;
-
-        const docLabel = r.docType ? escapeHtml(r.docType) : 'Passport';
-
-        return `
-          <tr onclick="openDetailModal(${r.id})" class="${rowAccent} cursor-pointer transition-colors">
-            <td class="py-3 px-4 font-display font-bold text-slate-300">#${r.id}</td>
-            <td class="py-3 px-4 whitespace-nowrap">${typeBadge}</td>
-            <td class="py-3 px-4">
-              <div class="flex items-center gap-3">
-                ${avatarHtml}
-                <div class="min-w-0">
-                  <div class="font-semibold text-white flex items-center truncate">${escapeHtml(r.name)}${fileCount}</div>
-                  <div class="text-xs text-slate-400 font-display">${r.passport ? `${docLabel}: ${escapeHtml(r.passport)}` : 'ไม่มีข้อมูลเอกสาร'}</div>
+          return `
+            <div onclick="openDetailModal(${r.id})" class="${borderAccent} p-3.5 bg-slate-900/40 active:bg-slate-800/70 space-y-2.5 cursor-pointer">
+              <div class="flex items-start justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  ${avatarHtml}
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-display text-xs font-bold text-slate-400">#${r.id}</span>
+                      <span class="text-xs font-bold text-sky-300">${escapeHtml(r.nationality || '-')}</span>
+                      <span class="text-[11px] text-slate-400 truncate">• ${escapeHtml(r.unit || '-')}</span>
+                    </div>
+                    <div class="font-bold text-sm text-white truncate mt-0.5">${escapeHtml(r.name)}</div>
+                    <div class="text-[11px] text-slate-400 font-display truncate">${r.passport ? `เอกสาร: ${escapeHtml(r.passport)}` : 'ไม่มีข้อมูลเอกสาร'}</div>
+                  </div>
                 </div>
+                <div class="shrink-0">${statusActionPill}</div>
               </div>
-            </td>
-            <td class="py-3 px-4 whitespace-nowrap text-slate-200">${escapeHtml(r.nationality || '-')}</td>
-            <td class="py-3 px-4 max-w-[180px]">
-              <div class="truncate text-slate-300">${escapeHtml(r.pickupPlace || '-')}</div>
-              <div class="text-[11px] text-slate-500">${escapeHtml(formatThaiDateTime(r.pickupDate, r.pickupTime))}</div>
-            </td>
-            <td class="py-3 px-4 max-w-[220px]">
-              <div class="truncate text-slate-200">${escapeHtml((!isArrest && !isFound && (!r.foundPlace || r.foundPlace === 'ยังไม่พบตัว')) ? '—' : (r.foundPlace || '—'))}</div>
-              <div class="text-[11px] text-slate-500">${escapeHtml(formatThaiDateTime(r.incidentDate, r.incidentTime))}</div>
-            </td>
-            <td class="py-3 px-4 whitespace-nowrap">${statusBadge}</td>
-            <td class="py-3 px-4 whitespace-nowrap text-slate-300">${escapeHtml(r.unit || '-')}</td>
-            <td class="py-3 px-4 text-right whitespace-nowrap" onclick="event.stopPropagation()">
-              ${(!isArrest && !isFound) ? `<button type="button" onclick="quickMarkFound(${r.id})" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-semibold mr-1" title="อัปเดตสถานะเป็นพบตัวแล้ว">อัปเดตพบตัว</button>` : ''}
-              <button type="button" onclick="openDetailModal(${r.id})" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">ดูแฟ้ม</button>
-            </td>
-          </tr>
-        `;
-      }).join('');
+
+              <div class="text-xs bg-slate-950/60 rounded-xl p-2.5 border border-slate-800/80 space-y-1">
+                <div class="text-slate-300 truncate"><span class="text-slate-500">${isArrest ? 'จุดจับกุม:' : 'สถานที่:'}</span> ${escapeHtml(cleanLocation)}</div>
+                <div class="text-[11px] text-slate-400"><span class="text-slate-500">วัน-เวลา:</span> ${escapeHtml(formatThaiDateTime(r.incidentDate, r.incidentTime))}</div>
+              </div>
+
+              <div class="flex items-center gap-2 pt-0.5" onclick="event.stopPropagation()">
+                <button type="button" onclick="openDetailModal(${r.id})" class="flex-1 py-1.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold text-center">เปิดแฟ้ม / PDF</button>
+                <button type="button" onclick="shareRecordById(${r.id})" class="py-1.5 px-3 rounded-lg bg-indigo-500/20 border border-indigo-500/35 text-indigo-300 text-xs font-semibold">แชร์</button>
+                ${hasGps ? `<a href="https://www.google.com/maps?q=${r.lat},${r.lng}" target="_blank" rel="noopener noreferrer" class="py-1.5 px-3 rounded-lg bg-sky-500/20 border border-sky-500/35 text-sky-300 text-xs font-semibold">นำทาง ↗</a>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 2. Desktop Table View (>= md)
+      if (tbody) {
+        tbody.innerHTML = filtered.map(r => {
+          const isArrest = r.type === 'arrest';
+          const isFound = Number(r.foundStatus) === 1;
+          const rowAccent = isArrest
+            ? 'border-l-4 border-l-rose-500 bg-rose-500/[0.03] hover:bg-rose-500/[0.09]'
+            : 'border-l-4 border-l-amber-500 bg-amber-500/[0.03] hover:bg-amber-500/[0.09]';
+
+          const typeBadge = isArrest
+            ? '<span class="px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-500/30 text-rose-300 text-[11px] font-bold">จับกุมตัว</span>'
+            : '<span class="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/30 text-amber-300 text-[11px] font-bold">หายตัว</span>';
+
+          // รวมสถานะและปุ่มอัปเดตพบตัวไว้ในป้ายเดียว ลดความซ้ำซ้อน
+          const statusPillCell = isArrest
+            ? '<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[11px] font-semibold">ดำเนินคดี</span>'
+            : (isFound
+                ? '<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-semibold">✓ พบตัวแล้ว</span>'
+                : `<button type="button" onclick="event.stopPropagation(); quickMarkFound(${r.id})" title="คลิกเพื่ออัปเดตสถานะเป็นพบตัวแล้ว" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/20 hover:bg-emerald-500/25 border border-amber-500/40 hover:border-emerald-500/40 text-amber-300 hover:text-emerald-200 text-[11px] font-semibold transition">ยังไม่พบตัว <span class="underline">อัปเดต</span></button>`);
+
+          const imgs = getRecordImages(r);
+          const totalFiles = (r.files ? r.files.length : 0);
+          const fileCount = totalFiles > 0 ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px]">📎 ${totalFiles}</span>` : '';
+
+          const avatarHtml = imgs.length > 0
+            ? `<img src="${imgs[0].url}" class="w-10 h-10 rounded-xl object-cover border border-slate-700 shrink-0 shadow-sm" />`
+            : `<div class="w-10 h-10 rounded-xl bg-slate-800/90 border border-slate-700/80 text-slate-400 flex items-center justify-center shrink-0 font-display text-xs font-bold">#${r.id}</div>`;
+
+          const docLabel = r.docType ? escapeHtml(r.docType) : 'Passport';
+          const cleanLocation = (!isArrest && !isFound && (!r.foundPlace || r.foundPlace === 'ยังไม่พบตัว'))
+            ? '— (อยู่ระหว่างติดตาม)'
+            : (r.foundPlace || '—');
+
+          return `
+            <tr onclick="openDetailModal(${r.id})" class="${rowAccent} cursor-pointer transition-colors">
+              <td class="py-3 px-4 font-display font-bold text-slate-300">#${r.id}</td>
+              <td class="py-3 px-4 whitespace-nowrap">${typeBadge}</td>
+              <td class="py-3 px-4">
+                <div class="flex items-center gap-3">
+                  ${avatarHtml}
+                  <div class="min-w-0">
+                    <div class="font-semibold text-white flex items-center truncate">${escapeHtml(r.name)}${fileCount}</div>
+                    <div class="text-xs text-slate-400 font-display">${r.passport ? `${docLabel}: ${escapeHtml(r.passport)}` : 'ไม่มีข้อมูลเอกสาร'}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="py-3 px-4 whitespace-nowrap text-slate-200">${escapeHtml(r.nationality || '-')}</td>
+              <td class="py-3 px-4 max-w-[180px]">
+                <div class="truncate text-slate-300">${escapeHtml(r.pickupPlace || '-')}</div>
+                <div class="text-[11px] text-slate-500">${escapeHtml(formatThaiDateTime(r.pickupDate, r.pickupTime))}</div>
+              </td>
+              <td class="py-3 px-4 max-w-[220px]">
+                <div class="truncate text-slate-200">${escapeHtml(cleanLocation)}</div>
+                <div class="text-[11px] text-slate-500">${escapeHtml(formatThaiDateTime(r.incidentDate, r.incidentTime))}</div>
+              </td>
+              <td class="py-3 px-4 whitespace-nowrap">${statusPillCell}</td>
+              <td class="py-3 px-4 whitespace-nowrap text-slate-300">${escapeHtml(r.unit || '-')}</td>
+              <td class="py-3 px-4 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+                <button type="button" onclick="openDetailModal(${r.id})" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-500/20 border border-slate-700 hover:border-sky-500/40 text-slate-200 hover:text-sky-200 text-xs font-semibold transition">ดูแฟ้ม</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
     }
 
     // ==================== FORM HELPERS & DUPLICATE CHECK ====================
@@ -1697,10 +1768,9 @@
         document.getElementById('missingStatusBlock').classList.remove('hidden');
         document.getElementById('chargeBlock').classList.add('hidden');
         document.getElementById('step2Title').textContent = 'ข้อมูลต้นทาง / จุดรับตัว และสถานะการพบตัว';
-        document.getElementById('lblIncidentDate').textContent = 'วันที่พบตัว / เกิดเหตุ (เวลาไทย)';
-        document.getElementById('lblIncidentTime').textContent = 'เวลาที่พบตัว / เกิดเหตุ (24 ชม.)';
-        document.getElementById('lblFoundPlace').textContent = 'สถานที่พบตัวล่าสุด';
-        document.getElementById('fFoundPlace').value = 'ยังไม่พบตัว';
+        document.getElementById('lblIncidentDate').textContent = 'วันที่รับแจ้ง / พบตัว (เวลาไทย)';
+        document.getElementById('lblIncidentTime').textContent = 'เวลาที่รับแจ้ง / พบตัว (24 ชม.)';
+        document.getElementById('lblFoundPlace').textContent = 'สถานที่พบตัวล่าสุด (เว้นว่างได้หากยังไม่พบตัว)';
 
         submitBtn.className = 'px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-sm shadow-lg transition flex items-center gap-2';
       } else {
@@ -1716,9 +1786,6 @@
         document.getElementById('lblIncidentDate').textContent = 'วันที่จับกุม * (เวลาไทย)';
         document.getElementById('lblIncidentTime').textContent = 'เวลาที่จับกุม * (24 ชม.)';
         document.getElementById('lblFoundPlace').textContent = 'สถานที่จับกุมตัว *';
-        if (document.getElementById('fFoundPlace').value === 'ยังไม่พบตัว') {
-          document.getElementById('fFoundPlace').value = '';
-        }
 
         submitBtn.className = 'px-6 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-400 hover:to-pink-500 text-white font-bold text-sm shadow-lg transition flex items-center gap-2';
       }
@@ -1730,7 +1797,8 @@
         if (placeInput.value === 'ยังไม่พบตัว') placeInput.value = '';
         placeInput.placeholder = 'ระบุสถานที่ที่พบตัว เช่น จุดตรวจแม่ท้อ ต.แม่ท้อ อ.เมือง จ.ตาก';
       } else {
-        placeInput.value = 'ยังไม่พบตัว';
+        if (placeInput.value === 'ยังไม่พบตัว') placeInput.value = '';
+        placeInput.placeholder = 'เว้นว่างหากยังไม่พบตัว';
       }
     }
 
@@ -1861,6 +1929,9 @@
         });
       });
 
+      const rawPlace = document.getElementById('fFoundPlace').value.trim();
+      const cleanPlace = (type === 'missing' && foundStatus === 0 && rawPlace === 'ยังไม่พบตัว') ? '' : rawPlace;
+
       const nextId = records.length > 0 ? Math.max(...records.map(r => Number(r.id) || 0)) + 1 : 1;
       const newRecord = {
         id: nextId,
@@ -1873,7 +1944,7 @@
         pickupPlace: type === 'missing' ? document.getElementById('fPickupPlace').value.trim() : '',
         incidentDate: document.getElementById('fIncidentDate').value.trim(),
         incidentTime: document.getElementById('fIncidentTime').value.trim(),
-        foundPlace: document.getElementById('fFoundPlace').value.trim() || (foundStatus === 1 ? 'พบตัวแล้ว' : 'ยังไม่พบตัว'),
+        foundPlace: cleanPlace,
         foundStatus: foundStatus,
         charge: type === 'arrest' ? document.getElementById('fCharge').value.trim() : '',
         note: document.getElementById('fNote').value.trim(),
@@ -1950,37 +2021,27 @@
     }
 
     function quickMarkFound(id) {
-      const place = prompt('ระบุสถานที่พบตัว (เช่น จุดตรวจแม่ท้อ ต.แม่ท้อ อ.เมือง จ.ตาก):', 'พบตัวแล้ว');
+      const place = prompt('ระบุสถานที่พบตัว (เช่น จุดตรวจแม่ท้อ ต.แม่ท้อ อ.เมือง จ.ตาก):', '');
       if (place === null) return;
 
-      // เก็บเป็น ISO + HH:mm เสมอ (เวลาไทย) เพื่อไม่ให้พังตอนแสดงผล
-      const now = new Date();
-      const dateParts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit'
-      }).formatToParts(now);
-      const timeParts = new Intl.DateTimeFormat('en-GB', {
-        timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hour12: false
-      }).formatToParts(now);
-      const dateStr = `${dateParts.find(p => p.type === 'year').value}-${dateParts.find(p => p.type === 'month').value}-${dateParts.find(p => p.type === 'day').value}`;
-      const timeStr = `${timeParts.find(p => p.type === 'hour').value}:${timeParts.find(p => p.type === 'minute').value}`;
-
+      const nowThai = getCurrentThaiNow();
       const rec = records.find(r => Number(r.id) === Number(id));
       if (!rec) return;
 
       rec.foundStatus = 1;
       rec.foundPlace = place.trim() || 'พบตัวแล้ว';
-      rec.incidentDate = dateStr;
-      rec.incidentTime = timeStr;
+      rec.incidentDate = nowThai.isoDate;
+      rec.incidentTime = nowThai.time24;
       saveLocalRecords();
       renderAll();
-      showToast(`อัปเดตสถานะพบตัว #${id} เรียบร้อย`);
+      showToast(`อัปเดตสถานะพบตัว #${id} เรียบร้อย (${nowThai.thaiDisplay})`);
 
       const payload = {
         action: 'updateStatus',
         id: id,
         foundPlace: rec.foundPlace,
-        incidentDate: dateStr,
-        incidentTime: timeStr
+        incidentDate: nowThai.isoDate,
+        incidentTime: nowThai.time24
       };
 
       if (hasGasScriptBridge()) {
@@ -2062,7 +2123,11 @@
         ? '<span class="px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs font-semibold">ดำเนินคดี / จับกุมแล้ว</span>'
         : (isFound
             ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">พบตัวแล้ว</span>'
-            : '<span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-semibold">ยังไม่พบตัว</span>');
+            : `<button type="button" onclick="quickMarkFound(${rec.id}); closeDetailModal();" class="px-3 py-1 rounded-full bg-amber-500/20 hover:bg-emerald-500/25 border border-amber-500/40 text-amber-300 hover:text-emerald-200 text-xs font-semibold transition">ยังไม่พบตัว • แตะเพื่ออัปเดตพบตัว ✓</button>`);
+
+      const cleanFoundPlaceDisplay = (!isArrest && !isFound && (!rec.foundPlace || rec.foundPlace === 'ยังไม่พบตัว'))
+        ? '— (อยู่ระหว่างติดตาม)'
+        : (rec.foundPlace || '—');
 
       document.getElementById('modalBodyContent').innerHTML = `
         <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
@@ -2104,7 +2169,7 @@
             <div class="font-bold ${isArrest ? 'text-rose-300' : 'text-emerald-300'} uppercase tracking-wider">
               ${isArrest ? 'ข้อมูลจุดจับกุมตัว' : 'ข้อมูลจุดพบตัวล่าสุด'}
             </div>
-            <div><span class="text-slate-400">สถานที่:</span> <span class="text-white font-semibold">${escapeHtml(rec.foundPlace || 'ยังไม่พบตัว')}</span></div>
+            <div><span class="text-slate-400">สถานที่:</span> <span class="text-white font-semibold">${escapeHtml(cleanFoundPlaceDisplay)}</span></div>
             <div><span class="text-slate-400">วัน-เวลา:</span> <span class="text-white">${escapeHtml(formatThaiDateTime(rec.incidentDate, rec.incidentTime))}</span></div>
           </div>
         </div>
@@ -2178,7 +2243,6 @@
       if (editBtn) editBtn.textContent = 'ยกเลิกแก้ไข';
       if (printBtn) printBtn.classList.add('hidden');
 
-      // Prepare existing files for edit mode
       editExistingFiles = Array.isArray(r.files) ? r.files.map(f => ({...f})) : [];
       editNewFiles = [];
 
@@ -2265,7 +2329,7 @@
               </div>
               <div>
                 <label class="block text-slate-400 mb-1">สถานที่พบตัว / จุดจับกุม</label>
-                <input id="editFoundPlace" type="text" value="${escapeHtml(r.foundPlace || '')}" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+                <input id="editFoundPlace" type="text" value="${escapeHtml(r.foundPlace === 'ยังไม่พบตัว' ? '' : (r.foundPlace || ''))}" placeholder="เว้นว่างหากยังไม่พบตัว" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
               </div>
             </div>
           </div>
@@ -2324,7 +2388,6 @@
       }
     }
 
-
     function renderEditFilesList() {
       const container = document.getElementById('editFilesList');
       if (!container) return;
@@ -2382,7 +2445,6 @@
       renderEditFilesList();
     }
 
-
     function saveEditedRecord(e) {
       e.preventDefault();
       if (!activeDetailRecord) return;
@@ -2391,8 +2453,9 @@
       const foundStatusVal = typeVal === 'arrest' ? 1 : Number(document.getElementById('editFoundStatus').value || 0);
       const latRaw = document.getElementById('editLat').value;
       const lngRaw = document.getElementById('editLng').value;
+      const rawPlace = document.getElementById('editFoundPlace').value.trim();
+      const cleanPlace = (typeVal === 'missing' && foundStatusVal === 0 && rawPlace === 'ยังไม่พบตัว') ? '' : rawPlace;
 
-      // Merge files: keep remaining existing + newly uploaded
       const mergedFiles = [
         ...editExistingFiles,
         ...editNewFiles.map(f => ({
@@ -2416,7 +2479,7 @@
         pickupPlace: document.getElementById('editPickupPlace').value.trim(),
         incidentDate: document.getElementById('editIncidentDate').value.trim(),
         incidentTime: document.getElementById('editIncidentTime').value.trim(),
-        foundPlace: document.getElementById('editFoundPlace').value.trim(),
+        foundPlace: cleanPlace,
         lat: latRaw !== '' ? parseFloat(latRaw) : null,
         lng: lngRaw !== '' ? parseFloat(lngRaw) : null,
         charge: document.getElementById('editCharge').value.trim(),
@@ -2485,45 +2548,44 @@
       }
     }
 
-
     function openMediaViewer(fileIdx) {
-  if (!activeDetailRecord || !activeDetailRecord.files[fileIdx]) return;
-  const f = activeDetailRecord.files[fileIdx];
-  document.getElementById('mediaModalTitle').textContent = f.name;
-  const container = document.getElementById('mediaModalContainer');
+      if (!activeDetailRecord || !activeDetailRecord.files[fileIdx]) return;
+      const f = activeDetailRecord.files[fileIdx];
+      document.getElementById('mediaModalTitle').textContent = f.name;
+      const container = document.getElementById('mediaModalContainer');
 
-  const isImg = (f.type && f.type.startsWith('image/')) || /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name || '');
-  if (isImg) {
-    container.innerHTML = `
-      <div class="flex flex-col items-center gap-3 w-full">
-        <img src="${f.url}" class="max-w-full max-h-[75vh] rounded-xl shadow-2xl object-contain" />
-        <a href="${f.url}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-sky-500 text-slate-950 text-xs font-bold">เปิดรูปขนาดเต็มในเบราว์เซอร์ ↗</a>
-      </div>
-    `;
-  } else {
-    const openUrl = f.previewUrl || f.url;
-    container.innerHTML = `
-      <div class="flex flex-col items-center justify-center gap-4 text-center p-6 rounded-2xl bg-slate-900 border border-slate-700 max-w-md w-full">
-        <div class="w-12 h-12 rounded-xl bg-rose-500/20 text-rose-300 font-display font-bold flex items-center justify-center">PDF</div>
-        <div class="text-sm font-bold text-white break-all">${escapeHtml(f.name)}</div>
-        <p class="text-xs text-slate-400">บนมือถือแนะนำให้เปิดไฟล์ PDF ในหน้าต่างใหม่เพื่อให้ดูและพิมพ์ได้เต็มจอ</p>
-        <div class="flex flex-wrap justify-center gap-2 w-full">
-          <a href="${openUrl}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-sky-500 text-slate-950 text-xs font-bold">เปิดดูไฟล์ PDF ↗</a>
-          ${f.downloadUrl ? `<a href="${f.downloadUrl}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-white text-xs font-semibold">ดาวน์โหลดไฟล์</a>` : ''}
-        </div>
-      </div>
-    `;
-  }
-  document.getElementById('mediaModal').classList.remove('hidden');
-}
-
+      const isImg = (f.type && f.type.startsWith('image/')) || /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name || '');
+      if (isImg) {
+        container.innerHTML = `
+          <div class="flex flex-col items-center gap-3 w-full">
+            <img src="${f.url}" class="max-w-full max-h-[75vh] rounded-xl shadow-2xl object-contain" />
+            <a href="${f.url}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-sky-500 text-slate-950 text-xs font-bold">เปิดรูปขนาดเต็มในเบราว์เซอร์ ↗</a>
+          </div>
+        `;
+      } else {
+        const openUrl = f.previewUrl || f.url;
+        container.innerHTML = `
+          <div class="flex flex-col items-center justify-center gap-4 text-center p-6 rounded-2xl bg-slate-900 border border-slate-700 max-w-md w-full">
+            <div class="w-12 h-12 rounded-xl bg-rose-500/20 text-rose-300 font-display font-bold flex items-center justify-center">PDF</div>
+            <div class="text-sm font-bold text-white break-all">${escapeHtml(f.name)}</div>
+            <p class="text-xs text-slate-400">บนมือถือแนะนำให้เปิดไฟล์ PDF ในหน้าต่างใหม่เพื่อให้ดูและพิมพ์ได้เต็มจอ</p>
+            <div class="flex flex-wrap justify-center gap-2 w-full">
+              <a href="${openUrl}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-sky-500 text-slate-950 text-xs font-bold">เปิดดูไฟล์ PDF ↗</a>
+              ${f.downloadUrl ? `<a href="${f.downloadUrl}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-white text-xs font-semibold">ดาวน์โหลดไฟล์</a>` : ''}
+            </div>
+          </div>
+        `;
+      }
+      document.getElementById('mediaModal').classList.remove('hidden');
+    }
 
     function closeMediaModal() {
       document.getElementById('mediaModal').classList.add('hidden');
       document.getElementById('mediaModalContainer').innerHTML = '';
     }
 
-       let currentReportFilename = 'รายงานข้อมูลชาวต่างชาติ.pdf';
+    // ==================== SINGLE-PAGE A4 DOSSIER & PDF GENERATOR ====================
+    let currentReportFilename = 'รายงานข้อมูลชาวต่างชาติ.pdf';
 
     function openPrintHtml(htmlContent, titleText, filename) {
       currentReportFilename = filename || (titleText + '.pdf');
@@ -2558,33 +2620,48 @@
       const btn = document.getElementById('btnDownloadPdf');
       const oldText = btn.textContent;
       btn.disabled = true;
-      btn.textContent = 'กำลังสร้างไฟล์ PDF...';
-      showToast('กำลังสร้างไฟล์ PDF กรุณารอสักครู่...');
+      btn.textContent = 'กำลังสร้าง PDF...';
+      showToast('กำลังจัดหน้า A4 1 หน้า กรุณารอสักครู่...');
 
-      const element = document.getElementById('reportPaperSheet');
+      // สร้างกล่องชั่วคราวขนาด A4 มาตรฐานนอก Modal เพื่อไม่ให้ติดข้อจำกัดความสูงบนมือถือ/iOS Safari (แก้ปัญหาหน้า 2 ขาวเปล่า)
+      const sourceEl = document.getElementById('reportPaperSheet');
+      const cloneWrapper = document.createElement('div');
+      cloneWrapper.style.position = 'fixed';
+      cloneWrapper.style.left = '-9999px';
+      cloneWrapper.style.top = '0';
+      cloneWrapper.style.width = '754px';
+      cloneWrapper.style.background = '#ffffff';
+      cloneWrapper.style.color = '#0f172a';
+      cloneWrapper.style.padding = '0';
+      cloneWrapper.style.margin = '0';
+      cloneWrapper.innerHTML = sourceEl.innerHTML;
+      document.body.appendChild(cloneWrapper);
+
       const opt = {
-        margin: [12, 12, 12, 12],
+        margin: [10, 10, 10, 10],
         filename: currentReportFilename,
-        image: { type: 'jpeg', quality: 0.92 },
+        image: { type: 'jpeg', quality: 0.94 },
         html2canvas: {
           scale: 2,
           useCORS: true,
-          allowTaint: true,
+          allowTaint: false,
           logging: false,
           backgroundColor: '#ffffff',
-          windowWidth: 794
+          width: 754,
+          windowWidth: 754
         },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
       };
 
-      html2pdf().set(opt).from(element).save()
+      html2pdf().set(opt).from(cloneWrapper).save()
         .then(() => {
+          document.body.removeChild(cloneWrapper);
           btn.disabled = false;
           btn.textContent = oldText;
           showToast('ดาวน์โหลดไฟล์ PDF เรียบร้อย');
         })
         .catch(() => {
+          if (cloneWrapper.parentNode) document.body.removeChild(cloneWrapper);
           btn.disabled = false;
           btn.textContent = oldText;
           showToast('สลับไปใช้โหมดสั่งพิมพ์ของเครื่อง');
@@ -2592,45 +2669,73 @@
         });
     }
 
+    function resolveDriveImageForPdf(fileObj) {
+      return new Promise((resolve) => {
+        if (!fileObj) return resolve('');
+        const rawUrl = String(fileObj.url || fileObj.previewUrl || '');
+        if (rawUrl.startsWith('data:')) return resolve(rawUrl);
+
+        const fileId = fileObj.fileId || '';
+        if (!fileId) return resolve('');
+
+        if (hasGasScriptBridge()) {
+          google.script.run
+            .withSuccessHandler((res) => resolve(res && res.dataUrl ? res.dataUrl : ''))
+            .withFailureHandler(() => resolve(''))
+            .getDriveImageAsDataUrl(fileId);
+          return;
+        }
+
+        const gasUrl = getActiveGasUrl();
+        if (!gasUrl) return resolve('');
+
+        fetch(`${gasUrl}${gasUrl.includes('?') ? '&' : '?'}action=getImageBase64&fileId=${encodeURIComponent(fileId)}`)
+          .then(r => r.json())
+          .then(res => resolve(res && res.dataUrl ? res.dataUrl : ''))
+          .catch(() => resolve(''));
+      });
+    }
+
     function printSummaryReport() {
+      const nowThai = getCurrentThaiNow();
       const html = `
         <div style="font-family:'Sarabun',sans-serif; color:#0f172a;">
-          <h2 style="margin:0 0 4px 0; font-size:18px; font-weight:bold;">รายงานสรุปข้อมูลชาวต่างชาติ (เคสหายตัว / เคสจับกุมตัว)</h2>
-          <p style="margin:0 0 14px 0; font-size:12px; color:#475569;">พิมพ์เมื่อ: ${new Date().toLocaleString('th-TH')} • รวมทั้งหมด ${records.length} รายการ</p>
-          <table style="width:100%; border-collapse:collapse; font-size:11px;">
+          <h2 style="margin:0 0 4px 0; font-size:17px; font-weight:bold;">รายงานสรุปข้อมูลชาวต่างชาติ (เคสหายตัว / เคสจับกุมตัว)</h2>
+          <p style="margin:0 0 12px 0; font-size:11.5px; color:#475569;">พิมพ์เมื่อ: ${nowThai.thaiDisplay} • รวมทั้งหมด ${records.length} รายการ</p>
+          <table style="width:100%; border-collapse:collapse; font-size:10.5px;">
             <thead>
               <tr style="background:#f1f5f9;">
-                <th style="border:1px solid #cbd5e1; padding:6px;">ลำดับ</th>
-                <th style="border:1px solid #cbd5e1; padding:6px;">ประเภท</th>
-                <th style="border:1px solid #cbd5e1; padding:6px;">ชื่อ - นามสกุล</th>
-                <th style="border:1px solid #cbd5e1; padding:6px;">Passport</th>
-                <th style="border:1px solid #cbd5e1; padding:6px;">สัญชาติ</th>
-                <th style="border:1px solid #cbd5e1; padding:6px;">สถานที่พบตัว / จับกุม</th>
-                <th style="border:1px solid #cbd5e1; padding:6px;">หมายเหตุ / ข้อกล่าวหา</th>
-                <th style="border:1px solid #cbd5e1; padding:6px;">หน่วยรับผิดชอบ</th>
+                <th style="border:1px solid #cbd5e1; padding:5px;">ลำดับ</th>
+                <th style="border:1px solid #cbd5e1; padding:5px;">ประเภท</th>
+                <th style="border:1px solid #cbd5e1; padding:5px;">ชื่อ - นามสกุล</th>
+                <th style="border:1px solid #cbd5e1; padding:5px;">Passport</th>
+                <th style="border:1px solid #cbd5e1; padding:5px;">สัญชาติ</th>
+                <th style="border:1px solid #cbd5e1; padding:5px;">สถานที่พบตัว / จับกุม</th>
+                <th style="border:1px solid #cbd5e1; padding:5px;">วัน-เวลา</th>
+                <th style="border:1px solid #cbd5e1; padding:5px;">หน่วยรับผิดชอบ</th>
               </tr>
             </thead>
             <tbody>
               ${records.map(r => `
                 <tr>
-                  <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">${r.id}</td>
-                  <td style="border:1px solid #cbd5e1; padding:6px;">${r.type === 'arrest' ? 'จับกุมตัว' : 'หายตัว'}</td>
-                  <td style="border:1px solid #cbd5e1; padding:6px;">${escapeHtml(r.name)}</td>
-                  <td style="border:1px solid #cbd5e1; padding:6px;">${escapeHtml(r.passport || '-')}</td>
-                  <td style="border:1px solid #cbd5e1; padding:6px;">${escapeHtml(r.nationality || '-')}</td>
-                  <td style="border:1px solid #cbd5e1; padding:6px;">${escapeHtml(r.foundPlace || '-')}</td>
-                  <td style="border:1px solid #cbd5e1; padding:6px;">${escapeHtml(r.charge || r.note || '-')}</td>
-                  <td style="border:1px solid #cbd5e1; padding:6px;">${escapeHtml(r.unit || '-')}</td>
+                  <td style="border:1px solid #cbd5e1; padding:5px; text-align:center;">${r.id}</td>
+                  <td style="border:1px solid #cbd5e1; padding:5px;">${r.type === 'arrest' ? 'จับกุมตัว' : 'หายตัว'}</td>
+                  <td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(r.name)}</td>
+                  <td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(r.passport || '-')}</td>
+                  <td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(r.nationality || '-')}</td>
+                  <td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(r.foundPlace || (Number(r.foundStatus) === 1 ? 'พบตัวแล้ว' : 'ยังไม่พบตัว'))}</td>
+                  <td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(formatThaiDateTime(r.incidentDate, r.incidentTime))}</td>
+                  <td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(r.unit || '-')}</td>
                 </tr>
               `).join('')}
             </tbody>
           </table>
         </div>
       `;
-      openPrintHtml(html, 'รายงานสรุปข้อมูลชาวต่างชาติ', `รายงานสรุป_${new Date().toISOString().slice(0, 10)}.pdf`);
+      openPrintHtml(html, 'รายงานสรุปข้อมูลชาวต่างชาติ', `รายงานสรุป_${nowThai.isoDate}.pdf`);
     }
 
-    function printSingleDossier() {
+    async function printSingleDossier() {
       if (!activeDetailRecord) return;
       const r = activeDetailRecord;
       const isArrest = r.type === 'arrest';
@@ -2639,82 +2744,101 @@
       const statusLabel = isArrest
         ? 'ดำเนินคดี / จับกุมแล้ว'
         : (isFound ? 'พบตัวแล้ว' : 'ยังไม่พบตัว');
+      const statusBg = isArrest ? '#fee2e2' : (isFound ? '#dcfce7' : '#fef3c7');
+      const statusColor = isArrest ? '#991b1b' : (isFound ? '#166534' : '#92400e');
+
+      showToast('กำลังจัดเตรียมใบประวัติ A4...');
       const imgFiles = getRecordImages(r);
-      // ใช้เฉพาะ data URL เพื่อไม่พัง CORS บนมือถือตอนสร้าง PDF
-      const photoSrc = (imgFiles[0] && (String(imgFiles[0].url || '').startsWith('data:') || String(imgFiles[0].previewUrl || '').startsWith('data:')))
-        ? (imgFiles[0].url || imgFiles[0].previewUrl)
-        : '';
+      const photoSrc = imgFiles.length > 0 ? await resolveDriveImageForPdf(imgFiles[0]) : '';
+      const allFiles = Array.isArray(r.files) ? r.files : [];
+      const attachmentNames = allFiles.length > 0
+        ? allFiles.map((f, i) => `${i + 1}. ${escapeHtml(f.name || 'ไฟล์แนบ')}`).join(' &nbsp;|&nbsp; ')
+        : 'ไม่มีไฟล์หลักฐานแนบ';
+
+      const cleanFoundPlace = (!isArrest && !isFound && (!r.foundPlace || r.foundPlace === 'ยังไม่พบตัว'))
+        ? '— (อยู่ระหว่างติดตาม)'
+        : (r.foundPlace || '—');
+
+      const nowThai = getCurrentThaiNow();
 
       const html = `
-        <div style="font-family:'Sarabun',Tahoma,sans-serif; color:#0f172a; font-size:13px; line-height:1.45;">
-          <div style="border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px;">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
-              <div style="flex:1; min-width:0;">
-                <div style="font-size:11px; color:#64748b; margin-bottom:2px;">FOREIGN CASE COMMAND</div>
-                <h2 style="margin:0; font-size:17px; font-weight:bold;">แบบบันทึกประวัติรายบุคคล</h2>
-                <p style="margin:4px 0 0 0; font-size:12px; color:#475569;">
-                  ${typeLabel} • รหัส #${r.id} • ${statusLabel}
-                </p>
+        <div style="font-family:'Sarabun',Tahoma,sans-serif; color:#0f172a; font-size:12.5px; line-height:1.4; max-width:710px; margin:0 auto;">
+          <!-- Header -->
+          <div style="border-bottom:2px solid #0f172a; padding-bottom:8px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:10px; font-weight:bold; letter-spacing:0.06em; color:#475569;">FOREIGN CASE COMMAND • ทะเบียนประวัติบุคคล</div>
+              <h2 style="margin:2px 0 4px 0; font-size:17px; font-weight:bold; color:#0f172a;">แบบบันทึกประวัติและติดตามข้อมูลชาวต่างชาติ</h2>
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:11.5px;">
+                <span style="padding:2px 8px; border-radius:4px; background:#0f172a; color:#ffffff; font-weight:bold;">รหัสเคส #${r.id}</span>
+                <span style="padding:2px 8px; border-radius:4px; background:#e2e8f0; color:#0f172a; font-weight:bold;">${typeLabel}</span>
+                <span style="padding:2px 8px; border-radius:4px; background:${statusBg}; color:${statusColor}; font-weight:bold;">สถานะ: ${statusLabel}</span>
               </div>
-              ${photoSrc ? `<img src="${photoSrc}" style="width:72px; height:72px; object-fit:cover; border:1px solid #94a3b8; border-radius:6px; flex-shrink:0;" />` : ''}
             </div>
+            ${photoSrc
+              ? `<img src="${photoSrc}" style="width:84px; height:102px; object-fit:cover; border:1.5px solid #334155; border-radius:4px; flex-shrink:0;" />`
+              : `<div style="width:84px; height:102px; border:1px dashed #94a3b8; border-radius:4px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:10px; color:#64748b; flex-shrink:0; padding:4px;">ไม่มีรูปถ่าย<br/>บุคคล</div>`}
           </div>
 
-          <table style="width:100%; border-collapse:collapse; font-size:12.5px; margin-bottom:12px;">
+          <!-- Core Table -->
+          <table style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:10px;">
             <tr>
-              <td style="border:1px solid #cbd5e1; padding:7px 8px; width:34%; background:#f8fafc; font-weight:bold; vertical-align:top;">ชื่อ - นามสกุล</td>
-              <td style="border:1px solid #cbd5e1; padding:7px 8px; vertical-align:top;">${escapeHtml(r.name || '-')}</td>
+              <td style="border:1px solid #94a3b8; padding:6px 8px; width:28%; background:#f1f5f9; font-weight:bold;">ชื่อ - นามสกุล</td>
+              <td style="border:1px solid #94a3b8; padding:6px 8px; font-weight:bold; font-size:13px;">${escapeHtml(r.name || '-')}</td>
             </tr>
             <tr>
-              <td style="border:1px solid #cbd5e1; padding:7px 8px; background:#f8fafc; font-weight:bold; vertical-align:top;">เอกสาร / สัญชาติ</td>
-              <td style="border:1px solid #cbd5e1; padding:7px 8px; vertical-align:top;">${escapeHtml(r.passport || '-')} / ${escapeHtml(r.nationality || '-')}</td>
+              <td style="border:1px solid #94a3b8; padding:6px 8px; background:#f1f5f9; font-weight:bold;">เอกสารประจำตัว / สัญชาติ</td>
+              <td style="border:1px solid #94a3b8; padding:6px 8px;">${escapeHtml(r.passport || 'ไม่มีข้อมูลเอกสาร')} &nbsp;•&nbsp; สัญชาติ: <strong>${escapeHtml(r.nationality || '-')}</strong></td>
             </tr>
             <tr>
-              <td style="border:1px solid #cbd5e1; padding:7px 8px; background:#f8fafc; font-weight:bold; vertical-align:top;">หน่วยรับผิดชอบ</td>
-              <td style="border:1px solid #cbd5e1; padding:7px 8px; vertical-align:top;">${escapeHtml(r.unit || '-')}</td>
+              <td style="border:1px solid #94a3b8; padding:6px 8px; background:#f1f5f9; font-weight:bold;">หน่วยรับผิดชอบ</td>
+              <td style="border:1px solid #94a3b8; padding:6px 8px; font-weight:bold;">${escapeHtml(r.unit || '-')}</td>
             </tr>
             <tr>
-              <td style="border:1px solid #cbd5e1; padding:7px 8px; background:#f8fafc; font-weight:bold; vertical-align:top;">ต้นทาง / จุดรับตัว</td>
-              <td style="border:1px solid #cbd5e1; padding:7px 8px; vertical-align:top;">
-                ${escapeHtml(r.pickupPlace || '-')}<br/>
-                <span style="color:#475569; font-size:11.5px;">${escapeHtml(formatThaiDateTime(r.pickupDate, r.pickupTime))}</span>
+              <td style="border:1px solid #94a3b8; padding:6px 8px; background:#f1f5f9; font-weight:bold;">ต้นทาง / จุดรับตัว</td>
+              <td style="border:1px solid #94a3b8; padding:6px 8px;">
+                <div>สถานที่: ${escapeHtml(r.pickupPlace || '-')}</div>
+                <div style="color:#334155; font-size:11.5px; margin-top:2px;">วัน-เวลา (ไทย): <strong>${escapeHtml(formatThaiDateTime(r.pickupDate, r.pickupTime))}</strong></div>
               </td>
             </tr>
             <tr>
-              <td style="border:1px solid #cbd5e1; padding:7px 8px; background:#f8fafc; font-weight:bold; vertical-align:top;">${isArrest ? 'จุดจับกุมตัว' : 'จุดพบตัวล่าสุด'}</td>
-              <td style="border:1px solid #cbd5e1; padding:7px 8px; vertical-align:top;">
-                ${escapeHtml(r.foundPlace || (isFound ? 'พบตัวแล้ว' : 'ยังไม่พบตัว'))}<br/>
-                <span style="color:#475569; font-size:11.5px;">${escapeHtml(formatThaiDateTime(r.incidentDate, r.incidentTime))}</span>
+              <td style="border:1px solid #94a3b8; padding:6px 8px; background:#f1f5f9; font-weight:bold;">${isArrest ? 'สถานที่จับกุมตัว' : 'สถานที่พบตัวล่าสุด'}</td>
+              <td style="border:1px solid #94a3b8; padding:6px 8px;">
+                <div>สถานที่: <strong>${escapeHtml(cleanFoundPlace)}</strong></div>
+                <div style="color:#334155; font-size:11.5px; margin-top:2px;">วัน-เวลา (ไทย): <strong>${escapeHtml(formatThaiDateTime(r.incidentDate, r.incidentTime))}</strong></div>
               </td>
             </tr>
             <tr>
-              <td style="border:1px solid #cbd5e1; padding:7px 8px; background:#f8fafc; font-weight:bold; vertical-align:top;">พิกัด GPS</td>
-              <td style="border:1px solid #cbd5e1; padding:7px 8px; vertical-align:top;">
-                ${r.lat != null && r.lng != null && r.lat !== '' ? `${r.lat}, ${r.lng}` : '-'}
-                ${r.lat != null && r.lng != null && r.lat !== '' ? `<br/><span style="color:#0369a1; font-size:11px;">https://www.google.com/maps?q=${r.lat},${r.lng}</span>` : ''}
+              <td style="border:1px solid #94a3b8; padding:6px 8px; background:#f1f5f9; font-weight:bold;">พิกัด GPS</td>
+              <td style="border:1px solid #94a3b8; padding:6px 8px;">
+                ${r.lat != null && r.lng != null && r.lat !== '' ? `<strong>${r.lat}, ${r.lng}</strong> &nbsp;(<span style="color:#0369a1; font-size:11px;">maps.google.com/?q=${r.lat},${r.lng}</span>)` : '-'}
               </td>
             </tr>
             ${r.charge ? `
             <tr>
-              <td style="border:1px solid #cbd5e1; padding:7px 8px; background:#f8fafc; font-weight:bold; vertical-align:top;">ข้อกล่าวหา</td>
-              <td style="border:1px solid #cbd5e1; padding:7px 8px; vertical-align:top;">${escapeHtml(r.charge)}</td>
+              <td style="border:1px solid #94a3b8; padding:6px 8px; background:#fef2f2; color:#991b1b; font-weight:bold;">ข้อกล่าวหา</td>
+              <td style="border:1px solid #94a3b8; padding:6px 8px;">${escapeHtml(r.charge)}</td>
             </tr>` : ''}
             <tr>
-              <td style="border:1px solid #cbd5e1; padding:7px 8px; background:#f8fafc; font-weight:bold; vertical-align:top;">หมายเหตุ / พฤติการณ์</td>
-              <td style="border:1px solid #cbd5e1; padding:7px 8px; vertical-align:top;">${escapeHtml(r.note || '-')}</td>
+              <td style="border:1px solid #94a3b8; padding:6px 8px; background:#f1f5f9; font-weight:bold; vertical-align:top;">พฤติการณ์ / หมายเหตุ</td>
+              <td style="border:1px solid #94a3b8; padding:6px 8px; line-height:1.45;">${escapeHtml(r.note || '-')}</td>
             </tr>
             <tr>
-              <td style="border:1px solid #cbd5e1; padding:7px 8px; background:#f8fafc; font-weight:bold; vertical-align:top;">สถานะ</td>
-              <td style="border:1px solid #cbd5e1; padding:7px 8px; vertical-align:top; font-weight:600;">${statusLabel}</td>
+              <td style="border:1px solid #94a3b8; padding:6px 8px; background:#f1f5f9; font-weight:bold;">รายการหลักฐานแนบ</td>
+              <td style="border:1px solid #94a3b8; padding:6px 8px; font-size:11px; color:#334155;">${attachmentNames}</td>
             </tr>
           </table>
 
-          <p style="margin:10px 0 0 0; font-size:10px; color:#94a3b8; text-align:right;">
-            พิมพ์จากระบบ Foreign Case Command • ${new Date().toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' })}
-          </p>
+          <!-- Signature & Footer -->
+          <div style="margin-top:16px; display:flex; justify-content:space-between; align-items:flex-end; font-size:11px; color:#475569;">
+            <div>พิมพ์จากระบบ Foreign Case Command<br/>เมื่อวันที่ ${nowThai.thaiDisplay}</div>
+            <div style="text-align:center; width:220px;">
+              <div style="border-bottom:1px dotted #64748b; height:24px; margin-bottom:4px;"></div>
+              <div>เจ้าหน้าที่ผู้บันทึก / ผู้รายงาน</div>
+            </div>
+          </div>
         </div>
       `;
-      openPrintHtml(html, `ใบประวัติ #${r.id} - ${r.name}`, `ใบประวัติ_${r.id}_${(r.name || '').replace(/\\s+/g, '_')}.pdf`);
+      openPrintHtml(html, `ใบประวัติ #${r.id} - ${r.name}`, `ใบประวัติ_${r.id}_${(r.name || '').replace(/\s+/g, '_')}.pdf`);
     }
 
     function exportToExcel() {
@@ -2811,37 +2935,76 @@
       syncFromGoogleSheet(true);
     }
 
+    function buildCaseSummaryText(r) {
+      const isArrest = r.type === 'arrest';
+      const isFound = Number(r.foundStatus) === 1;
+      const typeLabel = isArrest ? 'เคสจับกุมตัว' : 'เคสหายตัว';
+      const statusLabel = isArrest
+        ? 'ดำเนินคดี'
+        : (isFound ? 'พบตัวแล้ว' : 'ยังไม่พบตัว');
+
+      let text = `${typeLabel} #${r.id} (${statusLabel})
+`;
+      text += `ชื่อ: ${r.name || '-'}
+`;
+      text += `เอกสาร: ${r.passport || '-'} / สัญชาติ: ${r.nationality || '-'}
+`;
+      if (r.pickupPlace) {
+        text += `ต้นทาง/จุดรับตัว: ${r.pickupPlace}`;
+        if (r.pickupDate || r.pickupTime) text += ` (${formatThaiDateTime(r.pickupDate, r.pickupTime)})`;
+        text += `
+`;
+      }
+      const cleanPlace = (!isArrest && !isFound && (!r.foundPlace || r.foundPlace === 'ยังไม่พบตัว'))
+        ? 'อยู่ระหว่างติดตาม'
+        : (r.foundPlace || '-');
+      text += `สถานที่พบตัว/จับกุม: ${cleanPlace}
+`;
+      text += `วัน-เวลา: ${formatThaiDateTime(r.incidentDate, r.incidentTime)}
+`;
+      text += `หน่วยรับผิดชอบ: ${r.unit || '-'}
+`;
+      if (r.lat != null && r.lng != null && r.lat !== '') {
+        text += `พิกัด GPS: ${r.lat}, ${r.lng}
+`;
+        text += `Google Maps: https://www.google.com/maps?q=${r.lat},${r.lng}
+`;
+      }
+      if (r.charge) text += `ข้อกล่าวหา: ${r.charge}
+`;
+      if (r.note) text += `หมายเหตุ: ${r.note}
+`;
+      return text;
+    }
+
+    function shareRecordById(id) {
+      const rec = records.find(r => Number(r.id) === Number(id));
+      if (!rec) return;
+      const text = buildCaseSummaryText(rec);
+      if (navigator.share) {
+        navigator.share({
+          title: `เคส #${rec.id} - ${rec.name}`,
+          text: text
+        }).catch(() => {});
+      } else {
+        copyTextToClipboard(text);
+      }
+    }
+
+    function shareCaseSummary() {
+      if (!activeDetailRecord) return;
+      shareRecordById(activeDetailRecord.id);
+    }
 
     function copyCaseSummary() {
       if (!activeDetailRecord) {
         showToast('ไม่พบข้อมูลเคสที่จะคัดลอก');
         return;
       }
-      const r = activeDetailRecord;
-      const isArrest = r.type === 'arrest';
-      const typeLabel = isArrest ? 'เคสจับกุมตัว' : 'เคสหายตัว';
-      const statusLabel = isArrest
-        ? 'ดำเนินคดี'
-        : (Number(r.foundStatus) === 1 ? 'พบตัวแล้ว' : 'ยังไม่พบตัว');
+      copyTextToClipboard(buildCaseSummaryText(activeDetailRecord));
+    }
 
-      let text = `${typeLabel} #${r.id} (${statusLabel})\n`;
-      text += `ชื่อ: ${r.name || '-'}\n`;
-      text += `เอกสาร: ${r.passport || '-'} / สัญชาติ: ${r.nationality || '-'}\n`;
-      if (r.pickupPlace) {
-        text += `ต้นทาง/จุดรับตัว: ${r.pickupPlace}`;
-        if (r.pickupDate || r.pickupTime) text += ` (${formatThaiDateTime(r.pickupDate, r.pickupTime)})`;
-        text += `\n`;
-      }
-      text += `สถานที่พบตัว/จับกุม: ${r.foundPlace || '-'}\n`;
-      text += `วัน-เวลา: ${formatThaiDateTime(r.incidentDate, r.incidentTime)}\n`;
-      text += `หน่วยรับผิดชอบ: ${r.unit || '-'}\n`;
-      if (r.lat != null && r.lng != null && r.lat !== '' && r.lng !== '') {
-        text += `พิกัด GPS: ${r.lat}, ${r.lng}\n`;
-        text += `Google Maps: https://www.google.com/maps?q=${r.lat},${r.lng}\n`;
-      }
-      if (r.charge) text += `ข้อกล่าวหา: ${r.charge}\n`;
-      if (r.note) text += `หมายเหตุ: ${r.note}\n`;
-
+    function copyTextToClipboard(text) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => {
           showToast('คัดลอกสรุปเคสเรียบร้อย (วางในแชท/รายงานได้ทันที)');
@@ -2877,7 +3040,6 @@
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
     }
-
   </script>
 </body>
 </html>
