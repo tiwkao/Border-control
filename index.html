@@ -264,7 +264,7 @@
         <div class="glass-card rounded-2xl p-5 border-l-4 border-l-indigo-500 relative overflow-hidden group">
           <div class="flex items-start justify-between">
             <div class="min-w-0">
-              <p class="text-xs font-medium uppercase tracking-wider text-indigo-300/80">สถิติหน่วยรับผืดเหตุมากที่สุด</p>
+              <p class="text-xs font-medium uppercase tracking-wider text-indigo-300/80">สถิติหน่วยรับผิดชอบมากที่สุด</p>
               <h2 id="kpiTopUnit" class="text-xl font-bold text-white mt-1.5 truncate">-</h2>
             </div>
             <span id="kpiTopUnitCount" class="px-2.5 py-1 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-display font-bold shrink-0">0 ราย</span>
@@ -317,7 +317,6 @@
           <div>
             <h3 class="font-bold text-white text-sm sm:text-base">สัดส่วนสถานะการติดตาม & จับกุม</h3>
             <p class="text-xs text-slate-400">เปรียบเทียบเคสพบตัวแล้ว ยังไม่พบตัว และเคสจับกุมตัว</p>
-            <!-- จัดกึ่งกลางวงกลมและย้าย Legend ลงด้านล่าง ไม่ให้ตัวเลขทับเส้นกราฟ -->
             <div class="relative h-56 mt-2 flex items-center justify-center">
               <canvas id="statusChart"></canvas>
               <div class="absolute inset-x-0 top-0 bottom-7 flex flex-col items-center justify-center pointer-events-none">
@@ -354,7 +353,7 @@
             </div>
 
             <div class="relative w-full sm:w-auto">
-              <input id="searchInput" oninput="renderAll()" type="text" placeholder="ค้นหาชื่อ, Passport/บัตร, สภ., สถานที่..." class="w-full sm:w-64 pl-9 pr-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+              <input id="searchInput" oninput="renderAll()" type="text" placeholder="ค้นหาชื่อ, เลขคดี, ทะเบียนรถ, คนขับ, สภ...." class="w-full sm:w-72 pl-9 pr-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
               <svg class="w-4 h-4 text-slate-500 absolute left-3 top-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
             </div>
           </div>
@@ -369,10 +368,10 @@
             <thead>
               <tr class="bg-slate-900/90 text-slate-400 border-b border-slate-800 text-xs uppercase tracking-wider">
                 <th class="py-3 px-4 font-display">ลำดับ</th>
-                <th class="py-3 px-4">ประเภท</th>
+                <th class="py-3 px-4">ประเภท / เลขคดี</th>
                 <th class="py-3 px-4">รูป / ชื่อ - นามสกุล / เอกสาร</th>
                 <th class="py-3 px-4">สัญชาติ</th>
-                <th class="py-3 px-4">ต้นทาง / จุดรับตัว</th>
+                <th class="py-3 px-4">ผู้ขับขี่ / ทะเบียนรถ</th>
                 <th class="py-3 px-4">สถานที่พบตัว / จุดจับกุม</th>
                 <th class="py-3 px-4">สถานะ (แตะเพื่อเปลี่ยน)</th>
                 <th class="py-3 px-4">หน่วยรับผิดชอบ</th>
@@ -416,21 +415,22 @@
           <div id="duplicateWarningText" class="leading-relaxed"></div>
         </div>
 
+        <!-- STEP 1: ข้อมูลอัตลักษณ์บุคคล & ข้อมูลคดี -->
         <div class="space-y-4">
           <div class="flex items-center gap-2.5 border-b border-slate-800 pb-2.5">
             <span id="stepBadge1" class="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 font-display font-bold text-sm flex items-center justify-center">1</span>
-            <h4 class="font-bold text-white text-base">ข้อมูลอัตลักษณ์บุคคล & รูปถ่ายใบหน้า / เอกสารประจำตัว</h4>
+            <h4 class="font-bold text-white text-base">ข้อมูลอัตลักษณ์บุคคล / ผู้เสียหาย และข้อมูลทางคดี</h4>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <div class="lg:col-span-4">
               <label class="block text-xs font-semibold text-sky-300 mb-1.5">รูปถ่ายบุคคล / หน้าพาสปอร์ตหลัก</label>
-              <div onclick="document.getElementById('profilePhotoInput').click()" class="relative group h-44 rounded-2xl border-2 border-dashed border-slate-700 hover:border-sky-400 bg-slate-900/70 overflow-hidden flex flex-col items-center justify-center cursor-pointer transition">
+              <div onclick="document.getElementById('profilePhotoInput').click()" class="relative group h-52 rounded-2xl border-2 border-dashed border-slate-700 hover:border-sky-400 bg-slate-900/70 overflow-hidden flex flex-col items-center justify-center cursor-pointer transition">
                 <input id="profilePhotoInput" type="file" accept="image/*" onchange="handleProfilePhotoSelected(this.files)" class="hidden" />
                 <img id="profilePhotoPreview" src="" class="hidden w-full h-full object-cover" />
                 <div id="profilePhotoPlaceholder" class="text-center p-4 space-y-1.5">
                   <div class="text-xs font-semibold text-slate-200">คลิกอัปโหลดรูปภาพบุคคล</div>
-                  <div class="text-[11px] text-slate-400">แสดงเป็นรูปโปรไฟล์หลักในแฟ้มประวัติ</div>
+                  <div class="text-[11px] text-slate-400">แสดงเป็นรูปโปรไฟล์หลักในแฟ้มประวัติและ PDF</div>
                 </div>
                 <button type="button" id="btnRemoveProfilePhoto" onclick="event.stopPropagation(); clearProfilePhoto();" class="hidden absolute top-2 right-2 px-2 py-1 rounded-lg bg-slate-950/85 hover:bg-rose-600 text-white text-[11px] font-semibold border border-slate-700">ลบรูป</button>
               </div>
@@ -438,8 +438,23 @@
 
             <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-4">
               <div class="md:col-span-2">
-                <label class="block text-xs font-semibold text-slate-300 mb-1.5">ชื่อ - นามสกุล (และอายุ) *</label>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">ชื่อ - นามสกุล ชาวต่างชาติ / ผู้เสียหาย (และอายุ) *</label>
                 <input id="fName" type="text" required oninput="checkDuplicateEntry()" placeholder="เช่น Mr. ZHANG PENG อายุ 28 ปี" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">เพศผู้เสียหาย / ชาวต่างชาติ</label>
+                <select id="fVictimGender" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500">
+                  <option value="">-- เลือกเพศ --</option>
+                  <option value="ชาย">ชาย</option>
+                  <option value="หญิง">หญิง</option>
+                  <option value="อื่นๆ">อื่นๆ</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">เบอร์โทรผู้เสียหาย / ชาวต่างชาติ</label>
+                <input id="fVictimPhone" type="tel" placeholder="เช่น 081-234-5678 หรือเบอร์ต่างประเทศ" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-display focus:outline-none focus:border-sky-500" />
               </div>
 
               <div>
@@ -459,7 +474,7 @@
                 <input id="fPassport" type="text" oninput="checkDuplicateEntry()" placeholder="เช่น ES7411725 หรือเลขบัตร 13 หลัก" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-display focus:outline-none focus:border-sky-500" />
               </div>
 
-              <div class="md:col-span-2">
+              <div>
                 <label class="block text-xs font-semibold text-slate-300 mb-1.5">สัญชาติ *</label>
                 <select id="fNationality" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500">
                   <option value="จีน">จีน (Chinese)</option>
@@ -470,10 +485,21 @@
                   <option value="อื่นๆ">อื่นๆ</option>
                 </select>
               </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-sky-300 mb-1.5">เลขคดี</label>
+                <input id="fCaseNumber" type="text" placeholder="เช่น ค.124/2569 หรือ เลขรับแจ้งความ" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+              </div>
+
+              <div class="md:col-span-2">
+                <label class="block text-xs font-semibold text-rose-300 mb-1.5">หมายจับ</label>
+                <input id="fArrestWarrant" type="text" placeholder="เช่น หมายจับศาลจังหวัดตาก ที่ 45/2569 ลงวันที่ ... หรือ ไม่มี" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-rose-500" />
+              </div>
             </div>
           </div>
         </div>
 
+        <!-- STEP 2: ข้อมูลต้นทาง / จุดรับตัว และสถานะการพบตัว -->
         <div class="space-y-4">
           <div class="flex items-center gap-2.5 border-b border-slate-800 pb-2.5">
             <span id="stepBadge2" class="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 font-display font-bold text-sm flex items-center justify-center">2</span>
@@ -543,9 +569,94 @@
           </div>
         </div>
 
+        <!-- STEP 3: ข้อมูลผู้ขับขี่รถยนต์ ยานพาหนะ และผู้ประสานงาน -->
         <div class="space-y-4">
           <div class="flex items-center gap-2.5 border-b border-slate-800 pb-2.5">
-            <span id="stepBadge3" class="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 font-display font-bold text-sm flex items-center justify-center">3</span>
+            <span id="stepBadgeDriver" class="w-7 h-7 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-300 font-display font-bold text-sm flex items-center justify-center">3</span>
+            <h4 class="font-bold text-white text-base">ข้อมูลผู้ขับขี่รถยนต์ ยานพาหนะ และผู้ประสานงาน</h4>
+          </div>
+
+          <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-4 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <div class="md:col-span-5">
+                <label class="block text-xs font-semibold text-sky-300 mb-1.5">ผู้ขับขี่รถยนต์ (คนขับพานักท่องเที่ยวไปส่ง)</label>
+                <input id="fDriverName" type="text" placeholder="ชื่อ - นามสกุล ผู้ขับขี่" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+              </div>
+
+              <div class="md:col-span-2">
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">เพศ</label>
+                <select id="fDriverGender" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500">
+                  <option value="">-- เลือก --</option>
+                  <option value="ชาย">ชาย</option>
+                  <option value="หญิง">หญิง</option>
+                  <option value="อื่นๆ">อื่นๆ</option>
+                </select>
+              </div>
+
+              <div class="md:col-span-5">
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">เบอร์โทรผู้ขับขี่ & เครือข่าย</label>
+                <div class="grid grid-cols-12 gap-2">
+                  <input id="fDriverPhone" type="tel" placeholder="เบอร์โทร (เช่น 08x-xxx-xxxx)" class="col-span-7 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-display focus:outline-none focus:border-sky-500" />
+                  <select id="fDriverNetwork" class="col-span-5 px-2.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500">
+                    <option value="">เครือข่าย</option>
+                    <option value="AIS">AIS</option>
+                    <option value="TRUE">TRUE</option>
+                    <option value="DTAC">DTAC</option>
+                    <option value="อื่นๆ">อื่นๆ</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="md:col-span-12">
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">ที่อยู่ผู้ขับขี่</label>
+                <input id="fDriverAddress" type="text" placeholder="บ้านเลขที่ หมู่ที่ ตำบล อำเภอ จังหวัด" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+              </div>
+
+              <div class="md:col-span-7">
+                <label class="block text-xs font-semibold text-amber-300 mb-1.5">ยานพาหนะที่ขับ (ทะเบียนรถ + จังหวัดเต็ม)</label>
+                <div class="grid grid-cols-12 gap-2">
+                  <input id="fVehiclePlate" type="text" placeholder="หมวดและเลขทะเบียน เช่น 1กท2566" class="col-span-6 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-display focus:outline-none focus:border-amber-500" />
+                  <select id="fVehicleProvince" class="col-span-6 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500">
+                    <option value="">-- เลือกจังหวัด --</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="md:col-span-5">
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">หน้าที่คนขับ</label>
+                <input id="fDriverRole" type="text" list="driverRoleOptions" placeholder="เลือกหรือพิมพ์หน้าที่คนขับ..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+                <datalist id="driverRoleOptions">
+                  <option value="คนขับรถรับจ้างอิสระ (พามาส่ง)">
+                  <option value="คนขับรถผ่านแอปพลิเคชัน">
+                  <option value="รถตู้รับจ้าง / รถนำเที่ยว">
+                  <option value="ผู้ร่วมขบวนการ / คนนำพา">
+                  <option value="เจ้าของรถ / ผู้จัดหารถ">
+                </datalist>
+              </div>
+            </div>
+
+            <!-- ผู้ประสานงาน (ชื่อ ตำแหน่ง เบอร์โทร) -->
+            <div class="pt-3 border-t border-slate-800">
+              <label class="block text-xs font-bold text-emerald-300 mb-2">ข้อมูลผู้ประสานงาน (ชื่อ - ตำแหน่ง - เบอร์โทร)</label>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <input id="fCoordinatorName" type="text" placeholder="ชื่อ - นามสกุล ผู้ประสานงาน" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+                </div>
+                <div>
+                  <input id="fCoordinatorPosition" type="text" placeholder="ตำแหน่ง / สังกัดหน่วยงาน" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+                </div>
+                <div>
+                  <input id="fCoordinatorPhone" type="tel" placeholder="เบอร์โทรผู้ประสานงาน" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-display focus:outline-none focus:border-emerald-500" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 4: ปักหมุดพิกัด GPS & หมายเหตุ -->
+        <div class="space-y-4">
+          <div class="flex items-center gap-2.5 border-b border-slate-800 pb-2.5">
+            <span id="stepBadge3" class="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 font-display font-bold text-sm flex items-center justify-center">4</span>
             <h4 class="font-bold text-white text-base">ปักหมุดพิกัด GPS & หมายเหตุ</h4>
           </div>
 
@@ -583,16 +694,17 @@
           </div>
         </div>
 
+        <!-- STEP 5: แนบหลักฐานประกอบเพิ่มเติม -->
         <div class="space-y-4">
           <div class="flex items-center gap-2.5 border-b border-slate-800 pb-2.5">
-            <span id="stepBadge4" class="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 font-display font-bold text-sm flex items-center justify-center">4</span>
-            <h4 class="font-bold text-white text-base">แนบหลักฐานประกอบเพิ่มเติม (รูปภาพ & PDF)</h4>
+            <span id="stepBadge4" class="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 font-display font-bold text-sm flex items-center justify-center">5</span>
+            <h4 class="font-bold text-white text-base">แนบหลักฐานประกอบเพิ่มเติม (รูปบัตร / พาสปอร์ต / ยานพาหนะ & PDF)</h4>
           </div>
 
           <div id="dropZone" onclick="document.getElementById('fileInput').click()" class="border-2 border-dashed border-slate-700 hover:border-sky-500/60 bg-slate-900/40 hover:bg-slate-900/80 rounded-2xl p-6 text-center cursor-pointer transition-all">
             <input id="fileInput" type="file" multiple accept="image/*,application/pdf" onchange="handleFilesSelected(this.files)" class="hidden" />
             <p class="text-sm font-semibold text-white">คลิกเลือกไฟล์ หรือลากไฟล์มาวางที่นี่</p>
-            <p class="text-xs text-slate-400 mt-1">รองรับรูปภาพ (JPG, PNG, WEBP) และ PDF (เก็บลง Google Drive อัตโนมัติ)</p>
+            <p class="text-xs text-slate-400 mt-1">รองรับรูปถ่ายบัตร, พาสปอร์ต, ทะเบียนรถ (JPG, PNG, WEBP) และ PDF (แสดงในพรีวิวและ PDF อัตโนมัติ)</p>
           </div>
 
           <div id="filePreviewGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
@@ -724,6 +836,48 @@
     const STORAGE_KEY_ADMIN_PASS = 'foreign_case_admin_pass';
     const DEFAULT_ADMIN_PASS = 'admin1234';
 
+    let THAI_PROVINCES = [
+      "กรุงเทพมหานคร", "กระบี่", "กาญจนบุรี", "กาฬสินธุ์", "กำแพงเพชร",
+      "ขอนแก่น", "จันทบุรี", "ฉะเชิงเทรา", "ชลบุรี", "ชัยนาท",
+      "ชัยภูมิ", "ชุมพร", "เชียงราย", "เชียงใหม่", "ตรัง",
+      "ตราด", "ตาก", "นครนายก", "นครปฐม", "นครพนม",
+      "นครราชสีมา", "นครศรีธรรมราช", "นครสวรรค์", "นนทบุรี", "นราธิวาส",
+      "น่าน", "บึงกาฬ", "บุรีรัมย์", "ปทุมธานี", "ประจวบคีรีขันธ์",
+      "ปราจีนบุรี", "ปัตตานี", "พระนครศรีอยุธยา", "พะเยา", "พังงา",
+      "พัทลุง", "พิจิตร", "พิษณุโลก", "เพชรบุรี", "เพชรบูรณ์",
+      "แพร่", "ภูเก็ต", "มหาสารคาม", "มุกดาหาร", "แม่ฮ่องสอน",
+      "ยโสธร", "ยะลา", "ร้อยเอ็ด", "ระนอง", "ระยอง",
+      "ราชบุรี", "ลพบุรี", "ลำปาง", "ลำพูน", "เลย",
+      "ศรีสะเกษ", "สกลนคร", "สงขลา", "สตูล", "สมุทรปราการ",
+      "สมุทรสงคราม", "สมุทรสาคร", "สระแก้ว", "สระบุรี", "สิงห์บุรี",
+      "สุโขทัย", "สุพรรณบุรี", "สุราษฎร์ธานี", "สุรินทร์", "หนองคาย",
+      "หนองบัวลำภู", "อ่างทอง", "อำนาจเจริญ", "อุดรธานี", "อุตรดิตถ์",
+      "อุทัยธานี", "อุบลราชธานี"
+    ];
+
+    const NETWORK_OPTIONS = ["AIS", "TRUE", "DTAC", "อื่นๆ"];
+    const GENDER_OPTIONS = ["ชาย", "หญิง", "อื่นๆ"];
+
+    function buildProvinceOptionsHtml(selectedVal = "") {
+      const sel = String(selectedVal || "").trim();
+      let html = `<option value="">-- เลือกจังหวัด --</option>`;
+      THAI_PROVINCES.forEach(p => {
+        html += `<option value="${escapeHtml(p)}" ${sel === p ? 'selected' : ''}>${escapeHtml(p)}</option>`;
+      });
+      if (sel && !THAI_PROVINCES.includes(sel)) {
+        html += `<option value="${escapeHtml(sel)}" selected>${escapeHtml(sel)}</option>`;
+      }
+      return html;
+    }
+
+    function populateProvinceDropdowns() {
+      const createProv = document.getElementById('fVehicleProvince');
+      if (createProv) {
+        const cur = createProv.value;
+        createProv.innerHTML = buildProvinceOptionsHtml(cur);
+      }
+    }
+
     const memoryStore = {};
     function safeGetStorage(key) {
       try {
@@ -781,6 +935,98 @@
       return "";
     }
 
+    // ==================== IMAGE HELPERS & COMPRESSION ====================
+    function isImageAttachment(f) {
+      if (!f) return false;
+      const t = String(f.type || '').toLowerCase();
+      const n = String(f.name || '').toLowerCase();
+      const ft = String(f.folderType || '').toLowerCase();
+      const u = String(f.dataUrl || f.url || '').toLowerCase();
+      return (
+        t.startsWith('image/') ||
+        ft === 'image' ||
+        u.startsWith('data:image/') ||
+        /\.(jpg|jpeg|png|webp|gif|bmp|heic|heif|jfif|svg)$/i.test(n)
+      );
+    }
+
+    function getImageDisplaySrc(f) {
+      if (!f) return '';
+      if (f.dataUrl && String(f.dataUrl).startsWith('data:')) return f.dataUrl;
+      if (f.url && String(f.url).startsWith('data:')) return f.url;
+      if (f.previewUrl && String(f.previewUrl).startsWith('data:')) return f.previewUrl;
+      return f.url || f.thumbnailUrl || '';
+    }
+
+    // ย่อและแปลงรูปภาพเป็น JPEG อัตโนมัติ (รองรับ iPhone/มือถือ และป้องกันไฟล์ใหญ่เกินไป)
+    function compressImageFileToJpeg(file, maxDim = 1280, quality = 0.82) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const rawDataUrl = e.target.result;
+          if (!file.type || !file.type.startsWith('image/')) {
+            resolve({
+              name: file.name,
+              type: file.type || 'application/octet-stream',
+              base64: rawDataUrl.split(',')[1],
+              previewUrl: rawDataUrl
+            });
+            return;
+          }
+
+          const img = new Image();
+          img.onload = () => {
+            try {
+              let w = img.width;
+              let h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w > h) {
+                  h = Math.round((h * maxDim) / w);
+                  w = maxDim;
+                } else {
+                  w = Math.round((w * maxDim) / h);
+                  h = maxDim;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+
+              const jpegDataUrl = canvas.toDataURL('image/jpeg', quality);
+              const baseName = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+              resolve({
+                name: baseName,
+                type: 'image/jpeg',
+                base64: jpegDataUrl.split(',')[1],
+                previewUrl: jpegDataUrl
+              });
+            } catch (err) {
+              resolve({
+                name: file.name,
+                type: file.type || 'image/jpeg',
+                base64: rawDataUrl.split(',')[1],
+                previewUrl: rawDataUrl
+              });
+            }
+          };
+          img.onerror = () => {
+            resolve({
+              name: file.name,
+              type: file.type || 'image/jpeg',
+              base64: rawDataUrl.split(',')[1],
+              previewUrl: rawDataUrl
+            });
+          };
+          img.src = rawDataUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
     // ==================== THAI DATE & TIME HELPERS ====================
     function toDateInputValue(val) {
       if (val === null || val === undefined) return '';
@@ -828,8 +1074,8 @@
       };
       for (const [mName, mNum] of Object.entries(thaiMonths)) {
         if (s.includes(mName)) {
-          const esc = mName.replace(/\./g, '\.');
-          const mMatch = s.match(new RegExp(`(\d{1,2})\s*${esc}\s*(\d{2,4})`));
+          const esc = mName.replace(/\./g, '\\.');
+          const mMatch = s.match(new RegExp(`(\\d{1,2})\\s*${esc}\\s*(\\d{2,4})`));
           if (mMatch) {
             const dd = mMatch[1].padStart(2, '0');
             let yr = Number(mMatch[2]);
@@ -874,7 +1120,6 @@
       const s = String(val).trim();
       if (!s || s === '-' || s.toLowerCase() === 'null') return '';
 
-      // ตัดส่วน GMT+0642 หรือ GMT+0700 ออกก่อนเพื่อกันเลข timezone ปน
       const cleaned = s.replace(/GMT[+-]\d{3,4}.*$/i, '').trim();
 
       const hm = cleaned.match(/^(\d{1,2})[:.](\d{2})(?:\s*น\.?)?/);
@@ -884,7 +1129,6 @@
         return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
       }
 
-      // จับเวลาที่ฝังอยู่ในสตริง เช่น "Sat Dec 30 1899 17:30:00" -> 17:30
       const embedded = cleaned.match(/(?:^|[\sT])(\d{1,2})[:.](\d{2})(?::\d{2})?/);
       if (embedded) {
         const h = Math.min(23, Number(embedded[1]));
@@ -975,11 +1219,33 @@
       const imgs = [];
       if (Array.isArray(rec.files)) {
         rec.files.forEach(f => {
-          const isImg = (f.type && f.type.startsWith('image/')) || /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name || '');
-          if (isImg && f.url) imgs.push(f);
+          const src = getImageDisplaySrc(f);
+          if (isImageAttachment(f) && src) {
+            imgs.push({ ...f, url: src });
+          }
         });
       }
       return imgs;
+    }
+
+    function getVehicleFullText(r) {
+      if (r.vehicleFull) return r.vehicleFull;
+      return [r.vehiclePlate, r.vehicleProvince].map(s => String(s || '').trim()).filter(Boolean).join(' ');
+    }
+
+    function getDriverContactText(r) {
+      if (r.driverContactFull) return r.driverContactFull;
+      const p = String(r.driverPhone || '').trim();
+      const n = String(r.driverNetwork || '').trim();
+      return p ? (p + (n ? ` (${n})` : '')) : '';
+    }
+
+    function getCoordinatorFullText(r) {
+      const parts = [];
+      if (r.coordinatorName) parts.push(r.coordinatorName);
+      if (r.coordinatorPosition) parts.push(`ตำแหน่ง ${r.coordinatorPosition}`);
+      if (r.coordinatorPhone) parts.push(`โทร ${r.coordinatorPhone}`);
+      return parts.join(' • ');
     }
 
     function createTileLayers(style) {
@@ -1035,6 +1301,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      populateProvinceDropdowns();
       loadLocalRecords();
       try { initDashboardMap(); } catch (e) {}
       try { initFormMap(); } catch (e) {}
@@ -1238,6 +1505,10 @@
         .then(result => {
           if (icon) icon.classList.remove('animate-spin');
           if (result && result.status === 'success' && Array.isArray(result.records)) {
+            if (Array.isArray(result.provinces) && result.provinces.length > 0) {
+              THAI_PROVINCES = result.provinces;
+              populateProvinceDropdowns();
+            }
             records = result.records;
             saveLocalRecords();
             renderAll();
@@ -1309,7 +1580,7 @@
         }
 
         if (query) {
-          const blob = `${r.name} ${r.passport} ${r.docType || ''} ${r.nationality} ${r.pickupPlace} ${r.foundPlace} ${r.unit} ${r.note} ${r.charge}`.toLowerCase();
+          const blob = `${r.name} ${r.passport} ${r.docType || ''} ${r.nationality} ${r.pickupPlace} ${r.foundPlace} ${r.unit} ${r.note} ${r.charge} ${r.caseNumber || ''} ${r.arrestWarrant || ''} ${r.victimPhone || ''} ${r.driverName || ''} ${r.driverPhone || ''} ${r.vehiclePlate || ''} ${r.vehicleProvince || ''} ${r.driverRole || ''} ${r.coordinatorName || ''} ${r.coordinatorPhone || ''}`.toLowerCase();
           if (!blob.includes(query)) return false;
         }
 
@@ -1436,6 +1707,7 @@
           ? `<img src="${imgs[0].url}" class="w-full h-24 object-cover rounded-lg mb-1.5 border border-slate-200" />`
           : '';
 
+        const vehText = getVehicleFullText(rec);
         const gmapUrl = `https://www.google.com/maps?q=${rec.lat},${rec.lng}`;
         const marker = L.marker([Number(rec.lat), Number(rec.lng)], { icon }).addTo(dashboardMarkersLayer);
         marker.bindPopup(`
@@ -1445,6 +1717,7 @@
               ${isArrest ? 'เคสจับกุมตัว' : 'เคสหายตัว'} • #${rec.id} (${escapeHtml(rec.nationality || '-')})
             </div>
             <div class="font-bold text-sm leading-tight">${escapeHtml(rec.name)}</div>
+            ${vehText ? `<div class="text-[11px] text-slate-700 font-semibold">รถ: ${escapeHtml(vehText)}</div>` : ''}
             <div class="text-xs text-slate-600">${escapeHtml(rec.foundPlace || '')}</div>
             <div class="pt-1 flex gap-1.5">
               <button type="button" onclick="openDetailModal(${rec.id})" class="flex-1 py-1.5 px-2 rounded bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">
@@ -1607,6 +1880,7 @@
             ? '— (อยู่ระหว่างติดตาม)'
             : (r.foundPlace || '—');
 
+          const vehFull = getVehicleFullText(r);
           const hasGps = r.lat != null && r.lng != null && r.lat !== '' && !isNaN(Number(r.lat));
 
           return `
@@ -1615,8 +1889,9 @@
                 <div class="flex items-center gap-2.5 min-w-0">
                   ${avatarHtml}
                   <div class="min-w-0">
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex items-center gap-1.5 flex-wrap">
                       <span class="font-display text-xs font-bold text-slate-400">#${r.id}</span>
+                      ${r.caseNumber ? `<span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[10px] font-semibold">${escapeHtml(r.caseNumber)}</span>` : ''}
                       <span class="text-xs font-bold text-sky-300">${escapeHtml(r.nationality || '-')}</span>
                       <span class="text-[11px] text-slate-400 truncate">• ${escapeHtml(r.unit || '-')}</span>
                     </div>
@@ -1628,6 +1903,7 @@
               </div>
 
               <div class="text-xs bg-slate-950/60 rounded-xl p-2.5 border border-slate-800/80 space-y-1">
+                ${(r.driverName || vehFull) ? `<div class="text-amber-200/90 truncate"><span class="text-slate-500">คนขับ/รถ:</span> ${escapeHtml(r.driverName || '-')} ${vehFull ? `(${escapeHtml(vehFull)})` : ''}</div>` : ''}
                 <div class="text-slate-300 truncate"><span class="text-slate-500">${isArrest ? 'จุดจับกุม:' : 'สถานที่:'}</span> ${escapeHtml(cleanLocation)}</div>
                 <div class="text-[11px] text-slate-400"><span class="text-slate-500">วัน-เวลา:</span> ${escapeHtml(formatThaiDateTime(r.incidentDate, r.incidentTime))}</div>
               </div>
@@ -1655,7 +1931,6 @@
             ? '<span class="px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-500/30 text-rose-300 text-[11px] font-bold">จับกุมตัว</span>'
             : '<span class="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/30 text-amber-300 text-[11px] font-bold">หายตัว</span>';
 
-          // รวมสถานะและปุ่มอัปเดตพบตัวไว้ในป้ายเดียว ลดความซ้ำซ้อน
           const statusPillCell = isArrest
             ? '<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[11px] font-semibold">ดำเนินคดี</span>'
             : (isFound
@@ -1675,10 +1950,15 @@
             ? '— (อยู่ระหว่างติดตาม)'
             : (r.foundPlace || '—');
 
+          const vehFull = getVehicleFullText(r);
+
           return `
             <tr onclick="openDetailModal(${r.id})" class="${rowAccent} cursor-pointer transition-colors">
               <td class="py-3 px-4 font-display font-bold text-slate-300">#${r.id}</td>
-              <td class="py-3 px-4 whitespace-nowrap">${typeBadge}</td>
+              <td class="py-3 px-4 whitespace-nowrap">
+                <div>${typeBadge}</div>
+                ${r.caseNumber ? `<div class="text-[11px] text-sky-300 font-semibold mt-1">${escapeHtml(r.caseNumber)}</div>` : ''}
+              </td>
               <td class="py-3 px-4">
                 <div class="flex items-center gap-3">
                   ${avatarHtml}
@@ -1689,9 +1969,9 @@
                 </div>
               </td>
               <td class="py-3 px-4 whitespace-nowrap text-slate-200">${escapeHtml(r.nationality || '-')}</td>
-              <td class="py-3 px-4 max-w-[180px]">
-                <div class="truncate text-slate-300">${escapeHtml(r.pickupPlace || '-')}</div>
-                <div class="text-[11px] text-slate-500">${escapeHtml(formatThaiDateTime(r.pickupDate, r.pickupTime))}</div>
+              <td class="py-3 px-4 max-w-[200px]">
+                <div class="truncate text-slate-200 font-medium">${escapeHtml(r.driverName || '-')}</div>
+                <div class="text-[11px] text-amber-300/90 truncate">${escapeHtml(vehFull || r.pickupPlace || '-')}</div>
               </td>
               <td class="py-3 px-4 max-w-[220px]">
                 <div class="truncate text-slate-200">${escapeHtml(cleanLocation)}</div>
@@ -1809,25 +2089,20 @@
       ta.value = cur ? `${cur}, ${text}` : text;
     }
 
-    function handleProfilePhotoSelected(fileList) {
+    async function handleProfilePhotoSelected(fileList) {
       if (!fileList || fileList.length === 0) return;
-      const file = fileList[0];
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const dataUrl = e.target.result;
-        profilePhotoFile = {
-          name: 'Profile_' + file.name,
-          type: file.type || 'image/jpeg',
-          base64: dataUrl.split(',')[1],
-          previewUrl: dataUrl
-        };
-        const img = document.getElementById('profilePhotoPreview');
-        img.src = dataUrl;
-        img.classList.remove('hidden');
-        document.getElementById('profilePhotoPlaceholder').classList.add('hidden');
-        document.getElementById('btnRemoveProfilePhoto').classList.remove('hidden');
+      const compressed = await compressImageFileToJpeg(fileList[0], 1280, 0.85);
+      profilePhotoFile = {
+        name: 'Profile_' + compressed.name,
+        type: compressed.type,
+        base64: compressed.base64,
+        previewUrl: compressed.previewUrl
       };
-      reader.readAsDataURL(file);
+      const img = document.getElementById('profilePhotoPreview');
+      img.src = compressed.previewUrl;
+      img.classList.remove('hidden');
+      document.getElementById('profilePhotoPlaceholder').classList.add('hidden');
+      document.getElementById('btnRemoveProfilePhoto').classList.remove('hidden');
     }
 
     function clearProfilePhoto() {
@@ -1862,21 +2137,13 @@
       });
     }
 
-    function handleFilesSelected(fileList) {
-      Array.from(fileList).forEach(file => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const dataUrl = e.target.result;
-          selectedFiles.push({
-            name: file.name,
-            type: file.type,
-            base64: dataUrl.split(',')[1],
-            previewUrl: dataUrl
-          });
-          renderFilePreviews();
-        };
-        reader.readAsDataURL(file);
-      });
+    async function handleFilesSelected(fileList) {
+      const arr = Array.from(fileList || []);
+      for (const file of arr) {
+        const processed = await compressImageFileToJpeg(file, 1280, 0.82);
+        selectedFiles.push(processed);
+      }
+      renderFilePreviews();
     }
 
     function removeSelectedFile(idx) {
@@ -1887,7 +2154,7 @@
     function renderFilePreviews() {
       const grid = document.getElementById('filePreviewGrid');
       grid.innerHTML = selectedFiles.map((f, idx) => {
-        const isImg = f.type && f.type.startsWith('image/');
+        const isImg = isImageAttachment(f);
         return `
           <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-slate-900 border border-slate-700">
             <div class="flex items-center gap-2.5 min-w-0">
@@ -1932,6 +2199,11 @@
       const rawPlace = document.getElementById('fFoundPlace').value.trim();
       const cleanPlace = (type === 'missing' && foundStatus === 0 && rawPlace === 'ยังไม่พบตัว') ? '' : rawPlace;
 
+      const plate = document.getElementById('fVehiclePlate').value.trim();
+      const province = document.getElementById('fVehicleProvince').value.trim();
+      const dPhone = document.getElementById('fDriverPhone').value.trim();
+      const dNet = document.getElementById('fDriverNetwork').value.trim();
+
       const nextId = records.length > 0 ? Math.max(...records.map(r => Number(r.id) || 0)) + 1 : 1;
       const newRecord = {
         id: nextId,
@@ -1951,6 +2223,23 @@
         unit: document.getElementById('fUnit').value.trim(),
         lat: latVal !== '' ? parseFloat(latVal) : null,
         lng: lngVal !== '' ? parseFloat(lngVal) : null,
+        caseNumber: document.getElementById('fCaseNumber').value.trim(),
+        arrestWarrant: document.getElementById('fArrestWarrant').value.trim(),
+        victimGender: document.getElementById('fVictimGender').value,
+        victimPhone: document.getElementById('fVictimPhone').value.trim(),
+        driverName: document.getElementById('fDriverName').value.trim(),
+        driverGender: document.getElementById('fDriverGender').value,
+        driverAddress: document.getElementById('fDriverAddress').value.trim(),
+        driverPhone: dPhone,
+        driverNetwork: dNet,
+        driverContactFull: dPhone ? (dPhone + (dNet ? ` (${dNet})` : '')) : '',
+        vehiclePlate: plate,
+        vehicleProvince: province,
+        vehicleFull: [plate, province].filter(Boolean).join(' '),
+        driverRole: document.getElementById('fDriverRole').value.trim(),
+        coordinatorName: document.getElementById('fCoordinatorName').value.trim(),
+        coordinatorPosition: document.getElementById('fCoordinatorPosition').value.trim(),
+        coordinatorPhone: document.getElementById('fCoordinatorPhone').value.trim(),
         files: combinedFiles
       };
 
@@ -2080,30 +2369,31 @@
 
       const allFiles = Array.isArray(rec.files) ? rec.files : [];
       const imageEntries = allFiles
-        .map((f, idx) => ({ ...f, origIdx: idx }))
-        .filter(f => (f.type && f.type.startsWith('image/')) || /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name || ''));
+        .map((f, idx) => ({ ...f, origIdx: idx, displaySrc: getImageDisplaySrc(f) }))
+        .filter(f => isImageAttachment(f) && f.displaySrc);
       const primaryImage = imageEntries.length > 0 ? imageEntries[0] : null;
       const hasCoords = rec.lat !== null && rec.lng !== null && rec.lat !== '' && rec.lng !== '' && !isNaN(Number(rec.lat)) && !isNaN(Number(rec.lng));
 
       const portraitSlotHtml = primaryImage
-        ? `<div onclick="openMediaViewer(${primaryImage.origIdx})" class="group relative h-52 sm:h-56 rounded-2xl overflow-hidden border-2 ${isArrest ? 'border-rose-500/40' : 'border-amber-500/40'} bg-slate-900 cursor-pointer shadow-xl">
-            <img src="${primaryImage.url}" class="w-full h-full object-cover" />
+        ? `<div onclick="openMediaViewer(${primaryImage.origIdx})" class="group relative h-52 sm:h-60 rounded-2xl overflow-hidden border-2 ${isArrest ? 'border-rose-500/40' : 'border-amber-500/40'} bg-slate-900 cursor-pointer shadow-xl">
+            <img src="${primaryImage.displaySrc}" class="w-full h-full object-cover" />
             <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent flex items-end justify-between p-3">
               <span class="text-[11px] font-semibold text-white truncate">${escapeHtml(primaryImage.name)}</span>
               <span class="px-2 py-0.5 rounded bg-sky-500/90 text-slate-950 text-[10px] font-bold shrink-0">ขยายดูรูป ↗</span>
             </div>
           </div>`
-        : `<div class="h-52 sm:h-56 rounded-2xl border-2 border-dashed border-slate-700/80 bg-slate-900/60 flex flex-col items-center justify-center text-center p-4">
+        : `<div class="h-52 sm:h-60 rounded-2xl border-2 border-dashed border-slate-700/80 bg-slate-900/60 flex flex-col items-center justify-center text-center p-4">
             <span class="text-xs font-semibold text-slate-400">ยังไม่มีรูปถ่ายบุคคล</span>
           </div>`;
 
       const filesHtml = allFiles.length > 0
         ? `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mt-2.5">
             ${allFiles.map((f, i) => {
-              const isImg = (f.type && f.type.startsWith('image/')) || /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name || '');
-              return isImg
+              const isImg = isImageAttachment(f);
+              const imgSrc = getImageDisplaySrc(f);
+              return (isImg && imgSrc)
                 ? `<div onclick="openMediaViewer(${i})" class="group relative rounded-xl overflow-hidden border border-slate-700/80 bg-slate-900 cursor-pointer shadow-md hover:border-sky-400/60 transition">
-                    <img src="${f.url}" class="w-full h-32 object-cover" />
+                    <img src="${imgSrc}" class="w-full h-32 object-cover" />
                     <div class="p-2 text-[11px] text-slate-200 truncate bg-slate-950/85">${escapeHtml(f.name)}</div>
                   </div>`
                 : `<div onclick="openMediaViewer(${i})" class="flex flex-col justify-between p-3 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 cursor-pointer transition">
@@ -2116,7 +2406,7 @@
             }).join('')}
           </div>`
         : `<div class="mt-2 p-4 rounded-xl border border-dashed border-slate-800 bg-slate-900/40 text-center text-xs text-slate-500">
-            ยังไม่มีไฟล์ภาพถ่ายเหตุการณ์หรือเอกสารแนบในรายการนี้
+            ยังไม่มีไฟล์ภาพถ่ายบัตร เหตุการณ์ หรือเอกสารแนบในรายการนี้
           </div>`;
 
       const statusPill = isArrest
@@ -2129,13 +2419,17 @@
         ? '— (อยู่ระหว่างติดตาม)'
         : (rec.foundPlace || '—');
 
+      const vehFull = getVehicleFullText(rec);
+      const driverContact = getDriverContactText(rec);
+      const coordFull = getCoordinatorFullText(rec);
+
       document.getElementById('modalBodyContent').innerHTML = `
         <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
           <div class="md:col-span-4">${portraitSlotHtml}</div>
           <div class="md:col-span-8 flex flex-col justify-between gap-3">
             <div class="glass-subcard p-4 rounded-2xl flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span class="text-[11px] uppercase tracking-wider text-slate-400">ชื่อ - นามสกุล</span>
+                <span class="text-[11px] uppercase tracking-wider text-slate-400">ชื่อ - นามสกุล ชาวต่างชาติ / ผู้เสียหาย</span>
                 <div class="text-lg font-bold text-white mt-0.5">${escapeHtml(rec.name)}</div>
               </div>
               <div>${statusPill}</div>
@@ -2143,19 +2437,47 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div class="glass-subcard p-3.5 rounded-xl">
-                <span class="text-slate-400">หมายเลข Passport / สัญชาติ</span>
-                <div class="text-sm font-bold text-white font-display mt-1">${escapeHtml(rec.passport || '-')} • <span class="font-sans text-sky-300">${escapeHtml(rec.nationality || '-')}</span></div>
+                <span class="text-slate-400">เลขคดี / หมายจับ</span>
+                <div class="text-sm font-bold text-sky-300 mt-1">${escapeHtml(rec.caseNumber || 'ไม่ระบุเลขคดี')}</div>
+                <div class="text-[11px] text-rose-300 mt-0.5">${escapeHtml(rec.arrestWarrant || 'ไม่มีหมายจับ')}</div>
               </div>
               <div class="glass-subcard p-3.5 rounded-xl">
                 <span class="text-slate-400">หน่วยรับผิดชอบ</span>
-                <div class="text-sm font-bold text-sky-300 mt-1">${escapeHtml(rec.unit || '-')}</div>
+                <div class="text-sm font-bold text-white mt-1">${escapeHtml(rec.unit || '-')}</div>
               </div>
             </div>
 
-            <div class="glass-subcard p-3.5 rounded-xl text-xs">
-              <span class="text-slate-400 font-semibold">หมายเหตุ / พฤติการณ์:</span>
-              <span class="text-slate-100 ml-1">${escapeHtml(rec.note || '-')}</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="glass-subcard p-3.5 rounded-xl">
+                <span class="text-slate-400">เอกสารประจำตัว / สัญชาติ</span>
+                <div class="text-sm font-bold text-white font-display mt-1">${escapeHtml(rec.passport || '-')} • <span class="font-sans text-sky-300">${escapeHtml(rec.nationality || '-')}</span></div>
+              </div>
+              <div class="glass-subcard p-3.5 rounded-xl">
+                <span class="text-slate-400">เพศ / เบอร์ผู้เสียหาย</span>
+                <div class="text-sm font-bold text-white mt-1">${escapeHtml(rec.victimGender || '-')} • <span class="font-display text-emerald-300">${escapeHtml(rec.victimPhone || '-')}</span></div>
+              </div>
             </div>
+          </div>
+        </div>
+
+        <!-- กล่องข้อมูลผู้ขับขี่รถยนต์ ยานพาหนะ และผู้ประสานงาน -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 text-xs">
+          <div class="md:col-span-7 glass-subcard p-4 rounded-2xl space-y-2 border-l-4 border-l-sky-500">
+            <div class="font-bold text-sky-300 uppercase tracking-wider">ข้อมูลผู้ขับขี่รถยนต์ & ยานพาหนะ</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div><span class="text-slate-400">ผู้ขับขี่:</span> <span class="text-white font-semibold">${escapeHtml(rec.driverName || '-')}</span> ${rec.driverGender ? `<span class="text-slate-300">(${escapeHtml(rec.driverGender)})</span>` : ''}</div>
+              <div><span class="text-slate-400">เบอร์โทร/เครือข่าย:</span> <span class="text-emerald-300 font-display font-semibold">${escapeHtml(driverContact || '-')}</span></div>
+              <div><span class="text-slate-400">ยานพาหนะ:</span> <span class="text-amber-300 font-bold">${escapeHtml(vehFull || '-')}</span></div>
+              <div><span class="text-slate-400">หน้าที่คนขับ:</span> <span class="text-white">${escapeHtml(rec.driverRole || '-')}</span></div>
+            </div>
+            <div><span class="text-slate-400">ที่อยู่ผู้ขับขี่:</span> <span class="text-slate-200">${escapeHtml(rec.driverAddress || '-')}</span></div>
+          </div>
+
+          <div class="md:col-span-5 glass-subcard p-4 rounded-2xl space-y-2 border-l-4 border-l-indigo-500">
+            <div class="font-bold text-indigo-300 uppercase tracking-wider">ข้อมูลผู้ประสานงาน</div>
+            <div><span class="text-slate-400">ชื่อผู้ประสานงาน:</span> <span class="text-white font-semibold">${escapeHtml(rec.coordinatorName || '-')}</span></div>
+            <div><span class="text-slate-400">ตำแหน่ง / สังกัด:</span> <span class="text-slate-200">${escapeHtml(rec.coordinatorPosition || '-')}</span></div>
+            <div><span class="text-slate-400">เบอร์โทรติดต่อ:</span> <span class="text-emerald-300 font-display font-semibold">${escapeHtml(rec.coordinatorPhone || '-')}</span></div>
           </div>
         </div>
 
@@ -2174,6 +2496,11 @@
           </div>
         </div>
 
+        <div class="glass-subcard p-3.5 rounded-xl text-xs">
+          <span class="text-slate-400 font-semibold">หมายเหตุ / พฤติการณ์:</span>
+          <span class="text-slate-100 ml-1">${escapeHtml(rec.note || '-')}</span>
+        </div>
+
         ${rec.charge ? `
           <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs">
             <div class="font-bold text-rose-300 mb-1">ข้อกล่าวหา</div>
@@ -2184,7 +2511,7 @@
         <div class="glass-subcard p-4 rounded-2xl">
           <div class="font-bold text-white text-xs flex items-center gap-2">
             <span class="w-2 h-2 rounded-full bg-sky-400"></span>
-            ช่องแสดงรูปภาพและหลักฐานเอกสารแนบ (${allFiles.length} ไฟล์)
+            ช่องแสดงรูปถ่ายบัตร ภาพเหตุการณ์ และหลักฐานเอกสารแนบ (${allFiles.length} ไฟล์)
           </div>
           ${filesHtml}
         </div>
@@ -2251,6 +2578,9 @@
       const incidentDateIso = toDateInputValue(r.incidentDate) || '';
       const incidentTimeVal = toTimeInputValue(r.incidentTime) || '';
 
+      const buildGenderOptions = (cur) => `<option value="">-- เลือก --</option>` + GENDER_OPTIONS.map(g => `<option value="${g}" ${cur === g ? 'selected' : ''}>${g}</option>`).join('');
+      const buildNetworkOptions = (cur) => `<option value="">เครือข่าย</option>` + NETWORK_OPTIONS.map(n => `<option value="${n}" ${cur === n ? 'selected' : ''}>${n}</option>`).join('');
+
       document.getElementById('modalBodyContent').innerHTML = `
         <form id="editRecordForm" onsubmit="saveEditedRecord(event)" class="space-y-4 text-xs">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2270,25 +2600,98 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div class="sm:col-span-2">
-              <label class="block font-semibold text-slate-300 mb-1">ชื่อ - นามสกุล *</label>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div class="sm:col-span-6">
+              <label class="block font-semibold text-slate-300 mb-1">ชื่อ - นามสกุล ชาวต่างชาติ / ผู้เสียหาย *</label>
               <input id="editName" type="text" required value="${escapeHtml(r.name || '')}" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
             </div>
-            <div>
-              <label class="block font-semibold text-slate-300 mb-1">สัญชาติ</label>
-              <input id="editNationality" type="text" value="${escapeHtml(r.nationality || '')}" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+            <div class="sm:col-span-3">
+              <label class="block font-semibold text-slate-300 mb-1">เพศผู้เสียหาย</label>
+              <select id="editVictimGender" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+                ${buildGenderOptions(r.victimGender || '')}
+              </select>
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block font-semibold text-slate-300 mb-1">เบอร์ผู้เสียหาย</label>
+              <input id="editVictimPhone" type="tel" value="${escapeHtml(r.victimPhone || '')}" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-display" />
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label class="block font-semibold text-slate-300 mb-1">หมายเลข Passport / เอกสาร</label>
               <input id="editPassport" type="text" value="${escapeHtml(r.passport || '')}" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-display" />
             </div>
             <div>
+              <label class="block font-semibold text-slate-300 mb-1">สัญชาติ</label>
+              <input id="editNationality" type="text" value="${escapeHtml(r.nationality || '')}" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+            </div>
+            <div>
               <label class="block font-semibold text-slate-300 mb-1">หน่วยรับผิดชอบ *</label>
               <input id="editUnit" type="text" required value="${escapeHtml(r.unit || '')}" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-sky-300 mb-1">เลขคดี</label>
+              <input id="editCaseNumber" type="text" value="${escapeHtml(r.caseNumber || '')}" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+            </div>
+            <div>
+              <label class="block font-semibold text-rose-300 mb-1">หมายจับ</label>
+              <input id="editArrestWarrant" type="text" value="${escapeHtml(r.arrestWarrant || '')}" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+            </div>
+          </div>
+
+          <!-- แก้ไขข้อมูลผู้ขับขี่ ยานพาหนะ และผู้ประสานงาน -->
+          <div class="glass-subcard p-3.5 rounded-xl space-y-3 border-l-4 border-l-sky-500">
+            <div class="font-bold text-sky-300">ข้อมูลผู้ขับขี่รถยนต์ ยานพาหนะ และผู้ประสานงาน</div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div class="sm:col-span-5">
+                <label class="block text-slate-400 mb-1">ผู้ขับขี่รถยนต์</label>
+                <input id="editDriverName" type="text" value="${escapeHtml(r.driverName || '')}" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-slate-400 mb-1">เพศ</label>
+                <select id="editDriverGender" class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+                  ${buildGenderOptions(r.driverGender || '')}
+                </select>
+              </div>
+              <div class="sm:col-span-5">
+                <label class="block text-slate-400 mb-1">เบอร์โทร & เครือข่าย</label>
+                <div class="grid grid-cols-12 gap-1.5">
+                  <input id="editDriverPhone" type="tel" value="${escapeHtml(r.driverPhone || '')}" class="col-span-7 px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-display" />
+                  <select id="editDriverNetwork" class="col-span-5 px-2 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+                    ${buildNetworkOptions(r.driverNetwork || '')}
+                  </select>
+                </div>
+              </div>
+              <div class="sm:col-span-12">
+                <label class="block text-slate-400 mb-1">ที่อยู่ผู้ขับขี่</label>
+                <input id="editDriverAddress" type="text" value="${escapeHtml(r.driverAddress || '')}" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+              </div>
+              <div class="sm:col-span-7">
+                <label class="block text-amber-300 mb-1">ยานพาหนะที่ขับ (เลขทะเบียน + จังหวัดเต็ม)</label>
+                <div class="grid grid-cols-12 gap-1.5">
+                  <input id="editVehiclePlate" type="text" value="${escapeHtml(r.vehiclePlate || '')}" placeholder="1กท2566" class="col-span-6 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-display" />
+                  <select id="editVehicleProvince" class="col-span-6 px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+                    ${buildProvinceOptionsHtml(r.vehicleProvince || '')}
+                  </select>
+                </div>
+              </div>
+              <div class="sm:col-span-5">
+                <label class="block text-slate-400 mb-1">หน้าที่คนขับ</label>
+                <input id="editDriverRole" type="text" list="driverRoleOptions" value="${escapeHtml(r.driverRole || '')}" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-800">
+              <div class="font-bold text-indigo-300 mb-2">ผู้ประสานงาน (ชื่อ - ตำแหน่ง - เบอร์โทร)</div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input id="editCoordinatorName" type="text" value="${escapeHtml(r.coordinatorName || '')}" placeholder="ชื่อผู้ประสานงาน" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+                <input id="editCoordinatorPosition" type="text" value="${escapeHtml(r.coordinatorPosition || '')}" placeholder="ตำแหน่ง / สังกัด" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+                <input id="editCoordinatorPhone" type="tel" value="${escapeHtml(r.coordinatorPhone || '')}" placeholder="เบอร์โทร" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-display" />
+              </div>
             </div>
           </div>
 
@@ -2361,11 +2764,11 @@
           </div>
 
           <div class="glass-subcard p-3.5 rounded-xl space-y-3">
-            <div class="font-bold text-sky-300">ไฟล์แนบปัจจุบัน / เพิ่มไฟล์ใหม่</div>
+            <div class="font-bold text-sky-300">ไฟล์แนบปัจจุบัน / เพิ่มรูปถ่ายบัตรหรือไฟล์ใหม่</div>
             <div id="editFilesList" class="space-y-2"></div>
             <div onclick="document.getElementById('editFileInput').click()" class="border-2 border-dashed border-slate-700 hover:border-sky-500/60 bg-slate-900/40 hover:bg-slate-900/80 rounded-xl p-4 text-center cursor-pointer transition-all">
               <input id="editFileInput" type="file" multiple accept="image/*,application/pdf" onchange="handleEditFilesSelected(this.files)" class="hidden" />
-              <p class="text-xs font-semibold text-white">คลิกเพื่อเพิ่มรูปภาพหรือ PDF</p>
+              <p class="text-xs font-semibold text-white">คลิกเพื่อเพิ่มรูปถ่ายบัตร ภาพถ่าย หรือ PDF</p>
             </div>
           </div>
 
@@ -2392,17 +2795,17 @@
       const container = document.getElementById('editFilesList');
       if (!container) return;
       const all = [
-        ...editExistingFiles.map((f, i) => ({...f, _src: 'existing', _idx: i})),
-        ...editNewFiles.map((f, i) => ({...f, _src: 'new', _idx: i, previewUrl: f.previewUrl || f.url}))
+        ...editExistingFiles.map((f, i) => ({...f, _src: 'existing', _idx: i, displaySrc: getImageDisplaySrc(f)})),
+        ...editNewFiles.map((f, i) => ({...f, _src: 'new', _idx: i, displaySrc: f.previewUrl || f.url}))
       ];
       if (all.length === 0) {
         container.innerHTML = '<p class="text-[11px] text-slate-500">ยังไม่มีไฟล์แนบ</p>';
         return;
       }
       container.innerHTML = all.map((f) => {
-        const isImg = (f.type && f.type.startsWith('image/')) || /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name || '');
-        const thumb = isImg && (f.previewUrl || f.url)
-          ? `<img src="${f.previewUrl || f.url}" class="w-10 h-10 rounded-lg object-cover border border-slate-700 shrink-0" />`
+        const isImg = isImageAttachment(f);
+        const thumb = isImg && f.displaySrc
+          ? `<img src="${f.displaySrc}" class="w-10 h-10 rounded-lg object-cover border border-slate-700 shrink-0" />`
           : `<div class="w-10 h-10 rounded-lg bg-rose-500/20 border border-rose-500/30 text-rose-300 flex items-center justify-center font-display font-bold text-[10px] shrink-0">PDF</div>`;
         return `
           <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-900 border border-slate-700">
@@ -2416,22 +2819,16 @@
       }).join('');
     }
 
-    function handleEditFilesSelected(fileList) {
-      Array.from(fileList || []).forEach(file => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const dataUrl = e.target.result;
-          editNewFiles.push({
-            name: file.name,
-            type: file.type,
-            base64: dataUrl.split(',')[1],
-            previewUrl: dataUrl,
-            url: dataUrl
-          });
-          renderEditFilesList();
-        };
-        reader.readAsDataURL(file);
-      });
+    async function handleEditFilesSelected(fileList) {
+      const arr = Array.from(fileList || []);
+      for (const file of arr) {
+        const processed = await compressImageFileToJpeg(file, 1280, 0.82);
+        editNewFiles.push({
+          ...processed,
+          url: processed.previewUrl
+        });
+      }
+      renderEditFilesList();
       const inp = document.getElementById('editFileInput');
       if (inp) inp.value = '';
     }
@@ -2456,6 +2853,11 @@
       const rawPlace = document.getElementById('editFoundPlace').value.trim();
       const cleanPlace = (typeVal === 'missing' && foundStatusVal === 0 && rawPlace === 'ยังไม่พบตัว') ? '' : rawPlace;
 
+      const plate = document.getElementById('editVehiclePlate').value.trim();
+      const province = document.getElementById('editVehicleProvince').value.trim();
+      const dPhone = document.getElementById('editDriverPhone').value.trim();
+      const dNet = document.getElementById('editDriverNetwork').value.trim();
+
       const mergedFiles = [
         ...editExistingFiles,
         ...editNewFiles.map(f => ({
@@ -2474,6 +2876,23 @@
         nationality: document.getElementById('editNationality').value.trim(),
         passport: document.getElementById('editPassport').value.trim(),
         unit: document.getElementById('editUnit').value.trim(),
+        caseNumber: document.getElementById('editCaseNumber').value.trim(),
+        arrestWarrant: document.getElementById('editArrestWarrant').value.trim(),
+        victimGender: document.getElementById('editVictimGender').value,
+        victimPhone: document.getElementById('editVictimPhone').value.trim(),
+        driverName: document.getElementById('editDriverName').value.trim(),
+        driverGender: document.getElementById('editDriverGender').value,
+        driverAddress: document.getElementById('editDriverAddress').value.trim(),
+        driverPhone: dPhone,
+        driverNetwork: dNet,
+        driverContactFull: dPhone ? (dPhone + (dNet ? ` (${dNet})` : '')) : '',
+        vehiclePlate: plate,
+        vehicleProvince: province,
+        vehicleFull: [plate, province].filter(Boolean).join(' '),
+        driverRole: document.getElementById('editDriverRole').value.trim(),
+        coordinatorName: document.getElementById('editCoordinatorName').value.trim(),
+        coordinatorPosition: document.getElementById('editCoordinatorPosition').value.trim(),
+        coordinatorPhone: document.getElementById('editCoordinatorPhone').value.trim(),
         pickupDate: document.getElementById('editPickupDate').value.trim(),
         pickupTime: document.getElementById('editPickupTime').value.trim(),
         pickupPlace: document.getElementById('editPickupPlace').value.trim(),
@@ -2554,12 +2973,13 @@
       document.getElementById('mediaModalTitle').textContent = f.name;
       const container = document.getElementById('mediaModalContainer');
 
-      const isImg = (f.type && f.type.startsWith('image/')) || /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name || '');
-      if (isImg) {
+      const isImg = isImageAttachment(f);
+      const imgSrc = getImageDisplaySrc(f);
+      if (isImg && imgSrc) {
         container.innerHTML = `
           <div class="flex flex-col items-center gap-3 w-full">
-            <img src="${f.url}" class="max-w-full max-h-[75vh] rounded-xl shadow-2xl object-contain" />
-            <a href="${f.url}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-sky-500 text-slate-950 text-xs font-bold">เปิดรูปขนาดเต็มในเบราว์เซอร์ ↗</a>
+            <img src="${imgSrc}" class="max-w-full max-h-[75vh] rounded-xl shadow-2xl object-contain" />
+            ${f.previewUrl ? `<a href="${f.previewUrl}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-sky-500 text-slate-950 text-xs font-bold">เปิดใน Google Drive ↗</a>` : ''}
           </div>
         `;
       } else {
@@ -2621,9 +3041,8 @@
       const oldText = btn.textContent;
       btn.disabled = true;
       btn.textContent = 'กำลังสร้าง PDF...';
-      showToast('กำลังจัดหน้า A4 1 หน้า กรุณารอสักครู่...');
+      showToast('กำลังจัดหน้า A4 กรุณารอสักครู่...');
 
-      // สร้างกล่องชั่วคราวขนาด A4 มาตรฐานนอก Modal เพื่อไม่ให้ติดข้อจำกัดความสูงบนมือถือ/iOS Safari (แก้ปัญหาหน้า 2 ขาวเปล่า)
       const sourceEl = document.getElementById('reportPaperSheet');
       const cloneWrapper = document.createElement('div');
       cloneWrapper.style.position = 'fixed';
@@ -2669,30 +3088,40 @@
         });
     }
 
+    // ดึงรูปเป็น Base64 Data URI จาก Code.gs (action=getImage / getImageDataUrlFromDrive) เพื่อให้ติดใน PDF 100%
     function resolveDriveImageForPdf(fileObj) {
       return new Promise((resolve) => {
         if (!fileObj) return resolve('');
-        const rawUrl = String(fileObj.url || fileObj.previewUrl || '');
-        if (rawUrl.startsWith('data:')) return resolve(rawUrl);
+        const directSrc = getImageDisplaySrc(fileObj);
+        if (directSrc && directSrc.startsWith('data:')) return resolve(directSrc);
 
         const fileId = fileObj.fileId || '';
-        if (!fileId) return resolve('');
+        if (!fileId) return resolve(directSrc || '');
 
         if (hasGasScriptBridge()) {
           google.script.run
-            .withSuccessHandler((res) => resolve(res && res.dataUrl ? res.dataUrl : ''))
-            .withFailureHandler(() => resolve(''))
-            .getDriveImageAsDataUrl(fileId);
+            .withSuccessHandler((dataUrl) => {
+              if (typeof dataUrl === 'string' && dataUrl.startsWith('data:')) return resolve(dataUrl);
+              if (dataUrl && dataUrl.dataUrl) return resolve(dataUrl.dataUrl);
+              resolve(directSrc || '');
+            })
+            .withFailureHandler(() => resolve(directSrc || ''))
+            .getImageDataUrlFromDrive(fileId, directSrc || '');
           return;
         }
 
         const gasUrl = getActiveGasUrl();
-        if (!gasUrl) return resolve('');
+        if (!gasUrl) return resolve(directSrc || '');
 
-        fetch(`${gasUrl}${gasUrl.includes('?') ? '&' : '?'}action=getImageBase64&fileId=${encodeURIComponent(fileId)}`)
+        fetch(`${gasUrl}${gasUrl.includes('?') ? '&' : '?'}action=getImage&fileId=${encodeURIComponent(fileId)}`)
           .then(r => r.json())
-          .then(res => resolve(res && res.dataUrl ? res.dataUrl : ''))
-          .catch(() => resolve(''));
+          .then(res => {
+            if (res && res.dataUrl && String(res.dataUrl).startsWith('data:')) {
+              return resolve(res.dataUrl);
+            }
+            resolve(directSrc || '');
+          })
+          .catch(() => resolve(directSrc || ''));
       });
     }
 
@@ -2702,30 +3131,30 @@
         <div style="font-family:'Sarabun',sans-serif; color:#0f172a;">
           <h2 style="margin:0 0 4px 0; font-size:17px; font-weight:bold;">รายงานสรุปข้อมูลชาวต่างชาติ (เคสหายตัว / เคสจับกุมตัว)</h2>
           <p style="margin:0 0 12px 0; font-size:11.5px; color:#475569;">พิมพ์เมื่อ: ${nowThai.thaiDisplay} • รวมทั้งหมด ${records.length} รายการ</p>
-          <table style="width:100%; border-collapse:collapse; font-size:10.5px;">
+          <table style="width:100%; border-collapse:collapse; font-size:10px;">
             <thead>
               <tr style="background:#f1f5f9;">
-                <th style="border:1px solid #cbd5e1; padding:5px;">ลำดับ</th>
-                <th style="border:1px solid #cbd5e1; padding:5px;">ประเภท</th>
-                <th style="border:1px solid #cbd5e1; padding:5px;">ชื่อ - นามสกุล</th>
-                <th style="border:1px solid #cbd5e1; padding:5px;">Passport</th>
-                <th style="border:1px solid #cbd5e1; padding:5px;">สัญชาติ</th>
-                <th style="border:1px solid #cbd5e1; padding:5px;">สถานที่พบตัว / จับกุม</th>
-                <th style="border:1px solid #cbd5e1; padding:5px;">วัน-เวลา</th>
-                <th style="border:1px solid #cbd5e1; padding:5px;">หน่วยรับผิดชอบ</th>
+                <th style="border:1px solid #cbd5e1; padding:4px;">ลำดับ</th>
+                <th style="border:1px solid #cbd5e1; padding:4px;">ประเภท / เลขคดี</th>
+                <th style="border:1px solid #cbd5e1; padding:4px;">ชื่อ - นามสกุล (ผู้เสียหาย)</th>
+                <th style="border:1px solid #cbd5e1; padding:4px;">เอกสาร / สัญชาติ</th>
+                <th style="border:1px solid #cbd5e1; padding:4px;">ผู้ขับขี่ / ทะเบียนรถ</th>
+                <th style="border:1px solid #cbd5e1; padding:4px;">สถานที่พบตัว / จับกุม</th>
+                <th style="border:1px solid #cbd5e1; padding:4px;">วัน-เวลา</th>
+                <th style="border:1px solid #cbd5e1; padding:4px;">หน่วยรับผิดชอบ</th>
               </tr>
             </thead>
             <tbody>
               ${records.map(r => `
                 <tr>
-                  <td style="border:1px solid #cbd5e1; padding:5px; text-align:center;">${r.id}</td>
-                  <td style="border:1px solid #cbd5e1; padding:5px;">${r.type === 'arrest' ? 'จับกุมตัว' : 'หายตัว'}</td>
-                  <td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(r.name)}</td>
-                  <td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(r.passport || '-')}</td>
-                  <td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(r.nationality || '-')}</td>
-                  <td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(r.foundPlace || (Number(r.foundStatus) === 1 ? 'พบตัวแล้ว' : 'ยังไม่พบตัว'))}</td>
-                  <td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(formatThaiDateTime(r.incidentDate, r.incidentTime))}</td>
-                  <td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(r.unit || '-')}</td>
+                  <td style="border:1px solid #cbd5e1; padding:4px; text-align:center;">${r.id}</td>
+                  <td style="border:1px solid #cbd5e1; padding:4px;">${r.type === 'arrest' ? 'จับกุมตัว' : 'หายตัว'}${r.caseNumber ? `<br/>(${escapeHtml(r.caseNumber)})` : ''}</td>
+                  <td style="border:1px solid #cbd5e1; padding:4px;">${escapeHtml(r.name)}${r.victimPhone ? `<br/>โทร: ${escapeHtml(r.victimPhone)}` : ''}</td>
+                  <td style="border:1px solid #cbd5e1; padding:4px;">${escapeHtml(r.passport || '-')}<br/>${escapeHtml(r.nationality || '-')}</td>
+                  <td style="border:1px solid #cbd5e1; padding:4px;">${escapeHtml(r.driverName || '-')}${getVehicleFullText(r) ? `<br/>รถ: ${escapeHtml(getVehicleFullText(r))}` : ''}</td>
+                  <td style="border:1px solid #cbd5e1; padding:4px;">${escapeHtml(r.foundPlace || (Number(r.foundStatus) === 1 ? 'พบตัวแล้ว' : 'ยังไม่พบตัว'))}</td>
+                  <td style="border:1px solid #cbd5e1; padding:4px;">${escapeHtml(formatThaiDateTime(r.incidentDate, r.incidentTime))}</td>
+                  <td style="border:1px solid #cbd5e1; padding:4px;">${escapeHtml(r.unit || '-')}</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -2747,29 +3176,59 @@
       const statusBg = isArrest ? '#fee2e2' : (isFound ? '#dcfce7' : '#fef3c7');
       const statusColor = isArrest ? '#991b1b' : (isFound ? '#166534' : '#92400e');
 
-      showToast('กำลังจัดเตรียมใบประวัติ A4...');
+      showToast('กำลังจัดเตรียมใบประวัติและรูปภาพแนบ...');
       const imgFiles = getRecordImages(r);
-      const photoSrc = imgFiles.length > 0 ? await resolveDriveImageForPdf(imgFiles[0]) : '';
+      const resolvedImages = [];
+      for (const imgObj of imgFiles) {
+        const src = await resolveDriveImageForPdf(imgObj);
+        if (src) {
+          resolvedImages.push({ name: imgObj.name || 'รูปภาพประกอบ', src });
+        }
+      }
+
+      const photoSrc = resolvedImages.length > 0 ? resolvedImages[0].src : '';
+      const extraCardImages = resolvedImages.length > 1 ? resolvedImages.slice(1) : [];
+
       const allFiles = Array.isArray(r.files) ? r.files : [];
       const attachmentNames = allFiles.length > 0
-        ? allFiles.map((f, i) => `${i + 1}. ${escapeHtml(f.name || 'ไฟล์แนบ')}`).join(' &nbsp;|&nbsp; ')
+        ? allFiles.map((f, i) => `${i + 1}. ${escapeHtml(f.name || 'ไฟล์แนบ')}`).join('  |  ')
         : 'ไม่มีไฟล์หลักฐานแนบ';
 
       const cleanFoundPlace = (!isArrest && !isFound && (!r.foundPlace || r.foundPlace === 'ยังไม่พบตัว'))
         ? '— (อยู่ระหว่างติดตาม)'
         : (r.foundPlace || '—');
 
+      const vehFull = getVehicleFullText(r);
+      const driverContact = getDriverContactText(r);
+      const coordFull = getCoordinatorFullText(r);
       const nowThai = getCurrentThaiNow();
 
+      const extraPhotosGridHtml = extraCardImages.length > 0
+        ? `
+          <div style="margin-top:8px; border:1px solid #94a3b8; border-radius:4px; padding:6px 8px; background:#f8fafc;">
+            <div style="font-size:11px; font-weight:bold; color:#0f172a; margin-bottom:6px;">ภาพถ่ายบัตร / เอกสารประจำตัว / หลักฐานประกอบเพิ่มเติม</div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              ${extraCardImages.map(img => `
+                <div style="width:210px; border:1px solid #cbd5e1; background:#ffffff; border-radius:4px; padding:4px; text-align:center;">
+                  <img src="${img.src}" style="width:100%; height:130px; object-fit:contain; display:block; margin:0 auto;" />
+                  <div style="font-size:9.5px; color:#475569; margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(img.name)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `
+        : '';
+
       const html = `
-        <div style="font-family:'Sarabun',Tahoma,sans-serif; color:#0f172a; font-size:12.5px; line-height:1.4; max-width:710px; margin:0 auto;">
+        <div style="font-family:'Sarabun',Tahoma,sans-serif; color:#0f172a; font-size:12px; line-height:1.38; max-width:710px; margin:0 auto;">
           <!-- Header -->
-          <div style="border-bottom:2px solid #0f172a; padding-bottom:8px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+          <div style="border-bottom:2px solid #0f172a; padding-bottom:8px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
             <div style="flex:1; min-width:0;">
-              <div style="font-size:10px; font-weight:bold; letter-spacing:0.06em; color:#475569;">FOREIGN CASE COMMAND • ทะเบียนประวัติบุคคล</div>
-              <h2 style="margin:2px 0 4px 0; font-size:17px; font-weight:bold; color:#0f172a;">แบบบันทึกประวัติและติดตามข้อมูลชาวต่างชาติ</h2>
-              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:11.5px;">
+              <div style="font-size:10px; font-weight:bold; letter-spacing:0.06em; color:#475569;">FOREIGN CASE COMMAND • ทะเบียนประวัติบุคคลและข้อมูลสืบสวน</div>
+              <h2 style="margin:2px 0 4px 0; font-size:16.5px; font-weight:bold; color:#0f172a;">แบบบันทึกประวัติและติดตามข้อมูลชาวต่างชาติ</h2>
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:11px;">
                 <span style="padding:2px 8px; border-radius:4px; background:#0f172a; color:#ffffff; font-weight:bold;">รหัสเคส #${r.id}</span>
+                ${r.caseNumber ? `<span style="padding:2px 8px; border-radius:4px; background:#e0f2fe; color:#0369a1; font-weight:bold;">เลขคดี: ${escapeHtml(r.caseNumber)}</span>` : ''}
                 <span style="padding:2px 8px; border-radius:4px; background:#e2e8f0; color:#0f172a; font-weight:bold;">${typeLabel}</span>
                 <span style="padding:2px 8px; border-radius:4px; background:${statusBg}; color:${statusColor}; font-weight:bold;">สถานะ: ${statusLabel}</span>
               </div>
@@ -2780,59 +3239,78 @@
           </div>
 
           <!-- Core Table -->
-          <table style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:10px;">
+          <table style="width:100%; border-collapse:collapse; font-size:11.5px; margin-bottom:8px;">
             <tr>
-              <td style="border:1px solid #94a3b8; padding:6px 8px; width:28%; background:#f1f5f9; font-weight:bold;">ชื่อ - นามสกุล</td>
-              <td style="border:1px solid #94a3b8; padding:6px 8px; font-weight:bold; font-size:13px;">${escapeHtml(r.name || '-')}</td>
+              <td style="border:1px solid #94a3b8; padding:5px 8px; width:27%; background:#f1f5f9; font-weight:bold;">ชื่อ - นามสกุล (ผู้เสียหาย)</td>
+              <td style="border:1px solid #94a3b8; padding:5px 8px; font-weight:bold; font-size:12.5px;">${escapeHtml(r.name || '-')} ${r.victimGender ? `<span style="font-weight:normal; font-size:11.5px;">(เพศ: ${escapeHtml(r.victimGender)})</span>` : ''}</td>
             </tr>
             <tr>
-              <td style="border:1px solid #94a3b8; padding:6px 8px; background:#f1f5f9; font-weight:bold;">เอกสารประจำตัว / สัญชาติ</td>
-              <td style="border:1px solid #94a3b8; padding:6px 8px;">${escapeHtml(r.passport || 'ไม่มีข้อมูลเอกสาร')} &nbsp;•&nbsp; สัญชาติ: <strong>${escapeHtml(r.nationality || '-')}</strong></td>
+              <td style="border:1px solid #94a3b8; padding:5px 8px; background:#f1f5f9; font-weight:bold;">เอกสาร / สัญชาติ / เบอร์โทร</td>
+              <td style="border:1px solid #94a3b8; padding:5px 8px;">${escapeHtml(r.passport || 'ไม่ระบุเอกสาร')}  •  สัญชาติ: <strong>${escapeHtml(r.nationality || '-')}</strong>  •  เบอร์ผู้เสียหาย: <strong>${escapeHtml(r.victimPhone || '-')}</strong></td>
             </tr>
             <tr>
-              <td style="border:1px solid #94a3b8; padding:6px 8px; background:#f1f5f9; font-weight:bold;">หน่วยรับผิดชอบ</td>
-              <td style="border:1px solid #94a3b8; padding:6px 8px; font-weight:bold;">${escapeHtml(r.unit || '-')}</td>
+              <td style="border:1px solid #94a3b8; padding:5px 8px; background:#f1f5f9; font-weight:bold;">เลขคดี / หมายจับ</td>
+              <td style="border:1px solid #94a3b8; padding:5px 8px;">เลขคดี: <strong>${escapeHtml(r.caseNumber || '-')}</strong>  |  หมายจับ: <strong>${escapeHtml(r.arrestWarrant || '-')}</strong></td>
             </tr>
             <tr>
-              <td style="border:1px solid #94a3b8; padding:6px 8px; background:#f1f5f9; font-weight:bold;">ต้นทาง / จุดรับตัว</td>
-              <td style="border:1px solid #94a3b8; padding:6px 8px;">
-                <div>สถานที่: ${escapeHtml(r.pickupPlace || '-')}</div>
-                <div style="color:#334155; font-size:11.5px; margin-top:2px;">วัน-เวลา (ไทย): <strong>${escapeHtml(formatThaiDateTime(r.pickupDate, r.pickupTime))}</strong></div>
+              <td style="border:1px solid #94a3b8; padding:5px 8px; background:#f1f5f9; font-weight:bold;">หน่วยรับผิดชอบ</td>
+              <td style="border:1px solid #94a3b8; padding:5px 8px; font-weight:bold;">${escapeHtml(r.unit || '-')}</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #94a3b8; padding:5px 8px; background:#e0f2fe; color:#0c4a6e; font-weight:bold;">ผู้ขับขี่รถยนต์ / เพศ</td>
+              <td style="border:1px solid #94a3b8; padding:5px 8px;">
+                <strong>${escapeHtml(r.driverName || '-')}</strong> ${r.driverGender ? `(เพศ: ${escapeHtml(r.driverGender)})` : ''}
+                 •  เบอร์โทร: <strong>${escapeHtml(driverContact || '-')}</strong>
               </td>
             </tr>
             <tr>
-              <td style="border:1px solid #94a3b8; padding:6px 8px; background:#f1f5f9; font-weight:bold;">${isArrest ? 'สถานที่จับกุมตัว' : 'สถานที่พบตัวล่าสุด'}</td>
-              <td style="border:1px solid #94a3b8; padding:6px 8px;">
-                <div>สถานที่: <strong>${escapeHtml(cleanFoundPlace)}</strong></div>
-                <div style="color:#334155; font-size:11.5px; margin-top:2px;">วัน-เวลา (ไทย): <strong>${escapeHtml(formatThaiDateTime(r.incidentDate, r.incidentTime))}</strong></div>
-              </td>
+              <td style="border:1px solid #94a3b8; padding:5px 8px; background:#e0f2fe; color:#0c4a6e; font-weight:bold;">ที่อยู่ผู้ขับขี่</td>
+              <td style="border:1px solid #94a3b8; padding:5px 8px;">${escapeHtml(r.driverAddress || '-')}</td>
             </tr>
             <tr>
-              <td style="border:1px solid #94a3b8; padding:6px 8px; background:#f1f5f9; font-weight:bold;">พิกัด GPS</td>
-              <td style="border:1px solid #94a3b8; padding:6px 8px;">
-                ${r.lat != null && r.lng != null && r.lat !== '' ? `<strong>${r.lat}, ${r.lng}</strong> &nbsp;(<span style="color:#0369a1; font-size:11px;">maps.google.com/?q=${r.lat},${r.lng}</span>)` : '-'}
+              <td style="border:1px solid #94a3b8; padding:5px 8px; background:#e0f2fe; color:#0c4a6e; font-weight:bold;">ยานพาหนะ / หน้าที่คนขับ</td>
+              <td style="border:1px solid #94a3b8; padding:5px 8px;">ทะเบียนรถ: <strong>${escapeHtml(vehFull || '-')}</strong>  |  หน้าที่คนขับ: <strong>${escapeHtml(r.driverRole || '-')}</strong></td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #94a3b8; padding:5px 8px; background:#f1f5f9; font-weight:bold;">ต้นทาง / จุดรับตัว</td>
+              <td style="border:1px solid #94a3b8; padding:5px 8px;">สถานที่: ${escapeHtml(r.pickupPlace || '-')}  (${escapeHtml(formatThaiDateTime(r.pickupDate, r.pickupTime))})</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #94a3b8; padding:5px 8px; background:#f1f5f9; font-weight:bold;">${isArrest ? 'สถานที่จับกุมตัว' : 'สถานที่พบตัวล่าสุด'}</td>
+              <td style="border:1px solid #94a3b8; padding:5px 8px;">สถานที่: <strong>${escapeHtml(cleanFoundPlace)}</strong>  (${escapeHtml(formatThaiDateTime(r.incidentDate, r.incidentTime))})</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #94a3b8; padding:5px 8px; background:#f1f5f9; font-weight:bold;">พิกัด GPS</td>
+              <td style="border:1px solid #94a3b8; padding:5px 8px;">
+                ${r.lat != null && r.lng != null && r.lat !== '' ? `<strong>${r.lat}, ${r.lng}</strong>  (<span style="color:#0369a1; font-size:10.5px;">maps.google.com/?q=${r.lat},${r.lng}</span>)` : '-'}
               </td>
             </tr>
             ${r.charge ? `
             <tr>
-              <td style="border:1px solid #94a3b8; padding:6px 8px; background:#fef2f2; color:#991b1b; font-weight:bold;">ข้อกล่าวหา</td>
-              <td style="border:1px solid #94a3b8; padding:6px 8px;">${escapeHtml(r.charge)}</td>
+              <td style="border:1px solid #94a3b8; padding:5px 8px; background:#fef2f2; color:#991b1b; font-weight:bold;">ข้อกล่าวหา</td>
+              <td style="border:1px solid #94a3b8; padding:5px 8px;">${escapeHtml(r.charge)}</td>
             </tr>` : ''}
             <tr>
-              <td style="border:1px solid #94a3b8; padding:6px 8px; background:#f1f5f9; font-weight:bold; vertical-align:top;">พฤติการณ์ / หมายเหตุ</td>
-              <td style="border:1px solid #94a3b8; padding:6px 8px; line-height:1.45;">${escapeHtml(r.note || '-')}</td>
+              <td style="border:1px solid #94a3b8; padding:5px 8px; background:#f1f5f9; font-weight:bold; vertical-align:top;">พฤติการณ์ / หมายเหตุ</td>
+              <td style="border:1px solid #94a3b8; padding:5px 8px; line-height:1.4;">${escapeHtml(r.note || '-')}</td>
             </tr>
             <tr>
-              <td style="border:1px solid #94a3b8; padding:6px 8px; background:#f1f5f9; font-weight:bold;">รายการหลักฐานแนบ</td>
-              <td style="border:1px solid #94a3b8; padding:6px 8px; font-size:11px; color:#334155;">${attachmentNames}</td>
+              <td style="border:1px solid #94a3b8; padding:5px 8px; background:#eef2ff; color:#312e81; font-weight:bold;">ผู้ประสานงาน</td>
+              <td style="border:1px solid #94a3b8; padding:5px 8px;"><strong>${escapeHtml(coordFull || '-')}</strong></td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #94a3b8; padding:5px 8px; background:#f1f5f9; font-weight:bold;">รายการหลักฐานแนบ</td>
+              <td style="border:1px solid #94a3b8; padding:5px 8px; font-size:10.5px; color:#334155;">${attachmentNames}</td>
             </tr>
           </table>
 
+          ${extraPhotosGridHtml}
+
           <!-- Signature & Footer -->
-          <div style="margin-top:16px; display:flex; justify-content:space-between; align-items:flex-end; font-size:11px; color:#475569;">
+          <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:flex-end; font-size:10.5px; color:#475569;">
             <div>พิมพ์จากระบบ Foreign Case Command<br/>เมื่อวันที่ ${nowThai.thaiDisplay}</div>
             <div style="text-align:center; width:220px;">
-              <div style="border-bottom:1px dotted #64748b; height:24px; margin-bottom:4px;"></div>
+              <div style="border-bottom:1px dotted #64748b; height:22px; margin-bottom:4px;"></div>
               <div>เจ้าหน้าที่ผู้บันทึก / ผู้รายงาน</div>
             </div>
           </div>
@@ -2849,9 +3327,21 @@
       const rows = records.map(r => ({
         'ลำดับ': r.id,
         'ประเภทเคส': r.type === 'arrest' ? 'จับกุมตัว' : 'หายตัว',
+        'เลขคดี': r.caseNumber || '',
+        'หมายจับ': r.arrestWarrant || '',
         'ชื่อ - นามสกุล': r.name,
+        'เพศผู้เสียหาย': r.victimGender || '',
+        'เบอร์ผู้เสียหาย': r.victimPhone || '',
         'Passport': r.passport,
         'สัญชาติ': r.nationality,
+        'ผู้ขับขี่รถยนต์': r.driverName || '',
+        'เพศผู้ขับขี่': r.driverGender || '',
+        'ที่อยู่ผู้ขับขี่': r.driverAddress || '',
+        'เบอร์โทรผู้ขับขี่': r.driverPhone || '',
+        'เครือข่าย': r.driverNetwork || '',
+        'ทะเบียนรถ': r.vehiclePlate || '',
+        'จังหวัดทะเบียนรถ': r.vehicleProvince || '',
+        'หน้าที่คนขับ': r.driverRole || '',
         'วันที่รับตัว': formatThaiDate(r.pickupDate),
         'เวลาที่รับตัว': formatThaiTime(r.pickupTime),
         'สถานที่รับตัว': r.pickupPlace,
@@ -2862,6 +3352,9 @@
         'ข้อกล่าวหา': r.charge,
         'หมายเหตุ': r.note,
         'หน่วยรับผิดชอบ': r.unit,
+        'ชื่อผู้ประสานงาน': r.coordinatorName || '',
+        'ตำแหน่งผู้ประสานงาน': r.coordinatorPosition || '',
+        'เบอร์โทรผู้ประสานงาน': r.coordinatorPhone || '',
         'Latitude': r.lat ?? '',
         'Longitude': r.lng ?? ''
       }));
@@ -2943,37 +3436,40 @@
         ? 'ดำเนินคดี'
         : (isFound ? 'พบตัวแล้ว' : 'ยังไม่พบตัว');
 
-      let text = `${typeLabel} #${r.id} (${statusLabel})
-`;
-      text += `ชื่อ: ${r.name || '-'}
-`;
-      text += `เอกสาร: ${r.passport || '-'} / สัญชาติ: ${r.nationality || '-'}
-`;
+      let text = `${typeLabel} #${r.id} (${statusLabel})\n`;
+      if (r.caseNumber) text += `เลขคดี: ${r.caseNumber}\n`;
+      if (r.arrestWarrant) text += `หมายจับ: ${r.arrestWarrant}\n`;
+      text += `ชื่อ: ${r.name || '-'}${r.victimGender ? ` (${r.victimGender})` : ''}\n`;
+      text += `เอกสาร: ${r.passport || '-'} / สัญชาติ: ${r.nationality || '-'}\n`;
+      if (r.victimPhone) text += `เบอร์ผู้เสียหาย: ${r.victimPhone}\n`;
+
+      if (r.driverName) text += `ผู้ขับขี่: ${r.driverName}${r.driverGender ? ` (${r.driverGender})` : ''}\n`;
+      const dContact = getDriverContactText(r);
+      if (dContact) text += `เบอร์ผู้ขับขี่: ${dContact}\n`;
+      if (r.driverAddress) text += `ที่อยู่ผู้ขับขี่: ${r.driverAddress}\n`;
+      const vehFull = getVehicleFullText(r);
+      if (vehFull) text += `ยานพาหนะ: ${vehFull}\n`;
+      if (r.driverRole) text += `หน้าที่คนขับ: ${r.driverRole}\n`;
+
       if (r.pickupPlace) {
         text += `ต้นทาง/จุดรับตัว: ${r.pickupPlace}`;
         if (r.pickupDate || r.pickupTime) text += ` (${formatThaiDateTime(r.pickupDate, r.pickupTime)})`;
-        text += `
-`;
+        text += `\n`;
       }
       const cleanPlace = (!isArrest && !isFound && (!r.foundPlace || r.foundPlace === 'ยังไม่พบตัว'))
         ? 'อยู่ระหว่างติดตาม'
         : (r.foundPlace || '-');
-      text += `สถานที่พบตัว/จับกุม: ${cleanPlace}
-`;
-      text += `วัน-เวลา: ${formatThaiDateTime(r.incidentDate, r.incidentTime)}
-`;
-      text += `หน่วยรับผิดชอบ: ${r.unit || '-'}
-`;
+      text += `สถานที่พบตัว/จับกุม: ${cleanPlace}\n`;
+      text += `วัน-เวลา: ${formatThaiDateTime(r.incidentDate, r.incidentTime)}\n`;
+      text += `หน่วยรับผิดชอบ: ${r.unit || '-'}\n`;
+      const coordFull = getCoordinatorFullText(r);
+      if (coordFull) text += `ผู้ประสานงาน: ${coordFull}\n`;
       if (r.lat != null && r.lng != null && r.lat !== '') {
-        text += `พิกัด GPS: ${r.lat}, ${r.lng}
-`;
-        text += `Google Maps: https://www.google.com/maps?q=${r.lat},${r.lng}
-`;
+        text += `พิกัด GPS: ${r.lat}, ${r.lng}\n`;
+        text += `Google Maps: https://www.google.com/maps?q=${r.lat},${r.lng}\n`;
       }
-      if (r.charge) text += `ข้อกล่าวหา: ${r.charge}
-`;
-      if (r.note) text += `หมายเหตุ: ${r.note}
-`;
+      if (r.charge) text += `ข้อกล่าวหา: ${r.charge}\n`;
+      if (r.note) text += `หมายเหตุ: ${r.note}\n`;
       return text;
     }
 
@@ -3034,11 +3530,11 @@
 
     function escapeHtml(str) {
       return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"')
+        .replace(/'/g, ''');
     }
   </script>
 </body>
