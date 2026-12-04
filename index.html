@@ -2820,7 +2820,7 @@
       const photoSrc = imgFiles.length > 0 ? await resolveDriveImageForPdf(imgFiles[0]) : '';
       const allFiles = Array.isArray(r.files) ? r.files : [];
       const attachmentNames = allFiles.length > 0
-        ? allFiles.map((f, i) => `${i + 1}. ${escapeHtml(f.name || 'ไฟล์แนบ')}`).join(' &nbsp;|&nbsp; ')
+        ? allFiles.map((f, i) => `${i + 1}. ${escapeHtml(f.name || 'ไฟล์แนบ')}`).join('  |  ')
         : 'ไม่มีไฟล์หลักฐานแนบ';
 
       const cleanFoundPlace = (!isArrest && !isFound && (!r.foundPlace || r.foundPlace === 'ยังไม่พบตัว'))
@@ -2855,7 +2855,7 @@
             </tr>
             <tr>
               <td style="border:1px solid #94a3b8; padding:6px 8px; background:#f1f5f9; font-weight:bold;">เอกสารประจำตัว / สัญชาติ</td>
-              <td style="border:1px solid #94a3b8; padding:6px 8px;">[${escapeHtml(r.docType || 'Passport')}] ${escapeHtml(r.passport || 'ไม่มีข้อมูลเอกสาร')} &nbsp;•&nbsp; สัญชาติ: <strong>${escapeHtml(r.nationality || '-')}</strong></td>
+              <td style="border:1px solid #94a3b8; padding:6px 8px;">[${escapeHtml(r.docType || 'Passport')}] ${escapeHtml(r.passport || 'ไม่มีข้อมูลเอกสาร')}  •  สัญชาติ: <strong>${escapeHtml(r.nationality || '-')}</strong></td>
             </tr>
             <tr>
               <td style="border:1px solid #94a3b8; padding:6px 8px; background:#f1f5f9; font-weight:bold;">หน่วยรับผิดชอบ</td>
@@ -2878,7 +2878,7 @@
             <tr>
               <td style="border:1px solid #94a3b8; padding:6px 8px; background:#f1f5f9; font-weight:bold;">พิกัด GPS</td>
               <td style="border:1px solid #94a3b8; padding:6px 8px;">
-                ${r.lat != null && r.lng != null && r.lat !== '' ? `<strong>${r.lat}, ${r.lng}</strong> &nbsp;(<span style="color:#0369a1; font-size:11px;">maps.google.com/?q=${r.lat},${r.lng}</span>)` : '-'}
+                ${r.lat != null && r.lng != null && r.lat !== '' ? `<strong>${r.lat}, ${r.lng}</strong>  (<span style="color:#0369a1; font-size:11px;">maps.google.com/?q=${r.lat},${r.lng}</span>)` : '-'}
               </td>
             </tr>
             ${r.charge ? `
@@ -3092,11 +3092,11 @@
 
     function escapeHtml(str) {
       return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"')
+        .replace(/'/g, ''');
     }
   </script>
 </body>
