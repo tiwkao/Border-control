@@ -350,7 +350,7 @@
             </div>
 
             <div class="relative w-full sm:w-auto">
-              <input id="searchInput" oninput="renderAll()" type="text" placeholder="ค้นหาชื่อ, Passport/บัตร, สภ., สถานที่..." class="w-full sm:w-64 pl-9 pr-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+              <select id="caseFilter" onchange="renderAll()" class="px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white max-w-[180px]"><option value="">ทุกเคส</option></select><button type="button" id="btnGroupView" onclick="toggleGroupView()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs text-slate-200 font-semibold">มุมมอง: รายบุคคล</button><input id="searchInput" oninput="renderAll()" type="text" placeholder="ค้นหาชื่อ, Passport/บัตร, สภ., สถานที่..." class="w-full sm:w-64 pl-9 pr-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
               <svg class="w-4 h-4 text-slate-500 absolute left-3 top-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
             </div>
           </div>
@@ -774,13 +774,13 @@
     let unitChartInstance = null;
 
 
-    // ==================== SCHEMA 34 คอลัมน์ (ตรงกับชีต Cases A1:AH1) ====================
+    // ==================== SCHEMA 36 คอลัมน์ (ตรงกับชีต Cases A1:AJ1) ====================
     const SHEET_COLUMNS = [
-      'id','type','name','passport','nationality',
+      'id','caseTitle','type','name','passport','nationality',
       'pickupDate','pickupTime','pickupPlace',
       'incidentDate','incidentTime','foundPlace','foundStatus','charge','note','unit','lat','lng',
       'caseNumber','arrestWarrant','victimGender','victimPhone',
-      'driverName','driverGender','driverAddress','driverPhone','driverNetwork','vehiclePlate','vehicleProvince','driverRole',
+      'driverName','driverGender','driverAddress','driverPhone','driverNetwork','vehiclePlate','vehicleProvince','driverRole','driversJson',
       'coordinatorName','coordinatorPosition','coordinatorPhone',
       'filesJson','updatedAt'
     ];
@@ -808,7 +808,6 @@
     };
     const EXTRA_GROUPS = [
       { no: 3, title: 'ข้อมูลทางคดีและหมายจับ', keys: ['caseNumber','arrestWarrant'] },
-      { no: 4, title: 'ข้อมูลคนขับรถ ยานพาหนะ และเครือข่าย', keys: ['driverName','driverGender','driverPhone','vehiclePlate','vehicleProvince','driverNetwork','driverAddress','driverRole'] },
       { no: 5, title: 'ข้อมูลผู้ประสานงาน / ผู้แจ้ง', keys: ['coordinatorName','coordinatorPosition','coordinatorPhone'] }
     ];
     const GAS_FN = {
@@ -889,6 +888,13 @@
       if (slot) slot.innerHTML = metaFieldHtml('f', 'victimGender', '') + metaFieldHtml('f', 'victimPhone', '');
       const box = document.getElementById('extraFormSections');
       if (!box) return;
+      const caseBoxHost = document.getElementById('caseForm');
+      if (caseBoxHost && !document.getElementById('fCaseTitle')) {
+        const cb = document.createElement('div');
+        cb.className = 'rounded-2xl border border-sky-500/40 bg-slate-900/65 p-5 space-y-3 mb-5';
+        cb.innerHTML = `<div class="font-bold text-sky-300">ชั้นที่ 1 · ชื่อเคส / กลุ่มเหตุการณ์</div><div class="flex flex-col sm:flex-row gap-2"><input id="fCaseTitle" list="caseTitleList" placeholder="เช่น เคสสกัดจับรถตู้แม่ท้อ" class="${INPUT_CLS}"><button type="button" onclick="fillFromCase()" class="px-3 py-2 rounded-xl bg-sky-500/20 border border-sky-500/40 text-sky-200 text-xs font-semibold whitespace-nowrap">ดึงข้อมูลร่วมของเคสนี้</button></div><datalist id="caseTitleList"></datalist>`;
+        caseBoxHost.insertBefore(cb, caseBoxHost.firstElementChild);
+      }
       box.innerHTML = EXTRA_GROUPS.map(g => `
         <div class="space-y-4">
           <div class="flex items-center gap-2.5 border-b border-slate-800 pb-2.5">
@@ -899,6 +905,9 @@
             ${g.keys.map(k => metaFieldHtml('f', k, '')).join('')}
           </div>
         </div>`).join('');
+      const db = document.createElement('div'); db.id = 'fDriversBox';
+      box.insertBefore(db, box.children[1] || null);
+      renderDrivers('f');
     }
 
     /** ฟิลด์ทั้งหมดในหน้าต่างแก้ไข */
@@ -908,8 +917,9 @@
         <div class="glass-subcard p-3.5 rounded-xl space-y-3">
           <div class="font-bold text-sky-300">ข้อมูลบุคคล / คดี / คนขับรถ / ผู้ประสานงาน</div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            ${keys.map(k => metaFieldHtml('edit', k, r[k])).join('')}
+            <div class="md:col-span-2"><label class="block text-xs font-semibold text-slate-300 mb-1.5">ชื่อเคส / กลุ่มเหตุการณ์</label><input id="editCaseTitle" list="caseTitleList" value="${escapeHtml(r.caseTitle || '')}" class="${INPUT_CLS}"></div>${keys.map(k => metaFieldHtml('edit', k, r[k])).join('')}
           </div>
+          <div id="editDriversBox"></div>
         </div>`;
     }
 
@@ -918,7 +928,7 @@
       const v = x => (x === undefined || x === null || String(x).trim() === '') ? '-' : escapeHtml(String(x));
       const item = (label, val, mono) => `<div><span class="text-slate-400">${label}:</span> <span class="text-white ${mono ? 'font-display' : ''}">${v(val)}</span></div>`;
       const any = keys => keys.some(k => r[k] && String(r[k]).trim() !== '');
-      let html = '';
+      let html = caseDriversHtml(r);
       if (any(['victimGender','victimPhone','caseNumber','arrestWarrant'])) {
         html += `<div class="glass-subcard p-4 rounded-2xl space-y-2 border-l-4 border-l-indigo-500 text-xs">
           <div class="font-bold text-indigo-300 uppercase tracking-wider">ข้อมูลบุคคล / คดี / หมายจับ</div>
@@ -927,7 +937,7 @@
             ${item('เลขคดี / เลขรับแจ้ง', r.caseNumber, true)}${item('เลขที่หมายจับ / ศาล', r.arrestWarrant, true)}
           </div></div>`;
       }
-      if (any(['driverName','driverGender','driverAddress','driverPhone','driverNetwork','vehiclePlate','vehicleProvince','driverRole'])) {
+      if (false && any(['driverName','driverGender','driverAddress','driverPhone','driverNetwork','vehiclePlate','vehicleProvince','driverRole'])) {
         html += `<div class="glass-subcard p-4 rounded-2xl space-y-2 border-l-4 border-l-orange-500 text-xs">
           <div class="font-bold text-orange-300 uppercase tracking-wider">คนขับรถ / ยานพาหนะ / เครือข่าย</div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1530,6 +1540,8 @@
       const majorNats = ['จีน', 'เมียนมาร์', 'ลาว', 'กัมพูชา'];
 
       return records.filter(r => {
+        const cfEl = document.getElementById('caseFilter');
+        if (cfEl && cfEl.value && (r.caseTitle || '') !== cfEl.value) return false;
         if (nationalityFilter !== 'all') {
           const rNat = (r.nationality || '').trim();
           if (nationalityFilter === 'other') {
@@ -1547,7 +1559,7 @@
         }
 
         if (query) {
-          const blob = [r.name, r.passport, r.nationality, r.caseNumber, r.arrestWarrant, r.driverName, r.vehiclePlate, r.vehicleProvince, r.driverNetwork, r.driverRole, r.coordinatorName, r.coordinatorPosition, r.unit, r.pickupPlace, r.foundPlace, r.note, r.charge].map(x => x == null ? '' : String(x)).join(' ').toLowerCase();
+          const blob = [r.caseTitle, getDrivers(r).map(d => [d.name, d.plate, d.network].join(' ')).join(' '), r.name, r.passport, r.nationality, r.caseNumber, r.arrestWarrant, r.driverName, r.vehiclePlate, r.vehicleProvince, r.driverNetwork, r.driverRole, r.coordinatorName, r.coordinatorPosition, r.unit, r.pickupPlace, r.foundPlace, r.note, r.charge].map(x => x == null ? '' : String(x)).join(' ').toLowerCase();
           if (!blob.includes(query)) return false;
         }
 
@@ -1556,6 +1568,7 @@
     }
 
     function renderAll() {
+      refreshCaseLists();
       const baseList = getBaseFilteredRecords();
       renderKPIs(baseList);
       try { renderDashboardMap(baseList); } catch (e) {}
@@ -1806,6 +1819,7 @@
         return true;
       });
 
+      if (groupView) filtered.sort((a, b) => String(a.caseTitle || '~').localeCompare(String(b.caseTitle || '~'), 'th'));
       renderMobileCards(filtered);
 
       if (filtered.length === 0) {
@@ -1855,7 +1869,7 @@
               <div class="flex items-center gap-3">
                 ${avatarHtml}
                 <div class="min-w-0">
-                  <div class="font-semibold text-white flex items-center truncate">${escapeHtml(r.name)}${fileCount}</div>
+                  <div class="font-semibold text-white flex items-center truncate">${escapeHtml(r.name)}${fileCount}</div>${r.caseTitle ? `<div class="mt-0.5"><span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[10px] font-semibold">📁 ${escapeHtml(r.caseTitle)}</span></div>` : ''}
                   <div class="text-xs text-slate-400 font-display">${r.passport ? `${docLabel}: ${escapeHtml(r.passport)}` : 'ไม่มีข้อมูลเอกสาร'}</div>
                 </div>
               </div>
@@ -1870,9 +1884,7 @@
               <div class="text-[11px] text-slate-500">${escapeHtml(formatThaiDateTime(r.incidentDate, r.incidentTime))}</div>
             </td>
             <td class="py-3 px-4 max-w-[170px]">
-              ${(r.driverName || r.vehiclePlate)
-                ? `<div class="truncate text-slate-200">${escapeHtml(r.driverName || '-')}</div><div class="text-[11px] text-orange-300 font-display">${escapeHtml(r.vehiclePlate || '-')} ${escapeHtml(r.vehicleProvince || '')}</div>`
-                : '<span class="text-slate-600">—</span>'}
+              ${driverCellHtml(r)}
             </td>
             <td class="py-3 px-4 whitespace-nowrap">${statusBadge}</td>
             <td class="py-3 px-4 whitespace-nowrap text-slate-300">${escapeHtml(r.unit || '-')}</td>
@@ -1883,6 +1895,106 @@
           </tr>
         `;
       }).join('');
+      applyGrouping(tbody, filtered);
+    }
+
+
+    // ==================== CASE TITLE + MULTI-DRIVER (v36) ====================
+    const driverStore = { f: [], edit: [] };
+    let groupView = false;
+    function getDrivers(r) {
+      if (Array.isArray(r.drivers) && r.drivers.length) return r.drivers;
+      if (r.driverName || r.vehiclePlate) return [{ name: r.driverName, gender: r.driverGender, phone: r.driverPhone, address: r.driverAddress, plate: r.vehiclePlate, province: r.vehicleProvince, network: r.driverNetwork, role: r.driverRole, photo: null }];
+      return [];
+    }
+    function caseDriverFields(ctx) {
+      const el = document.getElementById(ctx + 'CaseTitle');
+      const ds = driverStore[ctx].filter(d => d.name || d.plate || d.phone || d.photo);
+      const j = k => ds.map(d => d[k]).filter(Boolean).join(', ');
+      return { caseTitle: el ? el.value.trim() : '', drivers: ds, driverName: j('name'), driverGender: j('gender'), driverAddress: j('address'), driverPhone: j('phone'), driverNetwork: j('network'), vehiclePlate: j('plate'), vehicleProvince: j('province'), driverRole: j('role') };
+    }
+    function addDriver(ctx) { driverStore[ctx].push({ name: '', gender: '', phone: '', address: '', plate: '', province: '', network: '', role: '', photo: null }); renderDrivers(ctx); }
+    function removeDriver(ctx, i) { driverStore[ctx].splice(i, 1); renderDrivers(ctx); }
+    function pickDriverPhoto(ctx, i, files) {
+      if (!files || !files[0]) return;
+      const file = files[0], rd = new FileReader();
+      rd.onload = e => { driverStore[ctx][i].photo = { name: 'Driver_' + file.name, type: file.type || 'image/jpeg', base64: e.target.result.split(',')[1], url: e.target.result }; renderDrivers(ctx); };
+      rd.readAsDataURL(file);
+    }
+    function renderDrivers(ctx) {
+      const box = document.getElementById(ctx + 'DriversBox'); if (!box) return;
+      const arr = driverStore[ctx];
+      const fld = (i, k, label, span) => `<div class="${span ? 'sm:col-span-2' : ''}"><label class="block text-xs font-semibold text-slate-300 mb-1">${label}</label><input value="${escapeHtml(arr[i][k] || '')}" oninput="driverStore['${ctx}'][${i}].${k}=this.value" class="${INPUT_CLS}"></div>`;
+      box.innerHTML = `<div class="rounded-2xl border border-indigo-500/40 bg-slate-900/65 p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2"><div class="font-bold text-indigo-300">ชั้นที่ 5 · ข้อมูลคนขับรถ ยานพาหนะ และเครือข่าย</div>
+        <button type="button" onclick="addDriver('${ctx}')" class="px-3 py-1.5 rounded-lg bg-indigo-500/20 border border-indigo-500/40 text-indigo-200 text-xs font-semibold">+ เพิ่มผู้ขับรถ / ผู้ร่วมขบวนการอีกคน</button></div>` +
+        arr.map((d, i) => `<div class="glass-subcard rounded-xl p-4 space-y-3 border border-indigo-500/20">
+          <div class="flex justify-between items-center"><span class="font-semibold text-white text-sm">ผู้ขับรถ / ผู้ร่วมขบวนการ คนที่ ${i + 1}</span><button type="button" onclick="removeDriver('${ctx}',${i})" class="text-xs text-rose-300 hover:text-rose-200">ลบ</button></div>
+          <div class="grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-4">
+            <label class="cursor-pointer block w-28 h-28 rounded-xl border-2 border-dashed border-slate-600 overflow-hidden flex items-center justify-center text-[11px] text-slate-400 text-center">
+              ${d.photo && d.photo.url ? `<img src="${d.photo.url}" class="w-full h-full object-cover">` : 'อัปโหลดรูป<br>ใบหน้า/บัตร'}
+              <input type="file" accept="image/*" class="hidden" onchange="pickDriverPhoto('${ctx}',${i},this.files)"></label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${fld(i, 'name', 'ชื่อ-นามสกุล')}
+              <div><label class="block text-xs font-semibold text-slate-300 mb-1">เพศ</label><select onchange="driverStore['${ctx}'][${i}].gender=this.value" class="${INPUT_CLS}">${['', 'ชาย', 'หญิง', 'ไม่ระบุ'].map(o => `<option value="${o}" ${o === (d.gender || '') ? 'selected' : ''}>${o || '— เลือก —'}</option>`).join('')}</select></div>
+              ${fld(i, 'phone', 'เบอร์โทร')}${fld(i, 'plate', 'ทะเบียนรถ')}${fld(i, 'province', 'จังหวัดทะเบียน')}${fld(i, 'network', 'เครือข่าย / กลุ่ม')}${fld(i, 'address', 'ที่อยู่', true)}${fld(i, 'role', 'บทบาท / พฤติการณ์', true)}</div></div></div>`).join('') + '</div>';
+    }
+    function fillFromCase() {
+      const t = (document.getElementById('fCaseTitle').value || '').trim();
+      const r = records.find(x => (x.caseTitle || '') === t);
+      if (!r) { showToast('ไม่พบเคสนี้ในระบบ'); return; }
+      const set = (id, v) => { const e = document.getElementById(id); if (e) e.value = (v === null || v === undefined) ? '' : v; };
+      set('fPickupDate', toDateInputValue(r.pickupDate)); set('fPickupTime', toTimeInputValue(r.pickupTime)); set('fPickupPlace', r.pickupPlace);
+      set('fIncidentDate', toDateInputValue(r.incidentDate)); set('fIncidentTime', toTimeInputValue(r.incidentTime));
+      set('fUnit', r.unit); set('fFoundPlace', r.foundPlace); set('fLat', r.lat); set('fLng', r.lng);
+      try { syncMarkerFromInputs(); } catch (e) {}
+      driverStore.f = JSON.parse(JSON.stringify(getDrivers(r))); renderDrivers('f');
+      showToast('ดึงข้อมูลร่วมของเคสแล้ว');
+    }
+    function refreshCaseLists() {
+      const names = [...new Set(records.map(r => (r.caseTitle || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'th'));
+      const dl = document.getElementById('caseTitleList'); if (dl) dl.innerHTML = names.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
+      const sel = document.getElementById('caseFilter'); if (!sel) return;
+      const cur = sel.value;
+      sel.innerHTML = '<option value="">ทุกเคส</option>' + names.map(n => `<option value="${escapeHtml(n)}" ${n === cur ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
+    }
+    function toggleGroupView() {
+      groupView = !groupView;
+      document.getElementById('btnGroupView').textContent = groupView ? 'มุมมอง: จัดกลุ่มตามเคส' : 'มุมมอง: รายบุคคล';
+      renderAll();
+    }
+    function driverCellHtml(r) {
+      const ds = getDrivers(r);
+      if (!ds.length) return '<span class="text-slate-600">—</span>';
+      return ds.map((d, i) => `<div class="flex items-center gap-1.5 mb-0.5">${d.photo && d.photo.url ? `<img src="${d.photo.url}" class="w-6 h-6 rounded-full object-cover border border-slate-600 shrink-0">` : ''}<div class="min-w-0"><div class="truncate text-slate-200 text-xs">คนขับ ${i + 1}: ${escapeHtml(d.name || '-')}</div><div class="text-[11px] text-orange-300 font-display">${escapeHtml(((d.plate || '') + ' ' + (d.province || '')).trim() || '-')}</div></div></div>`).join('');
+    }
+    function applyGrouping(tbody, list) {
+      if (!groupView) return;
+      let prev = null;
+      [...tbody.querySelectorAll('tr')].forEach((tr, i) => {
+        const r = list[i]; if (!r) return;
+        const t = r.caseTitle || '(ไม่ระบุชื่อเคส)';
+        if (t === prev) return;
+        prev = t;
+        const m = list.filter(x => (x.caseTitle || '(ไม่ระบุชื่อเคส)') === t);
+        const av = m.flatMap(x => getDrivers(x)).filter(d => d.photo && d.photo.url).map(d => `<img src="${d.photo.url}" class="inline-block w-6 h-6 rounded-full object-cover ml-1 border border-slate-600">`).join('');
+        const ban = document.createElement('tr');
+        ban.innerHTML = `<td colspan="10" class="py-2 px-4 bg-sky-500/10 border-y border-sky-500/30 text-sky-200 font-bold text-sm">📁 ${escapeHtml(t)} <span class="text-xs text-slate-300 font-normal">· ${m.length} คน</span>${av}</td>`;
+        tr.before(ban);
+      });
+    }
+    function caseDriversHtml(r) {
+      let h = '';
+      if (r.caseTitle) h += `<div class="glass-subcard p-3 rounded-2xl border-l-4 border-l-sky-500 text-sm"><span class="text-slate-400 text-xs">ชื่อเคส:</span> <span class="font-bold text-sky-200">${escapeHtml(r.caseTitle)}</span></div>`;
+      const ds = getDrivers(r);
+      if (ds.length) h += `<div class="glass-subcard p-4 rounded-2xl space-y-3 border-l-4 border-l-orange-500 text-xs"><div class="font-bold text-orange-300 uppercase tracking-wider">คนขับรถ / ยานพาหนะ / เครือข่าย (${ds.length} คน)</div>` +
+        ds.map((d, i) => `<div class="flex gap-3 p-2 rounded-xl bg-slate-900/50">${d.photo && d.photo.url ? `<img src="${d.photo.url}" class="w-16 h-16 rounded-xl object-cover border border-slate-700 shrink-0">` : ''}<div class="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1 flex-1">
+          <div class="sm:col-span-2 font-semibold text-white">คนที่ ${i + 1}: ${escapeHtml(d.name || '-')} ${d.gender ? '(' + escapeHtml(d.gender) + ')' : ''}</div>
+          <div><span class="text-slate-400">ทะเบียน:</span> <span class="font-display text-white">${escapeHtml(((d.plate || '') + ' ' + (d.province || '')).trim() || '-')}</span></div>
+          <div><span class="text-slate-400">โทร:</span> <span class="font-display text-white">${escapeHtml(d.phone || '-')}</span></div>
+          <div><span class="text-slate-400">เครือข่าย:</span> <span class="text-white">${escapeHtml(d.network || '-')}</span></div>
+          <div><span class="text-slate-400">บทบาท:</span> <span class="text-white">${escapeHtml(d.role || '-')}</span></div>
+          <div class="sm:col-span-2"><span class="text-slate-400">ที่อยู่:</span> <span class="text-white">${escapeHtml(d.address || '-')}</span></div></div></div>`).join('') + '</div>';
+      return h;
     }
 
     // ==================== FORM HELPERS & DUPLICATE CHECK ====================
@@ -2128,7 +2240,7 @@
         unit: document.getElementById('fUnit').value.trim(),
         lat: latVal !== '' ? parseFloat(latVal) : null,
         lng: lngVal !== '' ? parseFloat(lngVal) : null,
-        ...readExtraFields('f'),
+        ...readExtraFields('f'), ...caseDriverFields('f'),
         files: combinedFiles
       };
 
@@ -2153,7 +2265,7 @@
         google.script.run
           .withSuccessHandler(function(res) {
             showToast('บันทึกข้อมูลและอัปโหลดไฟล์ลง Google Drive สำเร็จ');
-            finishSave(res && res.id, res && res.files);
+            if (res && res.drivers) newRecord.drivers = res.drivers; finishSave(res && res.id, res && res.files);
           })
           .withFailureHandler(function(err) {
             showToast('บันทึกในเครื่องแล้ว (ซิงก์ชีตมีปัญหา: ' + (err && err.message ? err.message : '') + ')');
@@ -2173,7 +2285,7 @@
           .then(resJson => {
             if (resJson && resJson.status === 'success') {
               showToast('บันทึกข้อมูลและอัปโหลดไฟล์ลง Google Drive สำเร็จ');
-              finishSave(resJson.id, resJson.files);
+              if (resJson.drivers) newRecord.drivers = resJson.drivers; finishSave(resJson.id, resJson.files);
             } else {
               showToast('บันทึกในเครื่องแล้ว');
               finishSave(nextId, combinedFiles);
@@ -2194,6 +2306,7 @@
       clearProfilePhoto();
       selectedFiles = [];
       renderFilePreviews();
+      driverStore.f = []; renderDrivers('f');
       clearFormMarker();
       selectFormType(document.getElementById('formCaseType').value);
     }
@@ -2565,6 +2678,7 @@
         </form>
       `;
       renderEditFilesList();
+      driverStore.edit = JSON.parse(JSON.stringify(getDrivers(r))); renderDrivers('edit');
     }
 
     function onEditTypeChange(val) {
@@ -2674,7 +2788,7 @@
         lng: lngRaw !== '' ? parseFloat(lngRaw) : null,
         charge: document.getElementById('editCharge').value.trim(),
         note: document.getElementById('editNote').value.trim(),
-        ...readExtraFields('edit'),
+        ...readExtraFields('edit'), ...caseDriverFields('edit'),
         files: mergedFiles
       };
 
@@ -2703,7 +2817,7 @@
         google.script.run
           .withSuccessHandler(function(res) {
             showToast('บันทึกการแก้ไขลง Google Sheets สำเร็จ');
-            applyLocalUpdate(res && res.files);
+            if (res && res.drivers) updatedObj.drivers = res.drivers; applyLocalUpdate(res && res.files);
           })
           .withFailureHandler(function() {
             showToast('อัปเดตในเครื่องแล้ว');
@@ -2723,7 +2837,7 @@
           .then(resJson => {
             if (resJson && resJson.status === 'success') {
               showToast('บันทึกการแก้ไขลง Google Sheets สำเร็จ');
-              applyLocalUpdate(resJson.files);
+              if (resJson.drivers) updatedObj.drivers = resJson.drivers; applyLocalUpdate(resJson.files);
             } else {
               showToast('อัปเดตในเครื่องแล้ว');
               applyLocalUpdate();
