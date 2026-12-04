@@ -885,12 +885,30 @@
     }
 
     /** แปลงรูปเป็น Data URL (ใช้ตอนสร้าง PDF ให้ไม่ติด CORS) */
+    function blobToDataUrl_(b) {
+      return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+    }
     async function getImageDataUrl(f) {
-      const u = String(f.url || f.previewUrl || '');
+      if (!f) return '';
+      const u = String(f.url || ''), pv = String(f.previewUrl || '');
       if (u.startsWith('data:')) return u;
-      if (f.fileId && hasBackend()) {
+      if (pv.startsWith('data:')) return pv;
+      let fid = f.fileId || '';
+      if (!fid) { const m = (u + ' ' + pv).match(/\/file\/d\/([^/\s]+)/) || u.match(/googleusercontent\.com\/d\/([^=/?]+)/); if (m) fid = m[1]; }
+      const cands = [];
+      if (fid) { cands.push('https://lh3.googleusercontent.com/d/' + fid + '=w1200'); cands.push('https://drive.google.com/thumbnail?id=' + fid + '&sz=w1200'); }
+      if (u && !/drive\.google\.com\/file\//.test(u)) cands.push(u);
+      for (const c of cands) {
         try {
-          const res = await gasRequest('getImageBase64', { fileId: f.fileId });
+          const res = await fetch(c);
+          if (!res.ok) continue;
+          const b = await res.blob();
+          if (b.type && b.type.indexOf('image/') === 0) return await blobToDataUrl_(b);
+        } catch (e) {}
+      }
+      if (fid && hasBackend()) {
+        try {
+          const res = await gasRequest('getImageBase64', { fileId: fid });
           if (res && res.dataUrl) return res.dataUrl;
         } catch (e) {}
       }
@@ -970,7 +988,25 @@
 
     function caseKey(r) { return String((r && r.caseTitle) || '').trim(); }
     function blankDriver() { return { name: '', gender: '', phone: '', address: '', plate: '', province: '', network: '', role: '', photo: null }; }
-    function driverPhotoSrc(d) { return d && d.photo ? (d.photo.previewUrl || d.photo.url || '') : ''; }
+    function driverPhotoSrc(d) {
+      const p = d && d.photo; if (!p) return '';
+      const u = String(p.url || ''), pv = String(p.previewUrl || '');
+      if (u.startsWith('data:')) return u;
+      if (pv.startsWith('data:')) return pv;
+      if (p.fileId) return 'https://lh3.googleusercontent.com/d/' + p.fileId + '=w800';
+      const bad = /drive\.google\.com\/file\/d\/[^/]+\/(preview|view)/;
+      if (u && !bad.test(u)) return u;
+      const m = (u || pv).match(/\/file\/d\/([^/]+)/);
+      if (m) return 'https://lh3.googleusercontent.com/d/' + m[1] + '=w800';
+      return u || pv;
+    }
+    // สำรอง: ถ้ารูปจาก lh3 โหลดไม่ได้ ให้ลอง thumbnail ของ Drive
+    document.addEventListener('error', function (ev) {
+      const el = ev.target;
+      if (!el || el.tagName !== 'IMG' || el.dataset.fb) return;
+      const m = String(el.src).match(/googleusercontent\.com\/d\/([^=/?]+)/);
+      if (m) { el.dataset.fb = '1'; el.src = 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w800'; }
+    }, true);
 
     function getRecordDrivers(r) {
       if (Array.isArray(r.drivers) && r.drivers.length) return r.drivers;
@@ -3150,48 +3186,62 @@ const drvs = getRecordDrivers(rec);
       }, 150);
     }
 
-    function downloadReportAsPdf() {
+    async function downloadReportAsPdf() {
       if (typeof html2pdf === 'undefined') {
         showToast('กำลังเรียกหน้าต่างพิมพ์ของเครื่อง...');
         triggerNativePrint();
         return;
       }
-
       const btn = document.getElementById('btnDownloadPdf');
       const oldText = btn.textContent;
       btn.disabled = true;
       btn.textContent = 'กำลังสร้างไฟล์ PDF...';
       showToast('กำลังสร้างไฟล์ PDF กรุณารอสักครู่...');
 
-      const element = document.getElementById('reportPaperSheet');
+      // คัดลอกเนื้อหาไปไว้ในกล่องที่อยู่มุมซ้ายบนของหน้าจอ (ไม่ถูกตัดด้วย scroll/overflow ของหน้าต่างพรีวิว)
+      // แก้ปัญหา PDF ว่างเปล่า / ได้แค่แถบเล็กๆ ด้านซ้าย
+      const src = document.getElementById('reportPaperSheet');
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:fixed;left:0;top:0;width:794px;background:#fff;z-index:-1;pointer-events:none;';
+      const clone = document.createElement('div');
+      clone.style.cssText = 'width:794px;box-sizing:border-box;padding:0;background:#fff;color:#0f172a;font-family:Sarabun,Tahoma,sans-serif;';
+      clone.innerHTML = src.innerHTML;
+      wrap.appendChild(clone);
+      document.body.appendChild(wrap);
+
+      const imgs = Array.from(clone.querySelectorAll('img'));
+      imgs.forEach(im => {
+        const s0 = im.getAttribute('src') || '';
+        if (s0 && !s0.startsWith('data:')) { im.crossOrigin = 'anonymous'; im.src = s0; }
+      });
+      await Promise.all(imgs.map(im => (im.complete && im.naturalWidth) ? Promise.resolve()
+        : new Promise(r => { im.onload = im.onerror = () => r(); setTimeout(r, 8000); })));
+      try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
+
       const opt = {
-        margin: [12, 12, 12, 12],
+        margin: [10, 10, 10, 10],
         filename: currentReportFilename,
-        image: { type: 'jpeg', quality: 0.92 },
+        image: { type: 'jpeg', quality: 0.95 },
         html2canvas: {
-          scale: 2,
-          useCORS: true,
-          allowTaint: true,
-          logging: false,
-          backgroundColor: '#ffffff',
-          windowWidth: 794
+          scale: 2, useCORS: true, allowTaint: false, logging: false,
+          backgroundColor: '#ffffff', windowWidth: 794, width: 794,
+          scrollX: 0, scrollY: 0, x: 0, y: 0
         },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+        pagebreak: { mode: ['css', 'legacy'] }
       };
-
-      html2pdf().set(opt).from(element).save()
-        .then(() => {
-          btn.disabled = false;
-          btn.textContent = oldText;
-          showToast('ดาวน์โหลดไฟล์ PDF เรียบร้อย');
-        })
-        .catch(() => {
-          btn.disabled = false;
-          btn.textContent = oldText;
-          showToast('สลับไปใช้โหมดสั่งพิมพ์ของเครื่อง');
-          triggerNativePrint();
-        });
+      try {
+        await html2pdf().set(opt).from(clone).save();
+        showToast('ดาวน์โหลดไฟล์ PDF เรียบร้อย');
+      } catch (e) {
+        console.error(e);
+        showToast('สลับไปใช้โหมดสั่งพิมพ์ของเครื่อง');
+        triggerNativePrint();
+      } finally {
+        wrap.remove();
+        btn.disabled = false;
+        btn.textContent = oldText;
+      }
     }
 
     function printSummaryReport() {
@@ -3305,7 +3355,7 @@ const drvs = getRecordDrivers(rec);
         if (d) photos.push({ name: f.name || '', src: d });
       }
       const drivers = getRecordDrivers(r);
-      const driverSrcs = await Promise.all(drivers.map(d => d.photo ? getImageDataUrl(d.photo) : Promise.resolve('')));
+      const driverSrcs = await Promise.all(drivers.map(async d => d.photo ? ((await getImageDataUrl(d.photo)) || driverPhotoSrc(d)) : ''));
       const docs = (Array.isArray(r.files) ? r.files : []).filter(f => !isImageFile(f));
       const mainPhoto = photos[0];
       const evidencePhotos = photos.slice(1);
@@ -3372,7 +3422,7 @@ const drvs = getRecordDrivers(rec);
 
       const memberPhotos = await Promise.all(members.map(async m => { const im = getRecordImages(m)[0]; return im ? await getImageDataUrl(im) : ''; }));
       const drivers = uniqueDrivers(members);
-      const driverSrcs = await Promise.all(drivers.map(d => d.photo ? getImageDataUrl(d.photo) : Promise.resolve('')));
+      const driverSrcs = await Promise.all(drivers.map(async d => d.photo ? ((await getImageDataUrl(d.photo)) || driverPhotoSrc(d)) : ''));
       const evFiles = members.flatMap(m => getRecordImages(m).slice(1)).slice(0, 12);
       const evSrcs = (await Promise.all(evFiles.map(f => getImageDataUrl(f)))).filter(Boolean);
       const pdfNames = members.flatMap(m => (m.files || []).filter(f => !isImageFile(f)).map(f => `#${m.id} ${f.name || 'PDF'}`));
