@@ -1252,17 +1252,18 @@
         if (!b) {
           b = document.createElement('div');
           b.id = 'backendWarn';
-          b.className = 'no-print fixed top-16 inset-x-0 z-[80] mx-auto max-w-3xl p-3 rounded-xl bg-rose-600 text-white text-xs font-semibold shadow-2xl text-center';
+          b.className = 'no-print fixed top-16 inset-x-0 z-[80] mx-auto max-w-3xl p-3 rounded-xl bg-amber-600 text-white text-xs font-semibold shadow-2xl text-center';
           document.body.appendChild(b);
         }
-        b.innerHTML = '⚠️ Code.gs ที่ Deploy อยู่ยังเป็นเวอร์ชันเก่า ข้อมูลจึงแสดงเลื่อนคอลัมน์ — ไปที่ Deploy → Manage deployments → Edit → Version: New version → Deploy แล้วรีเฟรช (ห้ามบันทึก/แก้ไข/ลบจนกว่าจะแก้)';
+        b.innerHTML = 'ℹ️ Code.gs ที่ Deploy อยู่เป็นเวอร์ชันเก่า: ข้อมูลหลักใช้งานได้ปกติ แต่ "ชื่อเคส" และ "ผู้ขับรถหลายคน" จะยังไม่ถูกบันทึกลงชีต — ไปที่ Deploy → Manage deployments → Edit → New version → Deploy เพื่อเปิดใช้ (แตะเพื่อปิด)';
+        b.onclick = () => b.remove();
       } else if (b) {
         b.remove();
       }
     }
     function guardStale() {
-      if (backendStale) { alert('Code.gs ที่ Deploy ยังเป็นเวอร์ชันเก่า การบันทึกจะทำให้ข้อมูลในชีตผิดคอลัมน์\nกรุณา Deploy เวอร์ชันใหม่ก่อน'); return true; }
-      return false;
+      if (!backendStale) return false;
+      return !confirm('Code.gs ที่ Deploy ยังเป็นเวอร์ชันเก่า\n"ชื่อเคส" และ "ผู้ขับรถ" จะไม่ถูกบันทึกลงชีต (ข้อมูลอื่นบันทึกปกติ)\nต้องการบันทึกต่อหรือไม่?');
     }
 
     function getActiveGasUrl() {
