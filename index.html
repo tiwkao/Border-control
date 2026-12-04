@@ -1587,7 +1587,8 @@
       const myanmar = list.filter(r => r.nationality === 'เมียนมาร์').length;
       const otherNat = Math.max(0, total - china - myanmar);
 
-      document.getElementById('kpiTotal').textContent = total;
+      const caseKeys = new Set(list.map(r => (r.caseTitle || '').trim() ? 'T:' + r.caseTitle.trim() : 'R:' + r.id));
+      document.getElementById('kpiTotal').innerHTML = `${caseKeys.size}<span class="text-xs text-slate-400 font-normal ml-2">เคส · ${total} คน</span>`;
       document.getElementById('chartCenterTotal').textContent = total;
       document.getElementById('kpiChina').textContent = china;
       document.getElementById('kpiMyanmar').textContent = myanmar;
@@ -3110,10 +3111,12 @@
       const rows = records.map(r => {
         const o = {};
         SHEET_COLUMNS.forEach(col => {
-          if (col === 'filesJson') {
+          if (col === 'driversJson') {
+            o[col] = JSON.stringify(getDrivers(r).map(d => ({ ...d, photo: d.photo ? { name: d.photo.name, type: d.photo.type, url: String(d.photo.url || '').startsWith('data:') ? '' : d.photo.url, fileId: d.photo.fileId || '', category: 'driver_photo' } : null })));
+          } else if (col === 'filesJson') {
             o[col] = JSON.stringify((r.files || []).map(f => ({
               name: f.name, type: f.type, url: (String(f.url || '').startsWith('data:') ? '' : f.url),
-              previewUrl: f.previewUrl || '', downloadUrl: f.downloadUrl || '', fileId: f.fileId || '', folderType: f.folderType || ''
+              previewUrl: f.previewUrl || '', downloadUrl: f.downloadUrl || '', fileId: f.fileId || '', category: f.category || (f.folderType === 'profile' ? 'victim_profile' : 'evidence')
             })));
           } else if (col === 'updatedAt') {
             o[col] = r.updatedAt || '';
@@ -3129,7 +3132,7 @@
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Cases');
       XLSX.writeFile(wb, `Foreign_Case_${new Date().toISOString().slice(0, 10)}.xlsx`);
-      showToast('ส่งออกไฟล์ Excel (.xlsx) ครบ 34 คอลัมน์เรียบร้อย');
+      showToast('ส่งออกไฟล์ Excel (.xlsx) ครบ 36 คอลัมน์เรียบร้อย');
     }
 
     function getAdminPassword() {
@@ -3201,6 +3204,7 @@
       const statusLabel = isArrest ? 'ดำเนินคดี' : (Number(r.foundStatus) === 1 ? 'พบตัวแล้ว' : 'ยังไม่พบตัว');
       const has = x => x !== undefined && x !== null && String(x).trim() !== '';
       let t = `📌 ${typeLabel} #${r.id} (${statusLabel})\n`;
+      if (has(r.caseTitle)) t += `ชื่อเคส: ${r.caseTitle}\n`;
       t += `\n[ข้อมูลบุคคล]\nชื่อ: ${r.name || '-'}\nเอกสาร: ${r.passport || '-'} / สัญชาติ: ${r.nationality || '-'}\n`;
       if (has(r.victimGender)) t += `เพศ: ${r.victimGender}\n`;
       if (has(r.victimPhone)) t += `โทร: ${r.victimPhone}\n`;
@@ -3217,14 +3221,16 @@
         if (has(r.caseNumber)) t += `เลขคดี/เลขรับแจ้ง: ${r.caseNumber}\n`;
         if (has(r.arrestWarrant)) t += `หมายจับ/ศาล: ${r.arrestWarrant}\n`;
       }
-      if (['driverName','driverGender','driverPhone','driverAddress','driverNetwork','vehiclePlate','vehicleProvince','driverRole'].some(k => has(r[k]))) {
-        t += `\n[คนขับรถ/ยานพาหนะ]\n`;
-        if (has(r.driverName)) t += `คนขับ: ${r.driverName}${has(r.driverGender) ? ' (' + r.driverGender + ')' : ''}\n`;
-        if (has(r.vehiclePlate) || has(r.vehicleProvince)) t += `ทะเบียนรถ: ${(r.vehiclePlate || '')} ${(r.vehicleProvince || '')}`.trimEnd() + '\n';
-        if (has(r.driverPhone)) t += `โทรคนขับ: ${r.driverPhone}\n`;
-        if (has(r.driverAddress)) t += `ที่อยู่: ${r.driverAddress}\n`;
-        if (has(r.driverNetwork)) t += `เครือข่าย: ${r.driverNetwork}\n`;
-        if (has(r.driverRole)) t += `บทบาท/พฤติการณ์: ${r.driverRole}\n`;
+      const dsum = getDrivers(r);
+      if (dsum.length) {
+        t += `\n[คนขับรถ/ยานพาหนะ ${dsum.length} คน]\n`;
+        dsum.forEach((d, i) => {
+          t += `${i + 1}) ${d.name || '-'}${has(d.gender) ? ' (' + d.gender + ')' : ''} ทะเบียน ${((d.plate || '') + ' ' + (d.province || '')).trim() || '-'}`;
+          if (has(d.phone)) t += ` โทร ${d.phone}`;
+          if (has(d.network)) t += ` เครือข่าย ${d.network}`;
+          if (has(d.role)) t += ` บทบาท: ${d.role}`;
+          t += '\n';
+        });
       }
       if (has(r.coordinatorName) || has(r.coordinatorPosition) || has(r.coordinatorPhone)) {
         t += `\n[ผู้ประสานงาน]\n${r.coordinatorName || '-'}${has(r.coordinatorPosition) ? ' (' + r.coordinatorPosition + ')' : ''}${has(r.coordinatorPhone) ? ' โทร ' + r.coordinatorPhone : ''}\n`;
