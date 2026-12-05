@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -2500,6 +2501,8 @@ const drvs = getRecordDrivers(rec);
         lng: lngVal !== '' ? parseFloat(lngVal) : null,
         ...readExtraFields('f'),
         drivers: cleanDrivers(DRIVER_STATES.form),
+        waypoints: cleanWp(EXT.form.wp),
+        bankAccounts: cleanBanks(EXT.form.bank),
         files: combinedFiles
       };
       applyDriverSummary(newRecord);
@@ -3057,6 +3060,8 @@ const drvs = getRecordDrivers(rec);
         note: document.getElementById('editNote').value.trim(),
         ...readExtraFields('edit'),
         drivers: cleanDrivers(DRIVER_STATES.edit),
+        waypoints: cleanWp(EXT.edit.wp),
+        bankAccounts: cleanBanks(EXT.edit.bank),
         files: mergedFiles
       };
       applyDriverSummary(updatedObj);
@@ -3707,6 +3712,739 @@ XLSX.utils.book_append_sheet(wb, ws, 'Cases');
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
     }
+
+  </script>
+
+  <script>
+/* ============================================================
+ *  CASE-CENTRIC MODULE (v3)  — แฟ้มเคส / Watchlist / Route Map / Link Chart
+ *  ต่อยอดจากระบบเดิม ไม่แก้โครงสร้างเดิม (Append-Only)
+ * ============================================================ */
+const STORAGE_KEY_GROUPS = 'foreign_case_groups_v1';
+const CASE_STATUSES = ['สืบสวนขยายผล', 'ออกหมายจับครบ', 'ส่งฟ้อง', 'ปิดเคส'];
+const CASE_CATEGORIES = ['ค้ามนุษย์', 'นำพาต่างด้าว', 'กักขังเรียกค่าไถ่', 'อื่นๆ'];
+const PERSON_ROLES = ['ผู้เสียหาย/เหยื่อ', 'ล่าม/นายหน้า', 'ผู้ต้องหา', 'พยาน'];
+const STATUS_CLS = {
+  'สืบสวนขยายผล': 'bg-sky-500/20 border-sky-500/40 text-sky-300',
+  'ออกหมายจับครบ': 'bg-amber-500/20 border-amber-500/40 text-amber-300',
+  'ส่งฟ้อง': 'bg-indigo-500/20 border-indigo-500/40 text-indigo-300',
+  'ปิดเคส': 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+};
+let CASEG = [];                       // แฟ้มเคสหลัก (CaseGroups)
+const CW = { serverOK: false, current: '', lockCase: '', pendingReturn: null, map: null, mapLayer: null };
+const EXT = { form: { wp: [], bank: [] }, edit: { wp: [], bank: [] } };
+DRIVER_STATES.group = [];
+
+Object.assign(GAS_FN, {
+  getCaseMaster: 'getCaseMasterApi', saveCaseGroup: 'saveCaseGroupApi',
+  checkWatchlist: 'checkWatchlistApi', saveLinkChart: 'saveLinkChartApi'
+});
+['caseId', 'victimRole', 'entryChannel', 'visaType', 'agencyName', 'pickupLocationName', 'pickupLat', 'pickupLng',
+  'borderExitPoint', 'socialAccounts', 'referralStatus', 'referralUnit'].forEach(k => { if (EXTRA_FIELDS.indexOf(k) < 0) EXTRA_FIELDS.push(k); });
+Object.assign(FIELD_META, {
+  caseId: { label: 'ผูกกับแฟ้มเคส (รหัสเคส)', type: 'select', opts: () => [['', '— ไม่ผูกแฟ้มเคส / สร้างจากชื่อเคส —']].concat(CASEG.map(g => [g.caseId, g.caseId + ' · ' + g.caseTitle])), span: true },
+  victimRole: { label: 'บทบาทในเคส', type: 'select', opts: () => [['', '— ตามประเภทเคส —']].concat(PERSON_ROLES.map(x => [x, x])) },
+  entryChannel: { label: 'ช่องทางเข้าประเทศ', type: 'select', opts: () => [['', '— เลือก —'], ['ด่าน ตม.', 'ด่าน ตม.'], ['ช่องทางธรรมชาติ', 'ช่องทางธรรมชาติ']] },
+  visaType: { label: 'ประเภทวีซ่า', ph: 'เช่น ท่องเที่ยว, Non-B, ไม่มี' },
+  agencyName: { label: 'บริษัททัวร์ / นายหน้า / เพจที่ชักชวน', ph: 'ชื่อบริษัท / เพจ / นายหน้า', span: true },
+  pickupLocationName: { label: 'ชื่อสถานที่จุดรับตัวต้นทาง', ph: 'เช่น โรงแรม...', span: true },
+  pickupLat: { label: 'ละติจูดจุดรับตัว', ph: '13.xxxxx', mono: true },
+  pickupLng: { label: 'ลองจิจูดจุดรับตัว', ph: '100.xxxxx', mono: true },
+  borderExitPoint: { label: 'ช่องทางธรรมชาติ / ท่าข้ามเป้าหมาย', ph: 'ชื่อท่าข้าม (ใส่พิกัด "lat,lng" ต่อท้ายเพื่อให้แสดงบนแผนที่)', span: true },
+  socialAccounts: { label: 'ไอดีแชท / Social / เบอร์โทร (WeChat, Telegram, LINE, Facebook)', type: 'textarea', span: true, ph: 'คั่นด้วยจุลภาค เช่น WeChat: abc123, Telegram: @xyz, 08x-xxx-xxxx' },
+  referralStatus: { label: 'สถานะการส่งต่อ', type: 'select', opts: () => [['', '— เลือก —'], ['ยังไม่ส่งต่อ', 'ยังไม่ส่งต่อ'], ['รอส่งต่อ', 'รอส่งต่อ'], ['ส่งต่อแล้ว', 'ส่งต่อแล้ว']] },
+  referralUnit: { label: 'หน่วยงานปลายทาง', ph: 'เช่น ตม., พม.' }
+});
+
+const $id = id => document.getElementById(id);
+const numv = v => { const n = parseFloat(v); return isNaN(n) ? null : n; };
+const normKey = v => {
+  const t = String(v == null ? '' : v).toLowerCase().replace(/[\s\-_.()\/]+/g, '');
+  const dg = t.replace(/\D/g, '');
+  return (dg.length >= 7 && dg.length >= t.length - 1) ? dg : t;
+};
+const splitList = v => String(v || '').split(/[,;\n\r|]+/).map(x => x.trim()).filter(Boolean);
+function nowStampTh() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+function parseStamp(s) {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(String(s || ''));
+  return m ? new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)).getTime() : 0;
+}
+
+/* ---------------- GROUP STORE ---------------- */
+function loadLocalGroups() {
+  try { const s = safeGetStorage(STORAGE_KEY_GROUPS); CASEG = s ? JSON.parse(s) : []; } catch (e) { CASEG = []; }
+  if (!Array.isArray(CASEG)) CASEG = [];
+}
+function saveLocalGroups() {
+  try { safeSetStorage(STORAGE_KEY_GROUPS, JSON.stringify(CASEG, (k, v) => (k === 'base64' ? undefined : v))); } catch (e) {}
+}
+function localNextCaseId() {
+  const y = String(new Date().getFullYear());
+  let max = 0;
+  CASEG.forEach(g => { const m = /^CASE-(\d{4})-(\d+)$/.exec(g.caseId || ''); if (m && m[1] === y && +m[2] > max) max = +m[2]; });
+  return 'CASE-' + y + '-' + String(max + 1).padStart(3, '0');
+}
+function newGroupObj(title) {
+  return { caseId: localNextCaseId(), caseTitle: title || '', caseStatus: CASE_STATUSES[0], caseCategory: 'อื่นๆ', caseSummary: '',
+    routeDescription: '', leadInvestigator: '', drivers: [], caseTimeline: [], customLinks: {}, updatedAt: nowStampTh() };
+}
+/** โหมดไม่มี backend (หรือ backend เก่า): สร้างแฟ้มเคสจากชื่อเคสในรายการบุคคลให้อัตโนมัติ */
+function ensureLocalGroups() {
+  if (CW.serverOK) return;
+  let ch = false;
+  records.forEach(r => {
+    const t = caseKey(r); if (!t) return;
+    let g = CASEG.find(x => x.caseTitle === t);
+    if (!g) {
+      g = newGroupObj(t); CASEG.push(g); ch = true;
+      const seen = {};
+      records.filter(x => caseKey(x) === t).forEach(x => getRecordDrivers(x).forEach(d => {
+        const k = ((d.name || '') + '|' + (d.plate || '')).toLowerCase();
+        if (k !== '|' && !seen[k]) { seen[k] = 1; g.drivers.push(d); }
+      }));
+    }
+    if (!r.caseId) { r.caseId = g.caseId; ch = true; }
+  });
+  if (ch) { saveLocalGroups(); saveLocalRecords(); }
+}
+function gById(id) { return CASEG.find(g => g.caseId === id); }
+function cwMembers(g) {
+  return records.filter(r => (r.caseId && r.caseId === g.caseId) || (!r.caseId && caseKey(r) && caseKey(r) === g.caseTitle));
+}
+function roleOf(r) { return r.victimRole || (r.type === 'arrest' ? 'ผู้ต้องหา' : 'ผู้เสียหาย/เหยื่อ'); }
+function isVictimRole(role) { return role === 'ผู้เสียหาย/เหยื่อ' || role === 'พยาน'; }
+function profileImg(r) {
+  const fs = Array.isArray(r.files) ? r.files : [];
+  const f = fs.find(x => x.category === 'victim_profile' && isImageFile(x)) || fs.find(x => isImageFile(x));
+  return f ? driverPhotoSrc({ photo: f }) : '';
+}
+
+function loadCaseMaster(cb) {
+  if (!hasBackend()) { ensureLocalGroups(); cwRefresh(); if (cb) cb(); return; }
+  const apply = res => {
+    if (res && res.status === 'success' && Array.isArray(res.cases)) {
+      CW.serverOK = true;
+      CASEG = res.cases.map(g => { const c = Object.assign({}, g); delete c.members; delete c.memberIds; return c; });
+      saveLocalGroups();
+    } else { CW.serverOK = false; ensureLocalGroups(); }
+    cwRefresh(); if (cb) cb();
+  };
+  const fail = () => { CW.serverOK = false; ensureLocalGroups(); cwRefresh(); if (cb) cb(); };
+  if (hasGasScriptBridge()) {
+    google.script.run.withSuccessHandler(apply).withFailureHandler(fail).getCaseMasterApi({ light: true });
+  } else {
+    gasRequest('getCaseMaster', { light: true }).then(apply).catch(fail);
+  }
+}
+function applySavedGroup(g) {
+  const i = CASEG.findIndex(x => x.caseId === g.caseId);
+  if (i >= 0) CASEG[i] = g; else CASEG.push(g);
+  saveLocalGroups();
+}
+function localSaveGroup(group, log) {
+  let g = group.caseId ? gById(group.caseId) : null;
+  if (!g) { g = newGroupObj(group.caseTitle); g.caseId = group.caseId || g.caseId; CASEG.push(g); }
+  const oldTitle = g.caseTitle;
+  ['caseTitle', 'caseStatus', 'caseCategory', 'caseSummary', 'routeDescription', 'leadInvestigator'].forEach(k => { if (group[k] !== undefined) g[k] = String(group[k]).trim(); });
+  if (Array.isArray(group.drivers)) g.drivers = group.drivers.map(d => Object.assign({}, d, d.photo ? { photo: Object.assign({}, d.photo) } : {}));
+  if (group.customLinks) g.customLinks = group.customLinks;
+  if (log && (log.title || log.detail)) g.caseTimeline.push({ timestamp: log.timestamp || nowStampTh(), title: log.title || '', detail: log.detail || '', recorder: log.recorder || '' });
+  g.updatedAt = nowStampTh();
+  if (oldTitle && oldTitle !== g.caseTitle) { records.forEach(r => { if (r.caseId === g.caseId) r.caseTitle = g.caseTitle; }); saveLocalRecords(); }
+  saveLocalGroups();
+  return g;
+}
+/** บันทึกแฟ้มเคส (+ log ลง Timeline) -> Google Sheets (ถ้ามี backend) / เครื่อง */
+function saveGroup(group, log) {
+  return new Promise(resolve => {
+    const done = g => { cwRefresh(); resolve(g); };
+    if (!hasBackend() || !CW.serverOK) { done(localSaveGroup(group, log)); return; }
+    gasRequest('saveCaseGroup', { group, log }).then(res => {
+      if (res && res.status === 'success' && res.group) { applySavedGroup(res.group); showToast('บันทึกแฟ้มเคสลง Google Sheets แล้ว'); done(res.group); }
+      else { showToast('บันทึกในเครื่องแล้ว (' + ((res && res.message) || 'ซิงก์ชีตไม่สำเร็จ') + ')'); done(localSaveGroup(group, log)); }
+    }).catch(e => { showToast('บันทึกในเครื่องแล้ว (ซิงก์ชีตมีปัญหา)'); done(localSaveGroup(group, log)); });
+  });
+}
+
+/* ---------------- EXTRA FIELDS (ฟอร์ม + หน้าแก้ไข) ---------------- */
+const _mfh = metaFieldHtml;
+metaFieldHtml = function (prefix, key, val) {
+  const m = FIELD_META[key];
+  if (!m || m.type !== 'select') return _mfh(prefix, key, val);
+  const id = prefix + capFirst(key), cur = val == null ? '' : String(val);
+  let opts = m.opts();
+  if (cur && !opts.some(o => o[0] === cur)) opts = opts.concat([[cur, cur]]);
+  const onch = key === 'caseId' ? ` onchange="cwCaseSelected('${prefix}')"` : '';
+  return `<div class="${m.span ? 'md:col-span-2' : ''}"><label class="block text-xs font-semibold text-slate-300 mb-1.5">${m.label}</label>` +
+    `<select id="${id}"${onch} class="${INPUT_CLS}">${opts.map(o => `<option value="${escapeHtml(o[0])}" ${o[0] === cur ? 'selected' : ''}>${escapeHtml(o[1])}</option>`).join('')}</select></div>`;
+};
+function cwCaseSelected(prefix) {
+  const g = gById($id(prefix + 'CaseId').value);
+  if (g && $id(prefix + 'CaseTitle')) $id(prefix + 'CaseTitle').value = g.caseTitle;
+  wlSchedule(prefix === 'f' ? 'form' : 'edit');
+}
+
+const EXT_KEYS_TOP = ['caseId', 'victimRole', 'entryChannel', 'visaType', 'agencyName', 'pickupLocationName', 'pickupLat', 'pickupLng', 'borderExitPoint', 'socialAccounts', 'referralStatus', 'referralUnit'];
+function extListsInner(ctx) {
+  const inp = (ctx, kind, i, k, v, ph, cls) => `<input type="text" value="${escapeHtml(v == null ? '' : v)}" placeholder="${ph}" oninput="extUpd('${ctx}','${kind}',${i},'${k}',this.value)" class="${INPUT_CLS} ${cls || ''}" />`;
+  const wp = EXT[ctx].wp.map((w, i) => `<div class="grid grid-cols-2 md:grid-cols-5 gap-2 p-2 rounded-xl bg-slate-900/70 border border-slate-800">
+      <div class="col-span-2">${inp(ctx, 'wp', i, 'name', w.name, 'ชื่อจุดแวะพัก / เปลี่ยนรถ')}</div>${inp(ctx, 'wp', i, 'lat', w.lat, 'lat', 'font-display')}${inp(ctx, 'wp', i, 'lng', w.lng, 'lng', 'font-display')}
+      <div class="flex gap-2">${inp(ctx, 'wp', i, 'time', w.time, 'เวลา')}<button type="button" onclick="extDel('${ctx}','wp',${i})" class="px-2.5 rounded-xl bg-rose-500/20 text-rose-300 text-xs font-bold">ลบ</button></div></div>`).join('');
+  const bk = EXT[ctx].bank.map((b, i) => `<div class="grid grid-cols-2 md:grid-cols-4 gap-2 p-2 rounded-xl bg-slate-900/70 border border-slate-800">
+      ${inp(ctx, 'bank', i, 'bankName', b.bankName, 'ธนาคาร')}${inp(ctx, 'bank', i, 'accountNo', b.accountNo, 'เลขบัญชี', 'font-display')}${inp(ctx, 'bank', i, 'accountName', b.accountName, 'ชื่อบัญชี')}
+      <div class="flex gap-2">${inp(ctx, 'bank', i, 'note', b.note, 'หมายเหตุ / สลิป')}<button type="button" onclick="extDel('${ctx}','bank',${i})" class="px-2.5 rounded-xl bg-rose-500/20 text-rose-300 text-xs font-bold">ลบ</button></div></div>`).join('');
+  return `<div class="space-y-2"><div class="flex items-center justify-between"><div class="text-xs font-bold text-emerald-300">จุดแวะพัก / เปลี่ยนรถ (เรียงตามลำดับเส้นทาง)</div>
+      <button type="button" onclick="extAdd('${ctx}','wp')" class="px-3 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 text-xs font-bold">+ เพิ่มจุดแวะพัก</button></div>${wp || '<div class="text-[11px] text-slate-500">ยังไม่มีจุดแวะพัก</div>'}</div>
+    <div class="space-y-2"><div class="flex items-center justify-between"><div class="text-xs font-bold text-violet-300">บัญชีธนาคาร / บัญชีม้า / สลิปโอนเงิน</div>
+      <button type="button" onclick="extAdd('${ctx}','bank')" class="px-3 py-1 rounded-lg bg-violet-500/20 border border-violet-500/40 text-violet-200 text-xs font-bold">+ เพิ่มบัญชี</button></div>${bk || '<div class="text-[11px] text-slate-500">ยังไม่มีบัญชีธนาคาร</div>'}</div>`;
+}
+function extRender(ctx) { const b = $id('extLists_' + ctx); if (b) b.innerHTML = extListsInner(ctx); }
+function extAdd(ctx, kind) { EXT[ctx][kind].push(kind === 'wp' ? { name: '', lat: '', lng: '', time: '' } : { bankName: '', accountNo: '', accountName: '', note: '' }); extRender(ctx); }
+function extDel(ctx, kind, i) { EXT[ctx][kind].splice(i, 1); extRender(ctx); wlSchedule(ctx); }
+function extUpd(ctx, kind, i, k, v) { if (EXT[ctx][kind][i]) EXT[ctx][kind][i][k] = v; }
+function cleanWp(a) {
+  return (a || []).filter(w => ['name', 'lat', 'lng', 'time'].some(k => String(w[k] == null ? '' : w[k]).trim() !== ''))
+    .map(w => ({ name: String(w.name || '').trim(), lat: numv(w.lat), lng: numv(w.lng), time: String(w.time || '').trim() }));
+}
+function cleanBanks(a) {
+  return (a || []).filter(b => ['bankName', 'accountNo', 'accountName', 'note'].some(k => String(b[k] || '').trim() !== ''))
+    .map(b => ({ bankName: String(b.bankName || '').trim(), accountNo: String(b.accountNo || '').trim(), accountName: String(b.accountName || '').trim(), note: String(b.note || '').trim() }));
+}
+function extBlockHtml(ctx, r) {
+  r = r || {};
+  const pf = ctx === 'form' ? 'f' : 'edit';
+  if (ctx === 'edit') EXT.edit = { wp: (r.waypoints || []).map(x => Object.assign({}, x)), bank: (r.bankAccounts || []).map(x => Object.assign({}, x)) };
+  return `<div id="extBlock_${ctx}" class="glass-subcard p-4 rounded-2xl space-y-4 border border-sky-500/30">
+    <div class="font-bold text-sky-300 flex items-center gap-2">ข้อมูลแฟ้มเคสและสืบสวนขยายผล <span class="text-[10px] px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/30">Case-Centric</span></div>
+    <div id="watchAlert_${ctx}"></div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">${EXT_KEYS_TOP.map(k => metaFieldHtml(pf, k, r[k])).join('')}</div>
+    <div id="extLists_${ctx}" class="space-y-4">${extListsInner(ctx)}</div></div>`;
+}
+const _eefh = editExtraFieldsHtml;
+editExtraFieldsHtml = function (r) { return _eefh(r) + extBlockHtml('edit', r); };
+function injectFormExt() {
+  if ($id('extBlock_form')) return;
+  const slot = $id('coordExtraSlot'); if (!slot) return;
+  const host = slot.parentElement; const w = document.createElement('div');
+  w.innerHTML = extBlockHtml('form', {});
+  host.parentElement.insertBefore(w.firstElementChild, host);
+}
+const _rfs = resetForm;
+resetForm = function () {
+  const rt = CW.lockCase;
+  _rfs(); EXT.form = { wp: [], bank: [] }; extRender('form'); cwUnlock();
+  if (rt) CW.pendingReturn = { id: rt, t: Date.now() };
+  wlRender('form', []);
+};
+
+/* ---------------- ADD PERSON TO CASE (ล็อกข้อมูลเคส) ---------------- */
+function cwAddPerson(caseId) {
+  const g = gById(caseId); if (!g) return;
+  const mem = cwMembers(g), first = mem[0] || {};
+  switchTab('form'); injectFormExt();
+  const set = (id, v) => { const el = $id(id); if (el) el.value = v == null ? '' : v; };
+  set('fCaseTitle', g.caseTitle);
+  const sel = $id('fCaseId'); if (sel) { sel.innerHTML = FIELD_META.caseId.opts().map(o => `<option value="${escapeHtml(o[0])}">${escapeHtml(o[1])}</option>`).join(''); sel.value = g.caseId; }
+  set('fUnit', first.unit || ''); set('fIncidentDate', first.incidentDate || ''); set('fIncidentTime', first.incidentTime || '');
+  const seen = {}, ds = [];
+  (g.drivers || []).concat(...mem.map(m => getRecordDrivers(m))).forEach(d => {
+    const k = ((d.name || '') + '|' + (d.plate || '')).toLowerCase(); if (k === '|' || seen[k]) return; seen[k] = 1;
+    ds.push(Object.assign(blankDriver(), d, { photo: d.photo ? Object.assign({}, d.photo) : null }));
+  });
+  DRIVER_STATES.form = ds; renderDriverCards('form');
+  CW.lockCase = caseId;
+  ['fCaseTitle', 'fUnit', 'fIncidentDate', 'fIncidentTime'].forEach(id => { const el = $id(id); if (el) { el.readOnly = true; el.classList.add('opacity-60'); } });
+  if (sel) { sel.style.pointerEvents = 'none'; sel.classList.add('opacity-60'); }
+  let b = $id('caseLockBanner');
+  if (!b) { b = document.createElement('div'); b.id = 'caseLockBanner'; $id('caseForm').parentElement.insertBefore(b, $id('caseForm')); }
+  b.className = 'mb-4 p-3 rounded-xl border border-sky-500/50 bg-sky-500/10 text-xs text-sky-200 flex flex-wrap items-center justify-between gap-2';
+  b.innerHTML = `<span>🔒 กำลังเพิ่มบุคคลในเคส <b>${escapeHtml(g.caseId)}</b> — ${escapeHtml(g.caseTitle)} (ล็อกชื่อเคส หน่วยงาน วันที่เกิดเหตุ และข้อมูลคนขับให้อัตโนมัติ)</span>
+    <span class="flex gap-2"><button type="button" onclick="cwUnlock()" class="px-3 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 font-bold">ปลดล็อก</button></span>`;
+  wlSchedule('form');
+}
+function cwUnlock() {
+  CW.lockCase = '';
+  ['fCaseTitle', 'fUnit', 'fIncidentDate', 'fIncidentTime'].forEach(id => { const el = $id(id); if (el) { el.readOnly = false; el.classList.remove('opacity-60'); } });
+  const sel = $id('fCaseId'); if (sel) { sel.style.pointerEvents = ''; sel.classList.remove('opacity-60'); }
+  const b = $id('caseLockBanner'); if (b) b.remove();
+}
+
+/* ---------------- WATCHLIST (Real-time Cross-Case Alert) ---------------- */
+let _wlTimer = {};
+function wlSchedule(ctx) { clearTimeout(_wlTimer[ctx]); _wlTimer[ctx] = setTimeout(() => wlRun(ctx), 350); }
+function wlRun(ctx) {
+  const pf = ctx === 'form' ? 'f' : 'edit';
+  const val = id => { const el = $id(id); return el ? el.value : ''; };
+  const q = [];
+  const add = (kind, raw) => splitList(raw).forEach(x => { const n = normKey(x); if (n.length >= 3) q.push({ kind, raw: x, n }); });
+  (DRIVER_STATES[ctx] || []).forEach(d => { add('name', d.name); add('plate', d.plate); add('contact', d.phone); });
+  add('name', val(pf === 'f' ? 'fName' : 'editName'));
+  add('contact', val(pf + 'VictimPhone')); add('contact', val(pf + 'SocialAccounts'));
+  (EXT[ctx].bank || []).forEach(b => { add('contact', b.accountNo); add('name', b.accountName); });
+  const gid = val(pf + 'CaseId'), title = val(pf + 'CaseTitle').trim();
+  const selfId = ctx === 'edit' && activeDetailRecord ? Number(activeDetailRecord.id) : null;
+  const hits = [], seen = {};
+  const test = (kinds, v, field, rec, g) => {
+    const vn = normKey(v); if (vn.length < 3) return;
+    q.forEach(x => {
+      if (kinds.indexOf(x.kind) < 0 || x.n !== vn) return;
+      const key = (rec ? rec.id : g.caseId) + '|' + field + '|' + vn; if (seen[key]) return; seen[key] = 1;
+      hits.push({ field, value: v, kind: x.kind, rec, caseId: rec ? rec.caseId : g.caseId, caseTitle: rec ? caseKey(rec) : g.caseTitle, who: rec ? rec.name : '(คนขับส่วนกลางของเคส)' });
+    });
+  };
+  records.forEach(r => {
+    if (selfId !== null && Number(r.id) === selfId) return;
+    if (gid && r.caseId === gid) return;
+    if (!gid && title && caseKey(r) === title) return;
+    test(['name'], r.name, 'ชื่อบุคคล', r); test(['contact'], r.victimPhone, 'เบอร์โทร', r);
+    splitList(r.socialAccounts).forEach(t => test(['contact'], t, 'Social/เบอร์โทร', r));
+    (r.bankAccounts || []).forEach(b => { test(['contact'], b.accountNo, 'เลขบัญชี', r); test(['name'], b.accountName, 'ชื่อบัญชี', r); });
+    const ds = getRecordDrivers(r);
+    ds.forEach(d => { test(['name'], d.name, 'ชื่อคนขับ', r); test(['plate'], d.plate, 'ทะเบียนรถ', r); test(['contact'], d.phone, 'เบอร์คนขับ', r); });
+  });
+  CASEG.forEach(g => {
+    if ((gid && g.caseId === gid) || (!gid && title && g.caseTitle === title)) return;
+    (g.drivers || []).forEach(d => { test(['name'], d.name, 'ชื่อคนขับ', null, g); test(['plate'], d.plate, 'ทะเบียนรถ', null, g); test(['contact'], d.phone, 'เบอร์คนขับ', null, g); });
+  });
+  wlRender(ctx, q.length ? hits : []);
+}
+function wlRender(ctx, hits) {
+  const box = $id('watchAlert_' + ctx); if (!box) return;
+  if (!hits.length) { box.innerHTML = ''; return; }
+  const hard = hits.some(h => h.kind !== 'name');
+  const cls = hard ? 'border-rose-500/60 bg-rose-500/10 text-rose-200' : 'border-amber-500/60 bg-amber-500/10 text-amber-200';
+  box.innerHTML = `<div class="rounded-xl border ${cls} p-3 text-xs space-y-1.5">
+    <div class="font-bold text-sm">⚠ WATCHLIST: พบประวัติซ้ำในเคสอื่น ${hits.length} รายการ</div>
+    ${hits.slice(0, 8).map(h => `<div>• <b>${escapeHtml(h.field)}</b> "${escapeHtml(h.value)}" เคยปรากฏในเคส <b>${escapeHtml(h.caseId || '-')}</b> ${escapeHtml(h.caseTitle || '')} <span class="opacity-80">(${escapeHtml(h.who || '')})</span>
+      ${h.caseId ? `<button type="button" onclick="cwOpenCase('${escapeHtml(h.caseId)}')" class="ml-1 underline font-bold">เปิดเคส</button>` : ''}</div>`).join('')}
+    ${hits.length > 8 ? `<div class="opacity-80">… และอีก ${hits.length - 8} รายการ</div>` : ''}</div>`;
+}
+['input', 'change'].forEach(ev => document.addEventListener(ev, e => {
+  const t = e.target; if (!t || !t.closest) return;
+  if (t.closest('#extBlock_form, #driverList_form, #fName, #fVictimPhone, #fSocialAccounts') || t.closest('#formView')) wlSchedule('form');
+  else if (t.closest('#modalBodyContent')) wlSchedule('edit');
+}, true));
+
+/* ---------------- ส่วนเสริมใน Detail Modal ---------------- */
+const _odm = openDetailModal;
+openDetailModal = function (id) {
+  _odm(id);
+  const r = activeDetailRecord, body = $id('modalBodyContent');
+  if (!r || !body) return;
+  const rows = [['แฟ้มเคส', r.caseId ? `<a href="javascript:void(0)" onclick="closeDetailModal();switchTab('cases');cwOpenCase('${escapeHtml(r.caseId)}')" class="text-sky-300 underline">${escapeHtml(r.caseId)}</a>` : ''],
+    ['บทบาทในเคส', escapeHtml(r.victimRole || '')], ['ช่องทางเข้าประเทศ', escapeHtml(r.entryChannel || '')], ['ประเภทวีซ่า', escapeHtml(r.visaType || '')],
+    ['บริษัททัวร์ / นายหน้า / เพจ', escapeHtml(r.agencyName || '')],
+    ['จุดรับตัวต้นทาง', escapeHtml([r.pickupLocationName, (r.pickupLat != null && r.pickupLat !== '' ? r.pickupLat + ', ' + r.pickupLng : '')].filter(Boolean).join(' • '))],
+    ['จุดแวะพัก', (r.waypoints || []).map((w, i) => `${i + 1}. ${escapeHtml(w.name || '')} ${w.lat != null ? '(' + w.lat + ', ' + w.lng + ')' : ''} ${escapeHtml(w.time || '')}`).join('<br/>')],
+    ['ท่าข้ามเป้าหมาย', escapeHtml(r.borderExitPoint || '')], ['Social / เบอร์โทร', escapeHtml(r.socialAccounts || '')],
+    ['บัญชีธนาคาร', (r.bankAccounts || []).map(b => `${escapeHtml(b.bankName || '')} <span class="font-display">${escapeHtml(b.accountNo || '')}</span> ${escapeHtml(b.accountName || '')} ${escapeHtml(b.note || '')}`).join('<br/>')],
+    ['การส่งต่อ', escapeHtml([r.referralStatus, r.referralUnit].filter(Boolean).join(' → '))]].filter(x => x[1]);
+  if (!rows.length) return;
+  const d = document.createElement('div');
+  d.className = 'glass-subcard p-4 rounded-2xl space-y-2 text-xs border border-sky-500/30';
+  d.innerHTML = `<div class="font-bold text-sky-300 text-sm">ข้อมูลแฟ้มเคสและสืบสวนขยายผล</div>` +
+    rows.map(x => `<div class="grid grid-cols-3 gap-2"><div class="text-slate-400">${x[0]}</div><div class="col-span-2 text-slate-100">${x[1]}</div></div>`).join('');
+  body.appendChild(d);
+};
+
+/* ============================================================
+ *  CASE WORKSPACE (หน้าแฟ้มเคส)
+ * ============================================================ */
+function injectViews() {
+  const main = document.querySelector('main'); if (!main || $id('caseView')) return;
+  const nav = document.querySelector('header nav');
+  const mk = (id, tab, label) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.onclick = () => switchTab(tab); b.textContent = label; nav.appendChild(b); };
+  mk('tabBtnCases', 'cases', 'แฟ้มเคส'); mk('tabBtnLink', 'link', 'ผังเชื่อมโยง');
+  const cv = document.createElement('section'); cv.id = 'caseView'; cv.className = 'hidden space-y-5';
+  cv.innerHTML = `<div id="caseListWrap" class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div><h2 class="font-display font-bold text-white text-lg">แฟ้มเคส (Case Workspace)</h2><p class="text-xs text-slate-400">1 เคส = 1 แฟ้ม รวมผู้เสียหาย ผู้ต้องหา คนขับรถ เส้นทางลำเลียง และไทม์ไลน์คดี</p></div>
+        <div class="flex gap-2"><input id="cwSearch" oninput="cwRenderList()" placeholder="ค้นหาเคส / รหัส / หัวหน้าชุด" class="${INPUT_CLS} !w-56" />
+          <button type="button" onclick="cwEditGroup('')" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-400 to-cyan-400 text-slate-950 text-xs font-bold whitespace-nowrap">+ สร้างแฟ้มเคส</button></div></div>
+      <div id="cwCards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div></div>
+    <div id="caseDetailWrap" class="hidden space-y-4"></div>`;
+  main.appendChild(cv);
+  const lv = document.createElement('section'); lv.id = 'linkView'; lv.className = 'hidden space-y-3';
+  lv.innerHTML = `<div class="flex flex-wrap items-end gap-2">
+      <div><label class="block text-[11px] text-slate-400 mb-1">เคส</label><select id="lkCase" onchange="lkBuildAndShow()" class="${INPUT_CLS} !w-64"></select></div>
+      <div><label class="block text-[11px] text-slate-400 mb-1">ขอบเขต</label><select id="lkScope" onchange="lkBuildAndShow()" class="${INPUT_CLS} !w-52"><option value="case">เฉพาะเคสนี้ (ไฮไลต์ที่ซ้ำเคสอื่น)</option><option value="all">ข้ามเคส (ทุกเคส)</option></select></div>
+      <button type="button" onclick="lkAddNode()" class="px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 text-xs font-bold">+ เพิ่มโหนดพยานหลักฐาน</button>
+      <button type="button" onclick="lkAddEdge()" class="px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-200 text-xs font-bold">+ เพิ่มเส้นเชื่อมโยง</button>
+      <button type="button" onclick="lkDeleteSel()" class="px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-200 text-xs font-bold">ลบที่เลือก (เฉพาะที่เพิ่มเอง)</button>
+      <button type="button" onclick="lkRelayout()" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 text-xs font-bold">จัดเรียงใหม่</button>
+      <button type="button" onclick="lkSave()" class="px-3 py-2 rounded-xl bg-sky-500/20 border border-sky-500/40 text-sky-200 text-xs font-bold">บันทึกผัง/ตำแหน่ง</button>
+      <button type="button" onclick="lkExportPng()" class="px-3 py-2 rounded-xl bg-gradient-to-r from-sky-400 to-cyan-400 text-slate-950 text-xs font-bold">Export ภาพ (PNG)</button></div>
+    <div class="flex flex-wrap gap-3 text-[11px] text-slate-300">
+      <span><i class="inline-block w-3 h-3 rounded-full" style="background:#2563eb"></i> ผู้เสียหาย/ชาวต่างชาติ</span><span><i class="inline-block w-3 h-3 rounded-full" style="background:#dc2626"></i> ผู้ต้องหา/คนขับ/นายหน้า</span>
+      <span><i class="inline-block w-3 h-3" style="background:#eab308"></i> ยานพาหนะ</span><span><i class="inline-block w-3 h-3 rotate-45" style="background:#9333ea"></i> เบอร์โทร/Social/บัญชี</span>
+      <span><i class="inline-block w-3 h-3" style="background:#16a34a"></i> สถานที่/จุดพัก/ท่าข้าม</span><span><i class="inline-block w-3 h-3" style="background:#64748b"></i> หลักฐานที่เพิ่มเอง</span>
+      <span class="text-orange-300">◯ ขอบส้ม = พบซ้ำในเคสอื่น</span></div>
+    <div id="linkNetwork" class="rounded-2xl border border-slate-800 bg-[#0b1220]" style="height:72vh;overflow:hidden"></div>
+    <div id="linkDialog" class="hidden fixed inset-0 z-[75] bg-slate-950/80 flex items-center justify-center p-4"></div>`;
+  main.appendChild(lv);
+  injectFormExt(); refreshNavBtns('dashboard');
+}
+const TAB_ON = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-gradient-to-r from-sky-400 to-cyan-400 text-slate-950 shadow-sm';
+const TAB_OFF = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white';
+function refreshNavBtns(tab) {
+  [['dashboard', 'tabBtnDashboard'], ['form', 'tabBtnForm'], ['cases', 'tabBtnCases'], ['link', 'tabBtnLink']].forEach(([t, id]) => { const b = $id(id); if (b) b.className = t === tab ? TAB_ON : TAB_OFF; });
+}
+switchTab = function (tab) {
+  injectViews();
+  if (tab === 'dashboard' && CW.pendingReturn && Date.now() - CW.pendingReturn.t < 2500) { const id = CW.pendingReturn.id; CW.pendingReturn = null; tab = 'cases'; setTimeout(() => cwOpenCase(id), 0); }
+  CW.pendingReturn = null;
+  [['dashboardView', 'dashboard'], ['formView', 'form'], ['caseView', 'cases'], ['linkView', 'link']].forEach(([id, t]) => { const el = $id(id); if (el) el.classList.toggle('hidden', t !== tab); });
+  refreshNavBtns(tab);
+  if (tab === 'dashboard') setTimeout(() => { try { if (dashboardMap) dashboardMap.invalidateSize(); } catch (e) {} }, 150);
+  if (tab === 'form') {
+    const d = $id('fIncidentDate'), t2 = $id('fIncidentTime');
+    if (d && !d.value && t2 && !t2.value) setNowThaiDateTime('fIncidentDate', 'fIncidentTime');
+    setTimeout(() => { try { if (formMap) formMap.invalidateSize(); } catch (e) {} }, 150);
+    const s = $id('fCaseId'); if (s && !CW.lockCase) { const cur = s.value; s.innerHTML = FIELD_META.caseId.opts().map(o => `<option value="${escapeHtml(o[0])}">${escapeHtml(o[1])}</option>`).join(''); s.value = cur; }
+  }
+  if (tab === 'cases') { cwRefresh(); setTimeout(() => { try { if (CW.map) CW.map.invalidateSize(); } catch (e) {} }, 200); }
+  if (tab === 'link') lkInit();
+  window.scrollTo({ top: 0 });
+};
+function cwRefresh() {
+  injectViews();
+  if (!$id('caseView') || $id('caseView').classList.contains('hidden')) return;
+  if (CW.current && gById(CW.current)) cwRenderDetail(CW.current); else { CW.current = ''; $id('caseListWrap').classList.remove('hidden'); $id('caseDetailWrap').classList.add('hidden'); cwRenderList(); }
+}
+const _ra = renderAll;
+renderAll = function () { _ra(); try { if (!CW.serverOK) ensureLocalGroups(); cwRefresh(); } catch (e) { console.error(e); } };
+const _ms = markSynced;
+markSynced = function () { _ms(); loadCaseMaster(); };
+
+function statusBadge(s) { return `<span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${STATUS_CLS[s] || STATUS_CLS['สืบสวนขยายผล']}">${escapeHtml(s || '-')}</span>`; }
+function cwRenderList() {
+  const box = $id('cwCards'); if (!box) return;
+  const q = ($id('cwSearch') ? $id('cwSearch').value : '').trim().toLowerCase();
+  const list = CASEG.filter(g => !q || [g.caseId, g.caseTitle, g.leadInvestigator, g.caseCategory].join(' ').toLowerCase().indexOf(q) >= 0)
+    .sort((a, b) => String(b.caseId).localeCompare(String(a.caseId)));
+  if (!list.length) { box.innerHTML = '<div class="col-span-full p-8 text-center text-sm text-slate-400 rounded-2xl border border-dashed border-slate-700">ยังไม่มีแฟ้มเคส — กด "+ สร้างแฟ้มเคส" หรือบันทึกบุคคลพร้อมระบุชื่อเคส ระบบจะสร้างแฟ้มให้อัตโนมัติ</div>'; return; }
+  box.innerHTML = list.map(g => {
+    const m = cwMembers(g), v = m.filter(x => isVictimRole(roleOf(x))).length, s = m.length - v;
+    const last = (g.caseTimeline || []).slice().sort((a, b) => parseStamp(b.timestamp) - parseStamp(a.timestamp))[0];
+    return `<div onclick="cwOpenCase('${escapeHtml(g.caseId)}')" class="glass-card rounded-2xl p-4 cursor-pointer hover:border-sky-500/60 border border-slate-800 transition space-y-2">
+      <div class="flex items-center justify-between gap-2"><span class="font-display text-xs text-sky-300 font-bold">${escapeHtml(g.caseId)}</span>${statusBadge(g.caseStatus)}</div>
+      <div class="font-bold text-white text-sm">${escapeHtml(g.caseTitle)}</div>
+      <div class="text-[11px] text-slate-400">${escapeHtml(g.caseCategory || '')} ${g.leadInvestigator ? '• ' + escapeHtml(g.leadInvestigator) : ''}</div>
+      <div class="flex gap-2 text-[11px]"><span class="px-2 py-0.5 rounded bg-blue-500/15 text-blue-300">ผู้เสียหาย/พยาน ${v}</span><span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300">ผู้ต้องหา/อื่นๆ ${s}</span><span class="px-2 py-0.5 rounded bg-yellow-500/15 text-yellow-300">คนขับ ${(g.drivers || []).length}</span></div>
+      ${last ? `<div class="text-[11px] text-slate-400 truncate">ล่าสุด: ${escapeHtml(last.timestamp)} — ${escapeHtml(last.title || last.detail || '')}</div>` : ''}</div>`;
+  }).join('');
+}
+function cwOpenCase(id) {
+  injectViews();
+  if (!gById(id)) { showToast('ไม่พบแฟ้มเคส ' + id); return; }
+  if ($id('caseView').classList.contains('hidden')) switchTab('cases');
+  CW.current = id; cwRenderDetail(id);
+}
+function cwBack() { CW.current = ''; cwRefresh(); }
+
+function personCard(r) {
+  const img = profileImg(r), role = roleOf(r), found = Number(r.foundStatus) === 1;
+  return `<div onclick="openDetailModal(${Number(r.id)})" class="flex gap-2.5 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 hover:border-sky-500/50 cursor-pointer">
+    ${img ? `<img src="${escapeHtml(img)}" class="w-12 h-14 rounded-lg object-cover shrink-0 border border-slate-700" />` : `<div class="w-12 h-14 rounded-lg bg-slate-800 border border-slate-700 shrink-0 flex items-center justify-center text-slate-500 text-[10px]">ไม่มีรูป</div>`}
+    <div class="min-w-0 text-xs"><div class="font-bold text-white truncate">${escapeHtml(r.name || '-')}</div>
+      <div class="text-slate-400">${escapeHtml(r.nationality || '')} • #${r.id} ${r.passport ? '• ' + escapeHtml(r.passport) : ''}</div>
+      <div class="mt-0.5">${r.type === 'arrest' ? '<span class="text-rose-300">จับกุมแล้ว</span>' : (found ? '<span class="text-emerald-300">พบตัวแล้ว</span>' : '<span class="text-amber-300">ยังไม่พบตัว</span>')}${r.referralStatus ? ` <span class="text-slate-400">• ${escapeHtml(r.referralStatus)}${r.referralUnit ? ' → ' + escapeHtml(r.referralUnit) : ''}</span>` : ''}</div></div></div>`;
+}
+function cwRenderDetail(id) {
+  const g = gById(id), wrap = $id('caseDetailWrap'); if (!g || !wrap) return;
+  $id('caseListWrap').classList.add('hidden'); wrap.classList.remove('hidden');
+  const mem = cwMembers(g), drivers = [], seen = {};
+  (g.drivers || []).concat(...mem.map(m => getRecordDrivers(m))).forEach(d => { const k = ((d.name || '') + '|' + (d.plate || '')).toLowerCase(); if (k === '|' || seen[k]) return; seen[k] = 1; drivers.push(d); });
+  const byRole = {}; PERSON_ROLES.forEach(r => byRole[r] = []);
+  mem.forEach(m => { const r = roleOf(m); (byRole[r] = byRole[r] || []).push(m); });
+  const roleCol = { 'ผู้เสียหาย/เหยื่อ': 'text-blue-300', 'ล่าม/นายหน้า': 'text-orange-300', 'ผู้ต้องหา': 'text-rose-300', 'พยาน': 'text-teal-300' };
+  const tl = (g.caseTimeline || []).slice().sort((a, b) => parseStamp(b.timestamp) - parseStamp(a.timestamp));
+  const now = new Date(), p = n => String(n).padStart(2, '0');
+  const nowLocal = `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}T${p(now.getHours())}:${p(now.getMinutes())}`;
+  wrap.innerHTML = `
+    <div class="glass-card rounded-2xl p-4 space-y-3">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0"><button type="button" onclick="cwBack()" class="text-xs text-sky-300 mb-1">← กลับรายการแฟ้มเคส</button>
+          <div class="flex items-center gap-2 flex-wrap"><span class="font-display font-bold text-sky-300">${escapeHtml(g.caseId)}</span>${statusBadge(g.caseStatus)}<span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-slate-300">${escapeHtml(g.caseCategory || '')}</span></div>
+          <h2 class="font-bold text-white text-lg mt-1">${escapeHtml(g.caseTitle)}</h2>
+          <div class="text-xs text-slate-400">หัวหน้าชุดสืบสวน/ผู้รับผิดชอบสำนวน: <b class="text-slate-200">${escapeHtml(g.leadInvestigator || '-')}</b> • อัปเดต ${escapeHtml(g.updatedAt || '-')}</div></div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="cwAddPerson('${escapeHtml(g.caseId)}')" class="px-3 py-2 rounded-xl bg-gradient-to-r from-sky-400 to-cyan-400 text-slate-950 text-xs font-bold">+ เพิ่มบุคคลในเคสนี้</button>
+          <button type="button" onclick="lkOpenFor('${escapeHtml(g.caseId)}')" class="px-3 py-2 rounded-xl bg-violet-500/20 border border-violet-500/40 text-violet-200 text-xs font-bold">ผังการเชื่อมโยง</button>
+          <button type="button" onclick="cwEditGroup('${escapeHtml(g.caseId)}')" class="px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-200 text-xs font-bold">แก้ไขแฟ้มเคส</button></div></div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="glass-subcard p-3 rounded-xl"><div class="text-xs font-bold text-sky-300 mb-1">สรุปพฤติการณ์ภาพรวม</div><div class="text-xs text-slate-200 whitespace-pre-line">${escapeHtml(g.caseSummary || '-')}</div></div>
+        <div class="glass-subcard p-3 rounded-xl"><div class="text-xs font-bold text-emerald-300 mb-1">เส้นทางลำเลียง (ต้นทาง → จุดพักคอย → จุดข้ามแดน)</div><div class="text-xs text-slate-200 whitespace-pre-line">${escapeHtml(g.routeDescription || '-')}</div></div></div></div>
+    <div class="glass-card rounded-2xl p-4 space-y-2"><div class="flex flex-wrap items-center justify-between gap-2"><div class="font-bold text-white text-sm">แผนที่เส้นทางลำเลียง (Route)</div>
+      <div class="flex flex-wrap gap-2 text-[11px] text-slate-300"><span>🔵 ต้นทาง</span><span>🟠 จุดแวะพัก</span><span>🟢 พบตัว</span><span>🔴 จับกุม</span><span>🟣 ท่าข้ามแดน</span><span>➤ ทิศทาง</span></div></div>
+      <div id="caseMap" style="height:380px" class="rounded-xl overflow-hidden border border-slate-800"></div><div id="caseMapNote" class="text-[11px] text-slate-400"></div></div>
+    <div class="glass-card rounded-2xl p-4 space-y-3"><div class="font-bold text-white text-sm">บุคคลในเคส (${mem.length} คน) แยกตามบทบาท</div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">${Object.keys(byRole).map(role => `<div class="space-y-2"><div class="text-xs font-bold ${roleCol[role] || 'text-slate-300'}">${escapeHtml(role)} (${byRole[role].length})</div>
+        ${byRole[role].length ? byRole[role].map(personCard).join('') : '<div class="text-[11px] text-slate-500">— ไม่มี —</div>'}</div>`).join('')}
+        <div class="space-y-2 lg:col-span-2"><div class="text-xs font-bold text-yellow-300">คนขับรถ / ยานพาหนะ / เครือข่าย (${drivers.length})</div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${drivers.length ? drivers.map(d => { const s = driverPhotoSrc({ photo: d.photo }) || driverPhotoSrc(d);
+          return `<div class="flex gap-2.5 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 text-xs">${s ? `<img src="${escapeHtml(s)}" class="w-12 h-14 rounded-lg object-cover shrink-0 border border-slate-700" />` : '<div class="w-12 h-14 rounded-lg bg-slate-800 shrink-0"></div>'}
+          <div class="min-w-0"><div class="font-bold text-white">${escapeHtml(d.name || '-')} ${d.gender ? '(' + escapeHtml(d.gender) + ')' : ''}</div><div class="text-yellow-300">${escapeHtml(((d.plate || '') + ' ' + (d.province || '')).trim() || '-')}</div>
+          <div class="text-slate-400">${escapeHtml(d.phone || '')} ${d.network ? '• ' + escapeHtml(d.network) : ''}</div><div class="text-slate-400">${escapeHtml(d.role || '')}</div></div></div>`; }).join('') : '<div class="text-[11px] text-slate-500">— ไม่มีข้อมูลคนขับ —</div>'}</div></div></div></div>
+    <div class="glass-card rounded-2xl p-4 space-y-3"><div class="font-bold text-white text-sm">Case Timeline (บันทึกความคืบหน้า)</div>
+      <div class="grid grid-cols-1 md:grid-cols-6 gap-2 items-end">
+        <div><label class="block text-[11px] text-slate-400 mb-1">วัน-เวลา</label><input id="tlWhen" type="datetime-local" value="${nowLocal}" class="${INPUT_CLS}" /></div>
+        <div class="md:col-span-2"><label class="block text-[11px] text-slate-400 mb-1">หัวข้อเหตุการณ์</label><input id="tlTitle" class="${INPUT_CLS}" placeholder="เช่น ขอศาลออกหมายจับเพิ่ม" /></div>
+        <div class="md:col-span-2"><label class="block text-[11px] text-slate-400 mb-1">รายละเอียด</label><input id="tlDetail" class="${INPUT_CLS}" placeholder="รายละเอียด" /></div>
+        <div><label class="block text-[11px] text-slate-400 mb-1">ผู้บันทึก</label><input id="tlRec" value="${escapeHtml(safeGetStorage('fcc_recorder') || '')}" class="${INPUT_CLS}" /></div></div>
+      <button type="button" onclick="cwAddTimeline('${escapeHtml(g.caseId)}')" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold">+ เพิ่มลงไทม์ไลน์</button>
+      <div class="space-y-2 border-l-2 border-slate-700 pl-3">${tl.length ? tl.map(t => `<div class="relative text-xs"><span class="absolute -left-[19px] top-1 w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+        <div class="text-sky-300 font-display">${escapeHtml(t.timestamp)} <span class="text-slate-500">• ${escapeHtml(t.recorder || '')}</span></div><div class="font-bold text-white">${escapeHtml(t.title || '')}</div><div class="text-slate-300 whitespace-pre-line">${escapeHtml(t.detail || '')}</div></div>`).join('') : '<div class="text-[11px] text-slate-500">ยังไม่มีบันทึกความคืบหน้า</div>'}</div></div>`;
+  cwDrawRoute(g, mem);
+}
+async function cwAddTimeline(id) {
+  const title = $id('tlTitle').value.trim(), detail = $id('tlDetail').value.trim(), rec = $id('tlRec').value.trim(), w = $id('tlWhen').value;
+  if (!title && !detail) { showToast('กรุณาระบุหัวข้อหรือรายละเอียด'); return; }
+  let ts = '';
+  if (w) { const d = new Date(w), p = n => String(n).padStart(2, '0'); ts = `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:00`; }
+  safeSetStorage('fcc_recorder', rec);
+  await saveGroup({ caseId: id }, { timestamp: ts, title, detail, recorder: rec });
+}
+
+/* ---------- Edit / Create group modal ---------- */
+function cwEditGroup(id) {
+  const g = id ? gById(id) : newGroupObj('');
+  if (!id) g.caseId = '';
+  DRIVER_STATES.group = (g.drivers || []).map(d => Object.assign(blankDriver(), d, { photo: d.photo ? Object.assign({}, d.photo) : null }));
+  let m = $id('cwGroupModal'); if (m) m.remove();
+  m = document.createElement('div'); m.id = 'cwGroupModal'; m.className = 'no-print fixed inset-0 z-[70] bg-slate-950/85 backdrop-blur-md flex items-start justify-center p-3 overflow-y-auto';
+  const sel = (idv, arr, cur) => `<select id="${idv}" class="${INPUT_CLS}">${arr.map(x => `<option ${x === cur ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
+  m.innerHTML = `<div class="glass-card rounded-2xl w-full max-w-3xl my-4 border border-slate-700 p-4 sm:p-5 space-y-3">
+    <div class="flex justify-between items-center"><h3 class="font-bold text-white">${id ? 'แก้ไขแฟ้มเคส ' + escapeHtml(id) : 'สร้างแฟ้มเคสใหม่ (รหัสสร้างอัตโนมัติ CASE-YYYY-NNN)'}</h3>
+      <button type="button" onclick="$id('cwGroupModal').remove()" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300">✕</button></div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div class="md:col-span-2"><label class="block text-xs text-slate-300 mb-1">ชื่อเคส / เหตุการณ์</label><input id="cwgTitle" value="${escapeHtml(g.caseTitle)}" class="${INPUT_CLS}" /></div>
+      <div><label class="block text-xs text-slate-300 mb-1">สถานะเคส</label>${sel('cwgStatus', CASE_STATUSES, g.caseStatus)}</div>
+      <div><label class="block text-xs text-slate-300 mb-1">ประเภทคดีหลัก</label>${sel('cwgCat', CASE_CATEGORIES, g.caseCategory)}</div>
+      <div class="md:col-span-2"><label class="block text-xs text-slate-300 mb-1">หัวหน้าชุดสืบสวน / ผู้รับผิดชอบสำนวน</label><input id="cwgLead" value="${escapeHtml(g.leadInvestigator || '')}" class="${INPUT_CLS}" /></div>
+      <div class="md:col-span-2"><label class="block text-xs text-slate-300 mb-1">สรุปพฤติการณ์ภาพรวม</label><textarea id="cwgSum" rows="4" class="${INPUT_CLS}">${escapeHtml(g.caseSummary || '')}</textarea></div>
+      <div class="md:col-span-2"><label class="block text-xs text-slate-300 mb-1">เส้นทางลำเลียง (ต้นทาง - จุดพักคอย - จุดข้ามแดน)</label><textarea id="cwgRoute" rows="3" class="${INPUT_CLS}">${escapeHtml(g.routeDescription || '')}</textarea></div></div>
+    <div class="glass-subcard p-3 rounded-xl space-y-2 border-l-4 border-l-indigo-500"><div class="flex items-center justify-between"><div class="font-bold text-indigo-300 text-sm">คนขับรถ / ยานพาหนะส่วนกลางของเคส</div>
+      <button type="button" onclick="addDriver('group')" class="px-3 py-1.5 rounded-lg bg-indigo-500/20 border border-indigo-500/40 text-indigo-200 text-xs font-bold">+ เพิ่มผู้ขับรถ</button></div><div id="driverList_group" class="space-y-3"></div></div>
+    <div class="flex justify-end gap-2"><button type="button" onclick="$id('cwGroupModal').remove()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">ยกเลิก</button>
+      <button type="button" id="cwgSave" onclick="cwSaveGroup('${escapeHtml(id || '')}')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-400 to-cyan-400 text-slate-950 text-xs font-bold">บันทึกแฟ้มเคส</button></div></div>`;
+  document.body.appendChild(m); renderDriverCards('group');
+}
+async function cwSaveGroup(id) {
+  const title = $id('cwgTitle').value.trim(); if (!title) { showToast('กรุณาระบุชื่อเคส'); return; }
+  const btn = $id('cwgSave'); btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
+  const g = await saveGroup({ caseId: id || undefined, caseTitle: title, caseStatus: $id('cwgStatus').value, caseCategory: $id('cwgCat').value,
+    leadInvestigator: $id('cwgLead').value.trim(), caseSummary: $id('cwgSum').value.trim(), routeDescription: $id('cwgRoute').value.trim(), drivers: cleanDrivers(DRIVER_STATES.group) },
+    id ? { title: 'อัปเดตแฟ้มเคส', detail: 'สถานะ: ' + $id('cwgStatus').value, recorder: safeGetStorage('fcc_recorder') || '' } : { title: 'เปิดแฟ้มเคส', detail: title, recorder: safeGetStorage('fcc_recorder') || '' });
+  $id('cwGroupModal').remove();
+  if (g && g.caseId) { CW.current = g.caseId; cwRefresh(); }
+}
+
+/* ---------- Route Polyline Map ---------- */
+function bearing(a, b) { const dy = b[0] - a[0], dx = (b[1] - a[1]) * Math.cos(a[0] * Math.PI / 180); return Math.atan2(dx, dy) * 180 / Math.PI; }
+function pin(color, txt) { return L.divIcon({ className: '', iconSize: [26, 26], iconAnchor: [13, 13], html: `<div style="width:26px;height:26px;border-radius:50%;background:${color};border:2px solid #fff;color:#fff;font:700 11px sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px #000a">${txt}</div>` }); }
+function cwDrawRoute(g, mem) {
+  const el = $id('caseMap'); if (!el || typeof L === 'undefined') return;
+  if (CW.map) { try { CW.map.remove(); } catch (e) {} CW.map = null; }
+  const map = CW.map = L.map(el).setView([16.7, 98.9], 8);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Esri' }).addTo(map);
+  const ok = (a, b) => a != null && b != null && a !== '' && b !== '' && !isNaN(+a) && !isNaN(+b);
+  const pts = [];
+  const pk = mem.find(m => ok(m.pickupLat, m.pickupLng));
+  if (pk) pts.push({ ll: [+pk.pickupLat, +pk.pickupLng], type: 'pickup', name: pk.pickupLocationName || pk.pickupPlace || 'จุดรับตัวต้นทาง' });
+  const wseen = {}, wps = [];
+  mem.forEach(m => (m.waypoints || []).forEach(w => { if (!ok(w.lat, w.lng)) return; const k = (+w.lat).toFixed(4) + ',' + (+w.lng).toFixed(4); if (!wseen[k]) { wseen[k] = 1; wps.push(w); } }));
+  wps.forEach((w, i) => pts.push({ ll: [+w.lat, +w.lng], type: 'wp', n: i + 1, name: w.name || ('จุดแวะพัก ' + (i + 1)), time: w.time }));
+  const fseen = {};
+  mem.filter(m => ok(m.lat, m.lng)).sort((a, b) => (a.incidentDate + a.incidentTime).localeCompare(b.incidentDate + b.incidentTime)).forEach(m => {
+    const k = (+m.lat).toFixed(4) + ',' + (+m.lng).toFixed(4); if (fseen[k]) return; fseen[k] = 1;
+    pts.push({ ll: [+m.lat, +m.lng], type: m.type === 'arrest' ? 'arrest' : 'found', name: (m.foundPlace || 'จุดพบตัว/จับกุม') + ' — ' + (m.name || '') });
+  });
+  let border = ''; mem.forEach(m => { if (!border && m.borderExitPoint) border = m.borderExitPoint; });
+  const bm = /(-?\d{1,2}\.\d+)\s*[,\s]\s*(-?\d{1,3}\.\d+)/.exec(border);
+  if (bm) pts.push({ ll: [+bm[1], +bm[2]], type: 'border', name: 'ท่าข้ามเป้าหมาย: ' + border });
+  const cfg = { pickup: ['#3b82f6', 'A'], wp: ['#f59e0b', ''], found: ['#10b981', '✔'], arrest: ['#ef4444', '!'], border: ['#a855f7', '⇢'] };
+  const lg = L.layerGroup().addTo(map);
+  pts.forEach(p => { const c = cfg[p.type]; L.marker(p.ll, { icon: pin(c[0], p.type === 'wp' ? p.n : c[1]) }).addTo(lg).bindPopup(`<b>${escapeHtml(p.name)}</b>${p.time ? '<br/>' + escapeHtml(p.time) : ''}`); });
+  if (pts.length >= 2) {
+    L.polyline(pts.map(p => p.ll), { color: '#38bdf8', weight: 3, dashArray: '9 9', opacity: .95 }).addTo(lg);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i].ll, b = pts[i + 1].ll, mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      L.marker(mid, { interactive: false, icon: L.divIcon({ className: '', iconSize: [20, 20], iconAnchor: [10, 10], html: `<div style="transform:rotate(${bearing(a, b)}deg);color:#38bdf8;font-size:18px;line-height:20px;text-align:center;text-shadow:0 0 4px #000">▲</div>` }) }).addTo(lg);
+    }
+  }
+  if (pts.length) { map.fitBounds(L.latLngBounds(pts.map(p => p.ll)), { padding: [40, 40], maxZoom: 14 }); }
+  $id('caseMapNote').textContent = pts.length ? `แสดง ${pts.length} จุด` + (border && !bm ? ` • ท่าข้ามเป้าหมาย: ${border} (ยังไม่มีพิกัด — ใส่ "lat,lng" ต่อท้ายชื่อเพื่อแสดงบนแผนที่)` : '')
+    : 'ยังไม่มีพิกัดจุดรับตัว/จุดแวะพัก/จุดพบตัว — กรอกในแบบฟอร์มของบุคคลในเคสเพื่อให้วาดเส้นทาง';
+}
+
+/* ============================================================
+ *  INTERACTIVE LINK CHART (vis-network)
+ * ============================================================ */
+const LK = { net: null, nodes: null, edges: null, custom: { nodes: [], edges: [] }, saved: {} };
+const LK_STYLE = {
+  victim: { shape: 'dot', color: { background: '#2563eb', border: '#93c5fd' }, size: 26, font: '#e2e8f0' },
+  suspect: { shape: 'dot', color: { background: '#dc2626', border: '#fca5a5' }, size: 26, font: '#e2e8f0' },
+  vehicle: { shape: 'box', color: { background: '#eab308', border: '#fde047' }, size: 20, font: '#1e293b' },
+  contact: { shape: 'diamond', color: { background: '#9333ea', border: '#d8b4fe' }, size: 20, font: '#e2e8f0' },
+  place: { shape: 'square', color: { background: '#16a34a', border: '#86efac' }, size: 20, font: '#e2e8f0' },
+  evidence: { shape: 'star', color: { background: '#64748b', border: '#cbd5e1' }, size: 22, font: '#e2e8f0' }
+};
+function lkStyled(n) {
+  const s = LK_STYLE[n.kind] || LK_STYLE.evidence;
+  const o = { id: n.id, label: n.label, kind: n.kind, shape: s.shape, size: s.size, color: Object.assign({}, s.color), title: n.title || n.label,
+    font: { color: s.font, size: 12, face: 'Sarabun', strokeWidth: s.shape === 'box' ? 0 : 3, strokeColor: '#0b1220' }, borderWidth: 2 };
+  if (n.photo && (n.kind === 'victim' || n.kind === 'suspect')) { o.shape = 'circularImage'; o.image = n.photo; o.brokenImage = undefined; o.size = 30; o.borderWidth = 3; }
+  if (n.shared) { o.color.border = '#fb923c'; o.borderWidth = 5; o.shadow = { enabled: true, color: '#fb923c', size: 14, x: 0, y: 0 }; o.title = (o.title || '') + '\n⚠ พบซ้ำในเคสอื่น'; }
+  return o;
+}
+function lkBuild(recs, groups) {
+  const N = new Map(), E = [], es = new Set();
+  const node = (key, label, kind, tag, extra) => { if (!key || key.length < 3) return null; if (!N.has(key)) N.set(key, Object.assign({ id: key, label, kind, cases: new Set() }, extra || {})); const n = N.get(key); if (tag) n.cases.add(tag); if (extra && extra.photo && !n.photo) n.photo = extra.photo; return key; };
+  const edge = (a, b, label, dashed) => { if (!a || !b || a === b) return; const k = a + '>' + b + '>' + label; if (es.has(k)) return; es.add(k); E.push({ id: 'e' + E.length, from: a, to: b, label: label || '', dashes: !!dashed }); };
+  const addDriver = (d, tag, ownerKey, victim) => {
+    let dk = null;
+    if (d.name) dk = node('d:' + normKey(d.name), d.name, 'suspect', tag, { photo: d.photo ? driverPhotoSrc({ photo: d.photo }) : '' });
+    const vk = d.plate ? node('v:' + normKey(d.plate), 'ทะเบียน ' + d.plate + (d.province ? ' ' + d.province : ''), 'vehicle', tag) : null;
+    const ck = d.phone ? node('c:' + normKey(d.phone), d.phone, 'contact', tag) : null;
+    if (ownerKey) edge(ownerKey, dk || vk, victim ? 'โดยสารกับ' : 'เกี่ยวข้อง');
+    if (dk) { edge(dk, vk, 'ขับ'); edge(dk, ck, 'ใช้ติดต่อ'); } else if (vk) edge(vk, ck, 'ใช้ติดต่อ');
+  };
+  recs.forEach(r => {
+    const tag = r.caseId || caseKey(r) || ('#' + r.id), role = roleOf(r), victim = isVictimRole(role);
+    const pk = node('p:' + r.id, (r.name || 'ไม่ทราบชื่อ') + (r.nationality ? '\n' + r.nationality : ''), victim ? 'victim' : 'suspect', tag, { photo: profileImg(r), title: (r.name || '') + ' • ' + role });
+    if (r.agencyName) edge(node('a:' + normKey(r.agencyName), r.agencyName, 'suspect', tag), pk, 'ชักชวน');
+    const contacts = [r.victimPhone].concat(splitList(r.socialAccounts));
+    contacts.filter(Boolean).forEach(c => edge(pk, node('c:' + normKey(c), c, 'contact', tag), 'ใช้ติดต่อ'));
+    (r.bankAccounts || []).forEach(b => { if (!b.accountNo && !b.accountName) return; edge(pk, node('b:' + normKey(b.accountNo || b.accountName), [b.bankName, b.accountNo, b.accountName].filter(Boolean).join('\n'), 'contact', tag, { title: b.note || '' }), 'บัญชีธนาคาร'); });
+    const seq = [];
+    const place = (name, lbl) => { const k = name ? node('pl:' + normKey(name), name, 'place', tag) : null; if (k) seq.push(k); return k; };
+    const pkp = place(r.pickupLocationName || r.pickupPlace); if (pkp) edge(pk, pkp, 'ถูกรับตัวที่');
+    (r.waypoints || []).forEach(w => { if (w.name) place(w.name); });
+    const fp = (r.foundPlace && r.foundPlace !== 'พบตัวแล้ว' && r.foundPlace !== 'ยังไม่พบตัว') ? place(r.foundPlace) : null; if (fp) edge(pk, fp, r.type === 'arrest' ? 'จับกุมที่' : 'พบตัวที่');
+    if (r.borderExitPoint) { const bk = node('pl:' + normKey(r.borderExitPoint.replace(/-?\d{1,2}\.\d+\s*[,\s]\s*-?\d{1,3}\.\d+/, '')), r.borderExitPoint.replace(/-?\d{1,2}\.\d+\s*[,\s]\s*-?\d{1,3}\.\d+/, '').trim() || r.borderExitPoint, 'place', tag); if (bk) seq.push(bk); }
+    for (let i = 0; i < seq.length - 1; i++) edge(seq[i], seq[i + 1], 'เส้นทางลำเลียง', true);
+    getRecordDrivers(r).forEach(d => addDriver(d, tag, pk, victim));
+  });
+  (groups || []).forEach(g => (g.drivers || []).forEach(d => addDriver(d, g.caseId, null, false)));
+  return { N, E };
+}
+function lkInit() {
+  injectViews();
+  const sel = $id('lkCase'); if (!sel) return;
+  const cur = sel.value || CW.current;
+  sel.innerHTML = CASEG.map(g => `<option value="${escapeHtml(g.caseId)}">${escapeHtml(g.caseId)} · ${escapeHtml(g.caseTitle)}</option>`).join('') || '<option value="">(ยังไม่มีแฟ้มเคส)</option>';
+  if (cur && gById(cur)) sel.value = cur;
+  if (typeof vis === 'undefined') { $id('linkNetwork').innerHTML = '<div class="p-6 text-sm text-amber-300">โหลดไลบรารี Vis.js ไม่สำเร็จ — ตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้า</div>'; return; }
+  lkBuildAndShow();
+}
+function lkOpenFor(id) { CW.current = id; switchTab('link'); const s = $id('lkCase'); if (s) { s.value = id; lkBuildAndShow(); } }
+function lkBuildAndShow() {
+  if (typeof vis === 'undefined') return;
+  const scope = $id('lkScope').value, cid = $id('lkCase').value, g = gById(cid);
+  const all = lkBuild(records, CASEG), shared = new Set();
+  all.N.forEach((n, k) => { if (n.cases.size > 1) shared.add(k); });
+  let recs, groups = [];
+  if (scope === 'all') { recs = records; groups = CASEG; } else { recs = g ? cwMembers(g) : []; groups = g ? [g] : []; }
+  const { N, E } = lkBuild(recs, groups);
+  LK.saved = (scope === 'case' && g && g.customLinks) ? (g.customLinks.positions || {}) : {};
+  LK.custom = (scope === 'case' && g && g.customLinks) ? { nodes: (g.customLinks.nodes || []).map(x => Object.assign({}, x)), edges: (g.customLinks.edges || []).map(x => Object.assign({}, x)) } : { nodes: [], edges: [] };
+  const hasPos = Object.keys(LK.saved).length > 0;
+  const nodes = []; let i = 0; const cnt = N.size + LK.custom.nodes.length + 1;
+  const place = id => { if (LK.saved[id]) return LK.saved[id]; const a = (i++ / cnt) * 2 * Math.PI; return { x: Math.cos(a) * 320, y: Math.sin(a) * 320 }; };
+  N.forEach((n, k) => { n.shared = scope === 'case' ? shared.has(k) : n.cases.size > 1; const o = lkStyled(n); if (hasPos) Object.assign(o, place(k)); nodes.push(o); });
+  LK.custom.nodes.forEach(n => { const o = lkStyled(Object.assign({}, n, { kind: n.kind || 'evidence' })); if (hasPos) Object.assign(o, place(n.id)); nodes.push(o); });
+  const edgeBase = { arrows: 'to', color: { color: '#64748b', highlight: '#38bdf8' }, font: { color: '#cbd5e1', size: 11, face: 'Sarabun', strokeWidth: 3, strokeColor: '#0b1220', align: 'middle' }, smooth: { type: 'dynamic' } };
+  const edges = E.map(e => Object.assign({}, edgeBase, e)).concat(LK.custom.edges.map(e => Object.assign({}, edgeBase, e, { color: { color: '#f59e0b', highlight: '#fde047' }, width: 2.5 })));
+  LK.nodes = new vis.DataSet(nodes); LK.edges = new vis.DataSet(edges);
+  if (LK.net) { LK.net.destroy(); LK.net = null; }
+  LK.net = new vis.Network($id('linkNetwork'), { nodes: LK.nodes, edges: LK.edges }, {
+    physics: { enabled: !hasPos, barnesHut: { gravitationalConstant: -9000, springLength: 150, springConstant: 0.03, avoidOverlap: 0.4 }, stabilization: { iterations: 220 } },
+    interaction: { dragNodes: true, dragView: true, zoomView: true, hover: true, multiselect: true, navigationButtons: true, tooltipDelay: 150 },
+    manipulation: { enabled: false, addEdge: (data, cb) => lkDialog('edge', data, cb) }, layout: { improvedLayout: nodes.length < 150 }
+  });
+  LK.net.once('stabilizationIterationsDone', () => { try { LK.net.setOptions({ physics: false }); LK.net.fit({ animation: false }); } catch (e) {} });
+  if (hasPos) setTimeout(() => { try { LK.net.fit(); } catch (e) {} }, 80);
+  if (!nodes.length) $id('linkNetwork').insertAdjacentHTML('beforeend', '<div class="absolute p-6 text-sm text-slate-400">ยังไม่มีข้อมูลสำหรับสร้างผัง — เพิ่มบุคคล/คนขับ/บัญชีในเคส หรือกด "+ เพิ่มโหนดพยานหลักฐาน"</div>');
+}
+function lkRelayout() {
+  if (!LK.net) return;
+  LK.net.setOptions({ physics: { enabled: true, stabilization: { iterations: 200 } } });
+  LK.net.once('stabilizationIterationsDone', () => { LK.net.setOptions({ physics: false }); LK.net.fit(); });
+  LK.net.stabilize(200);
+}
+function lkDialog(type, data, cb) {
+  const d = $id('linkDialog'); d.classList.remove('hidden');
+  const close = () => { d.classList.add('hidden'); d.innerHTML = ''; try { LK.net.disableEditMode(); } catch (e) {} };
+  window._lkClose = () => { close(); };
+  if (type === 'edge') {
+    d.innerHTML = `<div class="glass-card rounded-2xl p-4 w-full max-w-sm space-y-3 border border-slate-700"><div class="font-bold text-white text-sm">ข้อความกำกับเส้นเชื่อมโยง</div>
+      <input id="lkLbl" list="lkSug" class="${INPUT_CLS}" placeholder="เช่น โอนเงินให้ / ขับรถรับช่วงต่อ / ติดต่อผ่าน Telegram" /><datalist id="lkSug"><option value="โอนเงินให้"><option value="ขับรถรับช่วงต่อ"><option value="ติดต่อผ่าน Telegram"><option value="ติดต่อผ่าน WeChat"><option value="เป็นเจ้าของ"></datalist>
+      <div class="flex justify-end gap-2"><button type="button" onclick="_lkClose()" class="px-3 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">ยกเลิก</button><button type="button" id="lkOk" class="px-3 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">เพิ่มเส้น</button></div></div>`;
+    $id('lkLbl').focus();
+    $id('lkOk').onclick = () => { const e = { id: 'xe:' + Date.now(), from: data.from, to: data.to, label: $id('lkLbl').value.trim() };
+      LK.custom.edges.push(e); close(); cb(Object.assign({}, e, { arrows: 'to', color: { color: '#f59e0b', highlight: '#fde047' }, width: 2.5, smooth: { type: 'dynamic' }, font: { color: '#cbd5e1', size: 11, strokeWidth: 3, strokeColor: '#0b1220', align: 'middle' } })); };
+  } else {
+    d.innerHTML = `<div class="glass-card rounded-2xl p-4 w-full max-w-sm space-y-3 border border-slate-700"><div class="font-bold text-white text-sm">เพิ่มโหนดพยานหลักฐาน</div>
+      <input id="lkLbl" class="${INPUT_CLS}" placeholder="ชื่อ / รายละเอียด เช่น สลิปโอน 50,000 บาท" />
+      <select id="lkKind" class="${INPUT_CLS}"><option value="evidence">หลักฐาน / วัตถุพยาน (เทา)</option><option value="victim">บุคคล — ผู้เสียหาย (น้ำเงิน)</option><option value="suspect">บุคคล — ผู้ต้องหา/นายหน้า (แดง)</option><option value="vehicle">ยานพาหนะ (เหลือง)</option><option value="contact">เบอร์โทร/Social/บัญชี (ม่วง)</option><option value="place">สถานที่ (เขียว)</option></select>
+      <div class="flex justify-end gap-2"><button type="button" onclick="_lkClose()" class="px-3 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">ยกเลิก</button><button type="button" id="lkOk" class="px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold">เพิ่มโหนด</button></div></div>`;
+    $id('lkLbl').focus();
+    $id('lkOk').onclick = () => { const label = $id('lkLbl').value.trim(); if (!label) return; const n = { id: 'x:' + Date.now(), label, kind: $id('lkKind').value, custom: true };
+      LK.custom.nodes.push(n); close(); LK.nodes.add(lkStyled(n)); };
+  }
+}
+function lkAddNode() { if (!LK.net) return; lkDialog('node'); }
+function lkAddEdge() { if (!LK.net) return; showToast('คลิกโหนดต้นทางแล้วลากไปยังโหนดปลายทาง'); LK.net.addEdgeMode(); }
+function lkDeleteSel() {
+  if (!LK.net) return;
+  const ns = LK.net.getSelectedNodes().filter(x => String(x).indexOf('x:') === 0), es = LK.net.getSelectedEdges().filter(x => String(x).indexOf('xe:') === 0);
+  if (!ns.length && !es.length) { showToast('เลือกโหนด/เส้นที่เพิ่มเองก่อน (ลบเฉพาะที่ผู้ใช้เพิ่ม)'); return; }
+  LK.custom.nodes = LK.custom.nodes.filter(n => ns.indexOf(n.id) < 0);
+  LK.custom.edges = LK.custom.edges.filter(e => es.indexOf(e.id) < 0 && ns.indexOf(e.from) < 0 && ns.indexOf(e.to) < 0);
+  LK.nodes.remove(ns); LK.edges.remove(es);
+  LK.edges.get().filter(e => ns.indexOf(e.from) >= 0 || ns.indexOf(e.to) >= 0).forEach(e => LK.edges.remove(e.id));
+}
+async function lkSave() {
+  const cid = $id('lkCase').value, g = gById(cid);
+  if ($id('lkScope').value === 'all' || !g) { showToast('เลือก "เฉพาะเคสนี้" และเลือกเคสก่อนบันทึก'); return; }
+  const positions = LK.net.getPositions(), links = { nodes: LK.custom.nodes, edges: LK.custom.edges };
+  const local = () => { g.customLinks = { nodes: links.nodes, edges: links.edges, positions, savedAt: nowStampTh() }; saveLocalGroups(); };
+  if (hasBackend() && CW.serverOK) {
+    try {
+      const res = await gasRequest('saveLinkChart', { caseId: cid, links, positions });
+      if (res && res.status === 'success') { g.customLinks = res.customLinks; saveLocalGroups(); showToast('บันทึกผังเชื่อมโยงลง Google Sheets แล้ว'); return; }
+    } catch (e) {}
+    local(); showToast('บันทึกผังในเครื่องแล้ว (ซิงก์ชีตไม่สำเร็จ)'); return;
+  }
+  local(); showToast('บันทึกผังเชื่อมโยงเรียบร้อย');
+}
+function lkExportPng() {
+  if (!LK.net) return;
+  const net = LK.net, frame = $id('linkNetwork');
+  const w0 = frame.clientWidth, h0 = frame.clientHeight, K = 2.5;
+  try {
+    net.setSize((w0 * K) + 'px', (h0 * K) + 'px'); net.redraw(); net.fit({ animation: false });
+    setTimeout(() => {
+      const src = net.canvas.frame.canvas, out = document.createElement('canvas'); out.width = src.width; out.height = src.height;
+      const c = out.getContext('2d'); c.fillStyle = '#0b1220'; c.fillRect(0, 0, out.width, out.height); c.drawImage(src, 0, 0);
+      const a = document.createElement('a'); const g = gById($id('lkCase').value);
+      a.download = 'LinkChart_' + (g ? g.caseId : 'ALL') + '.png'; a.href = out.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove();
+      net.setSize('100%', '100%'); net.redraw(); net.fit({ animation: false });
+      showToast('ส่งออกภาพผังเชื่อมโยง (PNG) แล้ว');
+    }, 350);
+  } catch (e) { net.setSize('100%', '100%'); showToast('Export ไม่สำเร็จ: ' + (e && e.message || '')); }
+}
+
+/* ---------------- BOOT ---------------- */
+(function boot() {
+  loadLocalGroups();
+  const go = () => { injectViews(); try { if (!hasBackend()) ensureLocalGroups(); else loadCaseMaster(); } catch (e) {} };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(go, 50)); else setTimeout(go, 50);
+})();
 
   </script>
 </body>
