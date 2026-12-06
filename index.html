@@ -4801,5 +4801,274 @@ async function lkExportPng() {
 })();
 
   </script>
+<script>
+/* ===== LINK CHART v2: SVG engine, หักเส้นอัตโนมัติ, ลากข้อความ/เส้น, หลายเลย์เอาต์, Export PDF/JPG, แทรกในรายงาน ===== */
+(function () {
+  const R = 32, NS = 'http://www.w3.org/2000/svg', MOB = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
+  const CH = window.CH = { nodes: [], edges: [], adj: {}, ov: {}, layout: 'lr', v: { x: 0, y: 0, k: 1 }, sel: null, selE: -1, mode: '', from: null, scope: 'case', cid: '' };
+  const $ = id => document.getElementById(id), esc = s => escapeHtml(String(s == null ? '' : s));
+  const COLS = [['#475569', 'เทา'], ['#2563eb', 'น้ำเงิน'], ['#16a34a', 'เขียว'], ['#dc2626', 'แดง'], ['#d946ef', 'ชมพู'], ['#f59e0b', 'ส้ม']];
+  const LAYS = [['lr', 'แนวนอน (ซ้าย→ขวา)'], ['tb', 'แนวตั้ง (บน→ล่าง)'], ['circle', 'วงกลม'], ['grid', 'ตาราง']];
+
+  /* ---------- โมเดล ---------- */
+  function model(scope, g) {
+    const recs = scope === 'all' ? records : (g ? cwMembers(g) : []), groups = scope === 'all' ? CASEG : (g ? [g] : []);
+    const all = lkBuild(records, CASEG), sh = new Set(); all.N.forEach((n, k) => { if (n.cases.size > 1) sh.add(k); });
+    const { N, E } = lkBuild(recs, groups), cl = (scope === 'case' && g && g.customLinks) || {};
+    const ov = Object.assign({}, cl.overrides || {}), adj = ov.__adj || {}, layout = ov.__layout || 'lr'; delete ov.__adj; delete ov.__layout;
+    const pos = cl.positions || {}, nodes = [];
+    const mk = (n, custom) => { const o = ov[n.id]; const ic = (o && LK_ICON_MAP[o.icon]) ? o.icon : (LK_ICON_MAP[n.icon] ? n.icon : (LK_KIND2ICON[n.kind] || 'evidence')); const lines = String(n.label || '').split('\n').map(t => t.length > 30 ? t.slice(0, 29) + '…' : t); return { id: n.id, label: n.label, lines, h: lines.length * 14 + 6, icon: ic, auto: n.autoIcon || '', photo: n.photo || '', shared: !custom && (scope === 'case' ? sh.has(n.id) : n.cases && n.cases.size > 1), custom, x: 0, y: 0 }; };
+    N.forEach(n => nodes.push(mk(n, false))); (cl.nodes || []).forEach(n => nodes.push(mk(n, true)));
+    const edges = E.map(e => ({ id: e.from + '>' + e.to + '>' + e.label, from: e.from, to: e.to, label: e.label || '', dashes: !!e.dashes, user: false }))
+      .concat((cl.edges || []).map(e => Object.assign({ user: true }, e)));
+    const have = nodes.filter(n => pos[n.id]).length;
+    if (have < nodes.length / 2) layoutNodes(nodes, edges, layout); else { const t = nodes.map(n => Object.assign({}, n)); layoutNodes(t, edges, layout); nodes.forEach((n, i) => { const p = pos[n.id] || t[i]; n.x = p.x; n.y = p.y; }); }
+    return { nodes, edges, ov, adj, layout };
+  }
+  function layoutNodes(ns, es, t) {
+    const n = ns.length; if (!n) return;
+    if (t === 'circle') { const r = Math.max(220, n * 36); ns.forEach((o, i) => { const a = i / n * 6.2832 - 1.5708; o.x = Math.cos(a) * r; o.y = Math.sin(a) * r; }); return; }
+    if (t === 'grid') { const c = Math.ceil(Math.sqrt(n)); ns.forEach((o, i) => { o.x = (i % c) * 230; o.y = Math.floor(i / c) * 200; }); return; }
+    const out = {}, inn = {}, und = {}; ns.forEach(o => { out[o.id] = []; inn[o.id] = 0; und[o.id] = []; });
+    es.forEach(e => { if (out[e.from] && out[e.to]) { out[e.from].push(e.to); inn[e.to]++; und[e.from].push(e.to); und[e.to].push(e.from); } });
+    const rank = {}; let q = ns.filter(o => !inn[o.id] && und[o.id].length).map(o => o.id); if (!q.length) q = ns.filter(o => und[o.id].length).slice(0, 1).map(o => o.id);
+    q.forEach(i => rank[i] = 0);
+    for (let h = 0; h < q.length; h++) { const u = q[h]; out[u].concat(und[u]).forEach(v => { if (rank[v] === undefined) { rank[v] = rank[u] + 1; q.push(v); } }); }
+    const iso = ns.filter(o => rank[o.id] === undefined); ns.forEach(o => { if (rank[o.id] === undefined) rank[o.id] = -1; });
+    const cols = {}; ns.forEach(o => { if (rank[o.id] >= 0) (cols[rank[o.id]] = cols[rank[o.id]] || []).push(o); });
+    const idx = {}, keys = Object.keys(cols).map(Number).sort((a, b) => a - b);
+    for (let pass = 0; pass < 3; pass++) keys.forEach(k => { const c = cols[k]; if (pass) c.sort((a, b) => bc(a) - bc(b)); c.forEach((o, i) => idx[o.id] = i); });
+    function bc(o) { const v = und[o.id].filter(x => rank[x] >= 0 && rank[x] !== rank[o.id]); return v.length ? v.reduce((s, x) => s + (idx[x] || 0), 0) / v.length : idx[o.id] || 0; }
+    const H = t === 'tb', gx = H ? 230 : 320, gy = H ? 210 : 170, maxN = Math.max(1, ...keys.map(k => cols[k].length));
+    keys.forEach(k => cols[k].forEach((o, i) => { const off = (i - (cols[k].length - 1) / 2) * (H ? gx : gy); if (H) { o.x = off; o.y = k * gy; } else { o.x = k * gx; o.y = off; } }));
+    iso.forEach((o, i) => { if (H) { o.x = (i - iso.length / 2) * 200; o.y = (keys.length + 0.2) * gy; } else { o.x = (keys.length + 0.2) * gx; o.y = (i - iso.length / 2) * 150; } });
+  }
+
+  /* ---------- หักเส้นอัตโนมัติ (Orthogonal routing) ---------- */
+  function route(m) {
+    const byId = {}; m.nodes.forEach(n => byId[n.id] = n); const ports = {};
+    m.edges.forEach(e => {
+      const a = byId[e.from], b = byId[e.to]; e.bad = !a || !b || (m.adj[e.id] && m.adj[e.id].hide); if (e.bad) return;
+      const dx = b.x - a.x, dy = b.y - a.y; e.hz = Math.abs(dx) >= Math.abs(dy);
+      e.sa = e.hz ? (dx >= 0 ? 'r' : 'l') : (dy >= 0 ? 'b' : 't'); e.sb = { r: 'l', l: 'r', b: 't', t: 'b' }[e.sa];
+      (ports[a.id + e.sa] = ports[a.id + e.sa] || []).push([e, 'a']); (ports[b.id + e.sb] = ports[b.id + e.sb] || []).push([e, 'b']);
+    });
+    Object.keys(ports).forEach(k => { const L = ports[k]; L.sort((p, q) => { const o1 = byId[p[1] === 'a' ? p[0].to : p[0].from], o2 = byId[q[1] === 'a' ? q[0].to : q[0].from]; return (p[0].hz ? o1.y - o2.y : o1.x - o2.x) || 0; }); L.forEach((p, i) => p[0]['o' + p[1]] = (i - (L.length - 1) / 2) * 16); });
+    m.edges.forEach(e => {
+      if (e.bad) return; const a = byId[e.from], b = byId[e.to], A = m.adj[e.id] || {};
+      const pt = (n, s, o) => s === 'r' ? [n.x + R + 3, n.y + o] : s === 'l' ? [n.x - R - 3, n.y + o] : s === 'b' ? [n.x + o, n.y + R + n.h + 6] : [n.x + o, n.y - R - 3];
+      const pa = pt(a, e.sa, e.oa || 0), pb = pt(b, e.sb, e.ob || 0), mm = A.m || 0;
+      if (e.hz) { const mx = (pa[0] + pb[0]) / 2 + mm; e.pts = [pa, [mx, pa[1]], [mx, pb[1]], pb]; e.lp = [mx, (pa[1] + pb[1]) / 2]; }
+      else { const my = (pa[1] + pb[1]) / 2 + mm; e.pts = [pa, [pa[0], my], [pb[0], my], pb]; e.lp = [(pa[0] + pb[0]) / 2, my]; }
+      e.lp = [e.lp[0] + (A.lx || 0), e.lp[1] + (A.ly || 0)];
+    });
+  }
+  function rp(p) {
+    let d = 'M' + p[0][0] + ' ' + p[0][1];
+    for (let i = 1; i < p.length - 1; i++) {
+      const a = p[i - 1], b = p[i], c = p[i + 1], l1 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, l2 = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, r = Math.min(12, l1 / 2, l2 / 2);
+      d += ` L${b[0] - (b[0] - a[0]) / l1 * r} ${b[1] - (b[1] - a[1]) / l1 * r} Q${b[0]} ${b[1]} ${b[0] + (c[0] - b[0]) / l2 * r} ${b[1] + (c[1] - b[1]) / l2 * r}`;
+    }
+    return d + ` L${p[p.length - 1][0]} ${p[p.length - 1][1]}`;
+  }
+  function arrow(p, col) {
+    const e = p[p.length - 1]; let s = p[p.length - 2], i = p.length - 2; while (i > 0 && s[0] === e[0] && s[1] === e[1]) s = p[--i];
+    const dx = e[0] - s[0], dy = e[1] - s[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, bx = e[0] - ux * 12, by = e[1] - uy * 12;
+    return `<polygon points="${e[0]},${e[1]} ${bx - uy * 5},${by + ux * 5} ${bx + uy * 5},${by - ux * 5}" fill="${col}"/>`;
+  }
+
+  /* ---------- วาด ---------- */
+  function body(m, o) {
+    o = o || {}; route(m); let s = '';
+    m.edges.forEach((e, i) => {
+      if (e.bad) return; const col = e.color || (e.user ? '#f59e0b' : '#475569'), on = o.ui && CH.selE === i, dash = e.dashes ? ' stroke-dasharray="7 5"' : '';
+      s += `<g data-e="${i}"><path d="${rp(e.pts)}" fill="none" stroke="transparent" stroke-width="18" ${o.ui ? 'style="cursor:move"' : ''}/><path d="${rp(e.pts)}" fill="none" stroke="${col}" stroke-width="${on ? 4 : 2.2}"${dash}/>${arrow(e.pts, col)}</g>`;
+    });
+    m.edges.forEach((e, i) => {
+      if (e.bad || !e.label) return; const w = Math.max(24, String(e.label).length * 6.6 + 12), on = o.ui && CH.selE === i, col = e.color || (e.user ? '#b45309' : '#0f172a');
+      s += `<g data-l="${i}" transform="translate(${e.lp[0]} ${e.lp[1]})" ${o.ui ? 'style="cursor:grab"' : ''}><rect x="${-w / 2}" y="-10" width="${w}" height="20" rx="4" fill="#fff" stroke="${on ? '#0ea5e9' : '#cbd5e1'}"/><text text-anchor="middle" y="4" font-size="11.5" font-weight="700" fill="${col}">${esc(e.label)}</text></g>`;
+    });
+    m.nodes.forEach((n, i) => {
+      const ic = LK_ICON_MAP[n.icon] || LK_ICON_MAP.unknown, img = (o.imgs && o.imgs[n.id]) || (n.photo && !o.imgs && LK_PERSON_ICONS.indexOf(n.icon) >= 0 ? n.photo : lkIconUri(n.icon));
+      const on = o.ui && (CH.sel === n.id || CH.from === n.id), ring = on ? '#0ea5e9' : n.shared ? '#fb923c' : ic.color;
+      s += `<g data-n="${esc(n.id)}" transform="translate(${n.x} ${n.y})" ${o.ui ? 'style="cursor:grab"' : ''}><clipPath id="cp${i}"><circle r="${R}"/></clipPath><circle r="${R + 3}" fill="#fff" stroke="${ring}" stroke-width="${on || n.shared ? 5 : 2.5}"/><image href="${esc(img)}" x="${-R}" y="${-R}" width="${R * 2}" height="${R * 2}" clip-path="url(#cp${i})" preserveAspectRatio="xMidYMid slice"/>` +
+        `<text text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a" stroke="#fff" stroke-width="3" paint-order="stroke">${n.lines.map((t, j) => `<tspan x="0" y="${R + 18 + j * 14}">${esc(t)}</tspan>`).join('')}</text></g>`;
+    });
+    return s;
+  }
+  let raf = 0; const render = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; const G = $('chG'); if (!G) return; const v = CH.v; G.setAttribute('transform', `translate(${v.x} ${v.y}) scale(${v.k})`); G.innerHTML = body(CH, { ui: true }); }); };
+  function fit() {
+    const el = $('linkNetwork'); if (!el || !CH.nodes.length) return; const w = el.clientWidth, h = el.clientHeight;
+    let a = 1e9, b = 1e9, c = -1e9, d = -1e9; CH.nodes.forEach(n => { a = Math.min(a, n.x - 90); c = Math.max(c, n.x + 90); b = Math.min(b, n.y - R - 10); d = Math.max(d, n.y + R + n.h + 14); });
+    const k = Math.min(w / (c - a), h / (d - b), 1.4); CH.v = { k, x: w / 2 - (a + c) / 2 * k, y: h / 2 - (b + d) / 2 * k }; render();
+  }
+  const w2 = (cx, cy) => { const r = $('chSvg').getBoundingClientRect(); return [(cx - r.left - CH.v.x) / CH.v.k, (cy - r.top - CH.v.y) / CH.v.k]; };
+  const zoomAt = (f, cx, cy) => { const r = $('chSvg').getBoundingClientRect(), v = CH.v, k = Math.max(0.1, Math.min(4, v.k * f)), px = cx - r.left, py = cy - r.top; v.x = px - (px - v.x) * k / v.k; v.y = py - (py - v.y) * k / v.k; v.k = k; render(); };
+
+  /* ---------- สร้าง/โหลดผัง ---------- */
+  function mount() {
+    const el = $('linkNetwork'); if (!el) return false;
+    if (!$('chSvg')) { el.style.background = '#fff'; el.innerHTML = '<svg id="chSvg" xmlns="' + NS + '" style="width:100%;height:100%;touch-action:none;display:block;user-select:none;font-family:Sarabun,Tahoma,sans-serif"><g id="chG"></g></svg>'; bind(el); }
+    return true;
+  }
+  window.lkBuildAndShow = function () {
+    if (!mount()) return; const scope = $('lkScope').value, cid = $('lkCase').value, g = gById(cid), m = model(scope, g);
+    Object.assign(CH, { nodes: m.nodes, edges: m.edges, adj: m.adj, ov: m.ov, layout: m.layout, scope, cid, sel: null, selE: -1, mode: '', from: null });
+    const ls = $('chLayout'); if (ls) ls.value = CH.layout; fit();
+    const em = $('lkEmpty'); if (em) { em.classList.toggle('hidden', CH.nodes.length > 0); em.textContent = 'ยังไม่มีข้อมูลสำหรับสร้างผัง — เพิ่มบุคคล/คนขับ/บัญชีในเคส หรือคลิกไอคอนในคลังเพื่อสร้างโหนด'; }
+  };
+  window.lkInit = function () {
+    injectViews(); const sel = $('lkCase'); if (!sel) return; lkRenderPalette();
+    const cur = sel.value || CW.current;
+    sel.innerHTML = CASEG.map(g => `<option value="${esc(g.caseId)}">${esc(g.caseId)} · ${esc(g.caseTitle)}</option>`).join('') || '<option value="">(ยังไม่มีแฟ้มเคส)</option>';
+    if (cur && gById(cur)) sel.value = cur;
+    if (!$('chLayout')) {
+      const b = document.querySelector('button[onclick="lkExportPng()"]');
+      if (b) b.outerHTML = `<select id="chLayout" onchange="CHlayout(this.value)" class="px-2 py-2 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 text-xs font-bold">${LAYS.map(l => `<option value="${l[0]}">รูปแบบ: ${l[1]}</option>`).join('')}</select>` +
+        `<button type="button" onclick="CHexport('jpg')" class="px-3 py-2 rounded-xl bg-gradient-to-r from-sky-400 to-cyan-400 text-slate-950 text-xs font-bold">Export JPG</button><button type="button" onclick="CHexport('pdf')" class="px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 text-xs font-bold">Export PDF</button>`;
+    }
+    lkBuildAndShow();
+  };
+  window.CHlayout = v => { CH.layout = v; window.lkRelayout(); };
+  window.lkRelayout = () => { layoutNodes(CH.nodes, CH.edges, CH.layout); CH.adj = {}; fit(); };
+  window.lkBindDrop = () => {};
+  window.lkZoom = f => { const r = $('chSvg').getBoundingClientRect(); zoomAt(f, r.left + r.width / 2, r.top + r.height / 2); };
+  window.lkFit = fit;
+
+  /* ---------- ปฏิสัมพันธ์ (เมาส์ + สัมผัส) ---------- */
+  function bind(el) {
+    const svg = $('chSvg'), P = new Map(); let drag = null, last = { t: 0, k: '' }, pinch = 0;
+    svg.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.12 : 0.89, e.clientX, e.clientY); }, { passive: false });
+    svg.addEventListener('pointerdown', e => {
+      svg.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]);
+      if (P.size === 2) { const q = [...P.values()]; pinch = Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]); drag = null; return; }
+      const t = e.target.closest('[data-n],[data-l],[data-e]'), s = { x: e.clientX, y: e.clientY, moved: false, v0: Object.assign({}, CH.v) };
+      if (t && t.dataset.n !== undefined) { s.type = 'n'; s.n = CH.nodes.find(n => n.id === t.dataset.n); s.ox = s.n.x; s.oy = s.n.y; s.key = 'n' + s.n.id; }
+      else if (t && t.dataset.l !== undefined) { s.type = 'l'; s.i = +t.dataset.l; const a = CH.adj[CH.edges[s.i].id] || {}; s.ox = a.lx || 0; s.oy = a.ly || 0; s.key = 'e' + s.i; }
+      else if (t) { s.type = 's'; s.i = +t.dataset.e; s.om = (CH.adj[CH.edges[s.i].id] || {}).m || 0; s.key = 'e' + s.i; }
+      else s.type = 'p';
+      drag = s;
+    });
+    svg.addEventListener('pointermove', e => {
+      if (!P.has(e.pointerId)) return; P.set(e.pointerId, [e.clientX, e.clientY]);
+      if (P.size === 2) { const q = [...P.values()], d = Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]); if (pinch) zoomAt(d / pinch, (q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2); pinch = d; return; }
+      if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.moved && Math.hypot(dx, dy) < 5) return; drag.moved = true; const k = CH.v.k, sn = v => Math.round(v / 10) * 10;
+      if (drag.type === 'n') { drag.n.x = sn(drag.ox + dx / k); drag.n.y = sn(drag.oy + dy / k); }
+      else if (drag.type === 'l') { const a = CH.adj[CH.edges[drag.i].id] = CH.adj[CH.edges[drag.i].id] || {}; a.lx = drag.ox + dx / k; a.ly = drag.oy + dy / k; }
+      else if (drag.type === 's') { const ed = CH.edges[drag.i], a = CH.adj[ed.id] = CH.adj[ed.id] || {}; a.m = sn(drag.om + (ed.hz ? dx : dy) / k); }
+      else { CH.v.x = drag.v0.x + dx; CH.v.y = drag.v0.y + dy; }
+      render();
+    });
+    const up = e => {
+      P.delete(e.pointerId); if (P.size < 2) pinch = 0; if (!drag || P.size) return; const s = drag; drag = null; if (s.moved) return;
+      const dbl = Date.now() - last.t < 380 && last.k === s.key; last = { t: Date.now(), k: s.key };
+      if (s.type === 'n') {
+        if (CH.mode === 'edge') { if (!CH.from) { CH.from = s.n.id; render(); showToast('แตะโหนดปลายทาง'); } else if (CH.from !== s.n.id) { const f = CH.from; CH.from = null; CH.mode = ''; edgeDlg(null, f, s.n.id); } return; }
+        CH.sel = s.n.id; CH.selE = -1; render(); if (dbl) lkEditNode(s.n.id);
+      } else if (s.type === 'l' || s.type === 's') { CH.selE = s.i; CH.sel = null; render(); if (dbl) edgeDlg(CH.edges[s.i]); }
+      else { CH.sel = null; CH.selE = -1; CH.from = null; render(); }
+    };
+    svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', e => { P.delete(e.pointerId); drag = null; });
+    el.addEventListener('dragover', e => e.preventDefault());
+    el.addEventListener('drop', e => { e.preventDefault(); let k = ''; try { k = e.dataTransfer.getData('text/plain'); } catch (x) {} if (!LK_ICON_MAP[k]) return; const p = w2(e.clientX, e.clientY); window.lkAddNode(k, { x: p[0], y: p[1] }); });
+    document.addEventListener('keydown', e => { if ((e.key === 'Delete' || e.key === 'Backspace') && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName) && !$('linkView').classList.contains('hidden')) { e.preventDefault(); window.lkDeleteSel(); } });
+  }
+
+  /* ---------- Dialog ---------- */
+  function dlg(html, ok, del) {
+    const d = $('linkDialog'); d.classList.remove('hidden'); const close = () => { d.classList.add('hidden'); d.innerHTML = ''; }; window._lkClose = close;
+    d.innerHTML = `<div class="glass-card rounded-2xl p-4 w-full max-w-md space-y-3 border border-slate-700 max-h-[90vh] overflow-y-auto">${html}<div class="flex flex-wrap justify-between gap-2"><div>${del ? '<button type="button" id="chDel" class="px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-200 text-xs font-bold">ลบ</button>' : ''}</div><div class="flex gap-2"><button type="button" onclick="_lkClose()" class="px-3 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">ยกเลิก</button><button type="button" id="chOk" class="px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold">บันทึก</button></div></div></div>`;
+    $('chOk').onclick = () => { if (ok() !== false) close(); }; if (del) $('chDel').onclick = () => { del(); close(); };
+    const f = d.querySelector('textarea,input'); if (f) f.focus();
+  }
+  function edgeDlg(ex, from, to) {
+    const e = ex || { id: 'xe:' + Date.now(), from, to, label: '', user: true, dashes: false, color: '#f59e0b' };
+    dlg(`<div class="font-bold text-white text-sm">${ex ? 'แก้ไขเส้นเชื่อมโยง' : 'เพิ่มเส้นเชื่อมโยง'}</div><input id="chL" list="chSug" class="${INPUT_CLS}" value="${esc(e.label)}" placeholder="ข้อความกำกับ เช่น โอนเงิน 50,000 บ. / โทรติดต่อ" /><datalist id="chSug"><option value="โอนเงิน"><option value="โทรติดต่อ"><option value="ติดต่อผ่าน LINE"><option value="สั่งการ"><option value="ขับรถรับช่วงต่อ"><option value="เป็นเจ้าของ"></datalist>` +
+      `<div class="flex items-center gap-2 flex-wrap text-xs text-slate-300">สี: ${COLS.map(c => `<label class="cursor-pointer"><input type="radio" name="chC" value="${c[0]}" ${(e.color || (e.user ? '#f59e0b' : '#475569')) === c[0] ? 'checked' : ''} class="mr-1"/><span style="color:${c[0]};font-weight:700">${c[1]}</span></label>`).join('')}</div><label class="text-xs text-slate-300 flex items-center gap-2"><input type="checkbox" id="chD" ${e.dashes ? 'checked' : ''}/> เส้นประ</label>`,
+      () => { e.label = $('chL').value.trim(); e.color = (document.querySelector('input[name=chC]:checked') || {}).value || e.color; e.dashes = $('chD').checked; if (!ex) CH.edges.push(e); render(); },
+      ex ? () => { CH.selE = CH.edges.indexOf(e); window.lkDeleteSel(); } : null);
+  }
+  function nodeDlg(o) {
+    let sel = LK_ICON_MAP[o.icon] ? o.icon : 'evidence'; const canLbl = !o.n || o.n.custom;
+    dlg(`<div class="font-bold text-white text-sm">${o.n ? 'แก้ไขโหนด / เปลี่ยนไอคอน' : 'เพิ่มโหนดพยานหลักฐาน'}</div>${canLbl ? `<textarea id="chT" rows="2" class="${INPUT_CLS}" placeholder="ชื่อ / รายละเอียด (ขึ้นบรรทัดใหม่ได้)">${esc(o.n ? o.n.label : '')}</textarea>` : `<div class="text-xs text-slate-300 whitespace-pre-line p-2 rounded-lg bg-slate-900/70 border border-slate-800">${esc(o.n.label)}</div><div class="text-[10px] text-slate-500">โหนดอัตโนมัติ: เปลี่ยนได้เฉพาะไอคอน</div>`}<div id="chPick" class="grid grid-cols-6 gap-1.5"></div>`,
+      () => {
+        const t = canLbl ? $('chT').value.trim() : ''; if (canLbl && !t) { showToast('กรุณาระบุชื่อ/รายละเอียดโหนด'); return false; }
+        const lines = t.split('\n').map(x => x.length > 30 ? x.slice(0, 29) + '…' : x);
+        if (!o.n) { const p = o.pos || { x: (150 - CH.v.x) / CH.v.k, y: (150 - CH.v.y) / CH.v.k }; CH.nodes.push({ id: 'x:' + Date.now(), label: t, lines, h: lines.length * 14 + 6, icon: sel, custom: true, shared: false, photo: '', x: Math.round(p.x / 10) * 10, y: Math.round(p.y / 10) * 10 }); }
+        else { o.n.icon = sel; if (o.n.custom) { o.n.label = t; o.n.lines = lines; o.n.h = lines.length * 14 + 6; } else CH.ov[o.n.id] = { icon: sel }; }
+        render();
+      }, o.n && !o.n.custom && CH.ov[o.n.id] ? () => { delete CH.ov[o.n.id]; o.n.icon = o.n.auto || o.n.icon; render(); } : (o.n && o.n.custom ? () => { CH.sel = o.n.id; window.lkDeleteSel(); } : null));
+    const paint = () => { $('chPick').innerHTML = LK_ICONS.map(i => `<div role="button" data-pick="${i.key}" title="${esc(i.label)}" class="p-1 rounded-lg cursor-pointer border ${i.key === sel ? 'border-sky-400 bg-sky-500/20' : 'border-slate-800 bg-slate-900/70'}"><img src="${lkIconUri(i.key)}" class="w-9 h-9 mx-auto" draggable="false" alt=""/></div>`).join(''); };
+    paint(); $('chPick').onclick = e => { const t = e.target.closest('[data-pick]'); if (t) { sel = t.dataset.pick; paint(); } };
+  }
+  window.lkAddNode = (k, pos) => nodeDlg({ icon: LK_ICON_MAP[k] ? k : 'evidence', pos: pos && typeof pos.x === 'number' ? pos : null });
+  window.lkEditNode = id => { const n = CH.nodes.find(x => x.id === id); if (n) nodeDlg({ n, icon: n.icon }); };
+  window.lkEditSel = () => { if (CH.sel) window.lkEditNode(CH.sel); else if (CH.selE >= 0) edgeDlg(CH.edges[CH.selE]); else showToast('แตะโหนดหรือเส้นที่ต้องการแก้ไขก่อน (หรือดับเบิลคลิก/แตะสองครั้ง)'); };
+  window.lkAddEdge = () => { CH.mode = 'edge'; CH.from = null; if (CH.sel) { CH.from = CH.sel; render(); showToast('แตะโหนดปลายทาง'); } else showToast('แตะโหนดต้นทาง แล้วแตะโหนดปลายทาง'); };
+  window.lkDeleteSel = () => {
+    if (CH.sel) { const n = CH.nodes.find(x => x.id === CH.sel); if (!n || !n.custom) { showToast('ลบได้เฉพาะโหนดที่เพิ่มเอง'); return; } CH.nodes = CH.nodes.filter(x => x !== n); CH.edges = CH.edges.filter(e => e.from !== n.id && e.to !== n.id); CH.sel = null; }
+    else if (CH.selE >= 0) { const e = CH.edges[CH.selE]; if (e.user) CH.edges.splice(CH.selE, 1); else (CH.adj[e.id] = CH.adj[e.id] || {}).hide = 1; CH.selE = -1; }
+    else { showToast('เลือกโหนด/เส้นก่อน'); return; } render();
+  };
+  window.lkSave = async () => {
+    const g = gById(CH.cid); if (CH.scope === 'all' || !g) { showToast('เลือก "เฉพาะเคสนี้" และเลือกเคสก่อนบันทึก'); return; }
+    const positions = {}; CH.nodes.forEach(n => positions[n.id] = { x: n.x, y: n.y });
+    const links = { nodes: CH.nodes.filter(n => n.custom).map(n => ({ id: n.id, label: n.label, icon: n.icon, custom: true })), edges: CH.edges.filter(e => e.user).map(e => ({ id: e.id, from: e.from, to: e.to, label: e.label, color: e.color, dashes: e.dashes })), overrides: Object.assign({}, CH.ov, { __adj: CH.adj, __layout: CH.layout }) };
+    const local = () => { g.customLinks = Object.assign({}, links, { positions, savedAt: nowStampTh() }); saveLocalGroups(); };
+    if (hasBackend() && CW.serverOK) { try { const r = await gasRequest('saveLinkChart', { caseId: g.caseId, links, positions }); if (r && r.status === 'success') { g.customLinks = r.customLinks; saveLocalGroups(); showToast('บันทึกผังลง Google Sheets แล้ว'); return; } } catch (e) {} local(); showToast('บันทึกผังในเครื่องแล้ว (ซิงก์ชีตไม่สำเร็จ)'); return; }
+    local(); showToast('บันทึกผังเรียบร้อย');
+  };
+
+  /* ---------- Export / รูปสำหรับรายงาน ---------- */
+  const toData = u => u.indexOf('data:') === 0 ? Promise.resolve(u) : fetch(u, { mode: 'cors' }).then(r => r.blob()).then(b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => ok(''); f.readAsDataURL(b); })).catch(() => '');
+  async function inl(m) { const o = {}; await Promise.all(m.nodes.map(async n => { o[n.id] = lkIconUri(n.icon); if (n.photo && LK_PERSON_ICONS.indexOf(n.icon) >= 0) { const d = await Promise.race([toData(n.photo), new Promise(r => setTimeout(() => r(''), 6000))]); if (d) o[n.id] = d; } })); return o; }
+  function expSvg(m, title, imgs) {
+    route(m); let a = 1e9, b = 1e9, c = -1e9, d = -1e9; m.nodes.forEach(n => { a = Math.min(a, n.x - 100); c = Math.max(c, n.x + 100); b = Math.min(b, n.y - R - 8); d = Math.max(d, n.y + R + n.h + 14); });
+    m.edges.forEach(e => { if (!e.bad) { a = Math.min(a, e.lp[0] - 80); c = Math.max(c, e.lp[0] + 80); b = Math.min(b, e.lp[1] - 14); d = Math.max(d, e.lp[1] + 14); } });
+    const pad = 28, HD = 56, W = Math.max(c - a + pad * 2, 640), H = d - b + pad * 2 + HD, ox = (W - (c - a)) / 2 - a, oy = HD + pad - b;
+    return { W, H, svg: `<svg xmlns="${NS}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Sarabun,Tahoma,sans-serif"><rect width="${W}" height="${H}" fill="#fff"/><rect width="${W}" height="${HD}" fill="#0f172a"/><rect y="${HD - 3}" width="${W}" height="3" fill="#38bdf8"/><text x="18" y="35" font-size="21" font-weight="700" fill="#fff">${esc(title)}</text><text x="${W - 18}" y="33" text-anchor="end" font-size="12" fill="#94a3b8">FOREIGN CASE COMMAND • ${esc(nowStampTh())}</text><g transform="translate(${ox} ${oy})">${body(m, { imgs })}</g></svg>` };
+  }
+  function raster(svg, W, H, fmt, mx) {
+    return new Promise((ok, no) => { const s = Math.min(3, mx / Math.max(W, H)), im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = Math.round(W * s); c.height = Math.round(H * s); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); c.toBlob(b => b ? ok({ blob: b, url: c.toDataURL(fmt, .92), W, H }) : no(new Error('canvas เกินขนาด')), fmt, .92); }; im.onerror = () => no(new Error('สร้างภาพไม่สำเร็จ')); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+  }
+  async function saveBlob(b, name) {
+    if (MOB && navigator.canShare) { try { const f = new File([b], name, { type: b.type }); if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 5000);
+  }
+  const title = (scope, g) => 'ผังการเชื่อมโยง — ' + (scope === 'all' || !g ? 'ข้ามเคส (ทุกเคส)' : g.caseId + ' ' + g.caseTitle);
+  window.CHexport = async fmt => {
+    if (!CH.nodes.length) { showToast('ยังไม่มีผังให้ส่งออก'); return; } showToast('กำลังสร้างไฟล์ ' + fmt.toUpperCase() + '...');
+    try {
+      const g = gById(CH.cid), m = { nodes: CH.nodes, edges: CH.edges, adj: CH.adj }, imgs = await inl(m), { svg, W, H } = expSvg(m, title(CH.scope, g), imgs);
+      const r = await raster(svg, W, H, 'image/jpeg', MOB ? 2600 : 4200), base = 'LinkChart_' + (CH.scope === 'all' ? 'ALL' : (g ? g.caseId : 'CASE'));
+      if (fmt === 'jpg') { await saveBlob(r.blob, base + '.jpg'); showToast('ส่งออก JPG แล้ว'); return; }
+      if (typeof html2pdf === 'undefined') { await saveBlob(r.blob, base + '.jpg'); showToast('โหลดไลบรารี PDF ไม่สำเร็จ — ส่งออกเป็น JPG แทน'); return; }
+      const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-9999px;top:0;width:' + (W >= H ? 1050 : 740) + 'px;background:#fff'; box.innerHTML = `<img src="${r.url}" style="width:100%;display:block"/>`; document.body.appendChild(box);
+      try { const blob = await html2pdf().set({ margin: 6, image: { type: 'jpeg', quality: .95 }, html2canvas: { scale: 1.5, useCORS: true }, jsPDF: { unit: 'mm', format: 'a4', orientation: W >= H ? 'landscape' : 'portrait' } }).from(box).outputPdf('blob'); await saveBlob(blob, base + '.pdf'); showToast('ส่งออก PDF แล้ว'); } finally { box.remove(); }
+    } catch (e) { showToast('Export ไม่สำเร็จ: ' + ((e && e.message) || '')); }
+  };
+  window.lkExportPng = () => window.CHexport('jpg');
+  async function chartPic(g) { const m = model('case', g); if (m.nodes.length < 2) return null; const { svg, W, H } = expSvg(m, title('case', g), await inl(m)); return raster(svg, W, H, 'image/jpeg', 2200); }
+  const sec = (g, r) => `<div style="page-break-before:always;font-family:'Sarabun',Tahoma,sans-serif;color:#0f172a"><div style="background:#0f172a;color:#fff;padding:4px 8px;font-weight:bold;font-size:12px;margin-bottom:6px">ผังโครงสร้างความเชื่อมโยง — ${esc(g.caseId)} ${esc(g.caseTitle)}</div><img src="${r.url}" style="width:100%;border:1px solid #cbd5e1;display:block"/></div>`;
+
+  /* ---------- แทรกผังในพรีวิว/ปริ้น ทุกแบบรายงาน ---------- */
+  const _op = window.openPrintHtml;
+  window.openPrintHtml = async function (html, t, f) {
+    let gs = [];
+    try {
+      if (/^ใบสรุปทั้งเคส - /.test(t)) { const g = CASEG.find(x => x.caseTitle === t.replace(/^ใบสรุปทั้งเคส - /, '')); if (g) gs = [g]; }
+      else if (/^ใบประวัติ #/.test(t)) { const id = (t.match(/#(\S+)/) || [])[1], r = records.find(x => String(x.id) === id), g = r && CASEG.find(x => x.caseTitle === caseKey(r)); if (g) gs = [g]; }
+      else if (/^รายงานสรุป/.test(t)) gs = CASEG.slice();
+    } catch (e) {}
+    if (gs.length) {
+      showToast('กำลังสร้างผังเชื่อมโยงของแต่ละคดีเพื่อใส่ในรายงาน...'); let add = '';
+      for (const g of gs) { try { const r = await chartPic(g); if (r) add += sec(g, r); } catch (e) { console.warn(e); } }
+      if (add) html = /<\/div>\s*$/.test(html) ? html.replace(/<\/div>\s*$/, add + '</div>') : html + add;
+    }
+    return _op(html, t, f);
+  };
+})();
+
+</script>
 </body>
 </html>
