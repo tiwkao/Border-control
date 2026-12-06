@@ -4808,14 +4808,19 @@ async function lkExportPng() {
   const CH = window.CH = { nodes: [], edges: [], adj: {}, ov: {}, layout: 'lr', v: { x: 0, y: 0, k: 1 }, sel: null, selE: -1, mode: '', from: null, scope: 'case', cid: '' };
   const $ = id => document.getElementById(id), esc = s => escapeHtml(String(s == null ? '' : s));
   const COLS = [['#475569', 'เทา'], ['#2563eb', 'น้ำเงิน'], ['#16a34a', 'เขียว'], ['#dc2626', 'แดง'], ['#d946ef', 'ชมพู'], ['#f59e0b', 'ส้ม']];
-  const LAYS = [['lr', 'แนวนอน (ซ้าย→ขวา)'], ['tb', 'แนวตั้ง (บน→ล่าง)'], ['circle', 'วงกลม'], ['grid', 'ตาราง']];
+  const GRP = { person: ['victim', 'suspect', 'driver', 'broker', 'witness', 'officer', 'unknown'], vehicle: ['sedan', 'pickup', 'van', 'moto', 'truck', 'boat'], fin: ['bank'], contact: ['phone', 'chat'], stay: ['hotel', 'house'], route: ['crossing', 'checkpoint'] };
+  const grpOf = ic => { for (const k in GRP) if (GRP[k].indexOf(ic) >= 0) return k; return 'place'; };
+  const GN = { stay: 'โรงแรม/ที่พัก', route: 'ด่าน/จุดข้ามแดน', place: 'สถานที่/หลักฐานอื่น', person: 'บุคคล', vehicle: 'ยานพาหนะ', fin: 'บัญชีธนาคาร', contact: 'เบอร์/แชต' };
+  const ORD = [['stay,person,route,vehicle,fin,contact,place', 'โรงแรม→คน→เส้นทาง→รถ'], ['person,vehicle,route,stay,fin,contact,place', 'คน→รถ→เส้นทาง→โรงแรม'], ['fin,person,contact,vehicle,route,stay,place', 'การเงิน→คน→เบอร์→รถ'], ['contact,person,vehicle,route,stay,fin,place', 'เบอร์โทร→คน→รถ→เส้นทาง'], ['route,vehicle,person,stay,fin,contact,place', 'เส้นทาง→รถ→คน→โรงแรม'], ['person,fin,contact,vehicle,route,stay,place', 'คน→การเงิน→เบอร์→รถ'], ['vehicle,person,route,stay,contact,fin,place', 'รถ→คน→เส้นทาง→โรงแรม']];
+  const LAYS = [['lr', 'แนวนอน (ตามลำดับเชื่อมโยง)'], ['tb', 'แนวตั้ง (ตามลำดับเชื่อมโยง)'], ['circle', 'วงกลม'], ['grid', 'ตาราง'], ['radial', 'วงแหวนรอบศูนย์กลาง'], ['cluster', 'จัดกลุ่มตามประเภท']].concat(...ORD.map(o => [['L:lr:' + o[0], 'คอลัมน์ ' + o[1]], ['L:tb:' + o[0], 'แถว ' + o[1]]]));
+  const FLD = [['photo', 'รูปถ่าย'], ['name', 'ชื่อ'], ['role', 'บทบาท'], ['idCard', 'เลขบัตร ปชช.'], ['phone', 'เบอร์โทร'], ['nationality', 'สัญชาติ'], ['passport', 'เอกสาร/พาสปอร์ต'], ['plate', 'ทะเบียนรถ'], ['vehicle', 'ยี่ห้อ/รุ่นรถ'], ['bank', 'บัญชีธนาคาร'], ['unit', 'หน่วย'], ['caseNumber', 'เลขคดี'], ['foundPlace', 'จุดพบ/จับกุม'], ['charge', 'ข้อกล่าวหา'], ['detail', 'ข้อความบนโหนด']];
 
   /* ---------- โมเดล ---------- */
   function model(scope, g) {
     const recs = scope === 'all' ? records : (g ? cwMembers(g) : []), groups = scope === 'all' ? CASEG : (g ? [g] : []);
     const all = lkBuild(records, CASEG), sh = new Set(); all.N.forEach((n, k) => { if (n.cases.size > 1) sh.add(k); });
     const { N, E } = lkBuild(recs, groups), cl = (scope === 'case' && g && g.customLinks) || {};
-    const ov = Object.assign({}, cl.overrides || {}), adj = ov.__adj || {}, layout = ov.__layout || 'lr'; delete ov.__adj; delete ov.__layout;
+    const ov = Object.assign({}, cl.overrides || {}), adj = ov.__adj || {}, layout = ov.__layout || 'lr', es = ov.__es || 'ortho', card = ov.__card || { mode: 'auto', fields: [] }; delete ov.__adj; delete ov.__layout; delete ov.__es; delete ov.__card;
     const pos = cl.positions || {}, nodes = [];
     const mk = (n, custom) => { const o = ov[n.id]; const ic = (o && LK_ICON_MAP[o.icon]) ? o.icon : (LK_ICON_MAP[n.icon] ? n.icon : (LK_KIND2ICON[n.kind] || 'evidence')); const lines = String(n.label || '').split('\n').map(t => t.length > 30 ? t.slice(0, 29) + '…' : t); return { id: n.id, label: n.label, lines, h: lines.length * 14 + 6, icon: ic, auto: n.autoIcon || '', photo: n.photo || '', shared: !custom && (scope === 'case' ? sh.has(n.id) : n.cases && n.cases.size > 1), custom, x: 0, y: 0 }; };
     N.forEach(n => nodes.push(mk(n, false))); (cl.nodes || []).forEach(n => nodes.push(mk(n, true)));
@@ -4823,10 +4828,28 @@ async function lkExportPng() {
       .concat((cl.edges || []).map(e => Object.assign({ user: true }, e)));
     const have = nodes.filter(n => pos[n.id]).length;
     if (have < nodes.length / 2) layoutNodes(nodes, edges, layout); else { const t = nodes.map(n => Object.assign({}, n)); layoutNodes(t, edges, layout); nodes.forEach((n, i) => { const p = pos[n.id] || t[i]; n.x = p.x; n.y = p.y; }); }
-    return { nodes, edges, ov, adj, layout };
+    return { nodes, edges, ov, adj, layout, es, card };
   }
   function layoutNodes(ns, es, t) {
     const n = ns.length; if (!n) return;
+    const nb = {}; ns.forEach(o => nb[o.id] = []); es.forEach(e => { if (nb[e.from] && nb[e.to]) { nb[e.from].push(e.to); nb[e.to].push(e.from); } });
+    if (t === 'radial') {
+      const c = ns.slice().sort((a, b) => nb[b.id].length - nb[a.id].length)[0], dist = {}, q = [c.id]; dist[c.id] = 0;
+      for (let h = 0; h < q.length; h++) nb[q[h]].forEach(v => { if (dist[v] === undefined) { dist[v] = dist[q[h]] + 1; q.push(v); } });
+      const mx = Math.max(0, ...Object.values(dist)); ns.forEach(o => { if (dist[o.id] === undefined) dist[o.id] = mx + 1; });
+      const rings = {}; ns.forEach(o => (rings[dist[o.id]] = rings[dist[o.id]] || []).push(o));
+      Object.keys(rings).forEach(k => { const L = rings[k], r = k * Math.max(210, L.length * 34); L.forEach((o, i) => { const a = i / L.length * 6.2832 - 1.5708 + k * 0.4; o.x = k == 0 ? 0 : Math.cos(a) * r; o.y = k == 0 ? 0 : Math.sin(a) * r; }); }); return;
+    }
+    if (t === 'cluster' || t.indexOf('L:') === 0) {
+      const lane = t.indexOf('L:') === 0, parts = t.split(':'), dir = lane ? parts[1] : 'lr', ord = lane ? parts[2].split(',') : ['stay', 'person', 'route', 'vehicle', 'fin', 'contact', 'place'];
+      const gs = {}; ns.forEach(o => (gs[grpOf(o.icon)] = gs[grpOf(o.icon)] || []).push(o)); const keys = ord.filter(k => gs[k]).concat(Object.keys(gs).filter(k => ord.indexOf(k) < 0));
+      if (!lane) { let x = 0, y = 0, rowH = 0; keys.forEach((k, bi) => { const L = gs[k], c = Math.ceil(Math.sqrt(L.length)), rows = Math.ceil(L.length / c); if (bi && bi % 3 === 0) { x = 0; y += rowH + 140; rowH = 0; } L.forEach((o, i) => { o.x = x + (i % c) * 200; o.y = y + Math.floor(i / c) * 170; }); x += c * 200 + 120; rowH = Math.max(rowH, rows * 170); }); return; }
+      const pos = {}, ax = dir === 'lr' ? 'y' : 'x';
+      keys.forEach((k, li) => {
+        const L = gs[k], sc = o => { const v = nb[o.id].filter(x => pos[x] !== undefined).map(x => pos[x]); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 1e9; };
+        L.sort((a, b) => sc(a) - sc(b)); L.forEach((o, i) => { const off = (i - (L.length - 1) / 2) * (dir === 'lr' ? 150 : 230); if (dir === 'lr') { o.x = li * 340; o.y = off; } else { o.x = off; o.y = li * 230; } pos[o.id] = o[ax]; });
+      }); return;
+    }
     if (t === 'circle') { const r = Math.max(220, n * 36); ns.forEach((o, i) => { const a = i / n * 6.2832 - 1.5708; o.x = Math.cos(a) * r; o.y = Math.sin(a) * r; }); return; }
     if (t === 'grid') { const c = Math.ceil(Math.sqrt(n)); ns.forEach((o, i) => { o.x = (i % c) * 230; o.y = Math.floor(i / c) * 200; }); return; }
     const out = {}, inn = {}, und = {}; ns.forEach(o => { out[o.id] = []; inn[o.id] = 0; und[o.id] = []; });
@@ -4858,8 +4881,13 @@ async function lkExportPng() {
       if (e.bad) return; const a = byId[e.from], b = byId[e.to], A = m.adj[e.id] || {};
       const pt = (n, s, o) => s === 'r' ? [n.x + R + 3, n.y + o] : s === 'l' ? [n.x - R - 3, n.y + o] : s === 'b' ? [n.x + o, n.y + R + n.h + 6] : [n.x + o, n.y - R - 3];
       const pa = pt(a, e.sa, e.oa || 0), pb = pt(b, e.sb, e.ob || 0), mm = A.m || 0;
-      if (e.hz) { const mx = (pa[0] + pb[0]) / 2 + mm; e.pts = [pa, [mx, pa[1]], [mx, pb[1]], pb]; e.lp = [mx, (pa[1] + pb[1]) / 2]; }
-      else { const my = (pa[1] + pb[1]) / 2 + mm; e.pts = [pa, [pa[0], my], [pb[0], my], pb]; e.lp = [(pa[0] + pb[0]) / 2, my]; }
+      const st = A.st || m.es || 'ortho';
+      if (st === 'straight') { const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, u = [dx / l, dy / l], q = [a.x + u[0] * (R + 3), a.y + u[1] * (R + 3)], z = [b.x - u[0] * (R + 3), b.y - u[1] * (R + 3)]; e.pts = [q, z]; e.d = 'M' + q + ' L' + z; e.lp = [(q[0] + z[0]) / 2, (q[1] + z[1]) / 2]; }
+      else {
+        let c; if (e.hz) { const mx = (pa[0] + pb[0]) / 2 + mm; c = [[mx, pa[1]], [mx, pb[1]]]; e.lp = [mx, (pa[1] + pb[1]) / 2]; } else { const my = (pa[1] + pb[1]) / 2 + mm; c = [[pa[0], my], [pb[0], my]]; e.lp = [(pa[0] + pb[0]) / 2, my]; }
+        if (st === 'curve') { e.pts = [c[1], pb]; e.d = `M${pa} C${c[0]} ${c[1]} ${pb}`; e.lp = [(pa[0] + 3 * c[0][0] + 3 * c[1][0] + pb[0]) / 8, (pa[1] + 3 * c[0][1] + 3 * c[1][1] + pb[1]) / 8]; }
+        else { e.pts = [pa, c[0], c[1], pb]; e.d = rp(e.pts); }
+      }
       e.lp = [e.lp[0] + (A.lx || 0), e.lp[1] + (A.ly || 0)];
     });
   }
@@ -4882,7 +4910,7 @@ async function lkExportPng() {
     o = o || {}; route(m); let s = '';
     m.edges.forEach((e, i) => {
       if (e.bad) return; const col = e.color || (e.user ? '#f59e0b' : '#475569'), on = o.ui && CH.selE === i, dash = e.dashes ? ' stroke-dasharray="7 5"' : '';
-      s += `<g data-e="${i}"><path d="${rp(e.pts)}" fill="none" stroke="transparent" stroke-width="18" ${o.ui ? 'style="cursor:move"' : ''}/><path d="${rp(e.pts)}" fill="none" stroke="${col}" stroke-width="${on ? 4 : 2.2}"${dash}/>${arrow(e.pts, col)}</g>`;
+      s += `<g data-e="${i}"><path d="${e.d}" fill="none" stroke="transparent" stroke-width="18" ${o.ui ? 'style="cursor:move"' : ''}/><path d="${e.d}" fill="none" stroke="${col}" stroke-width="${on ? 4 : 2.2}"${dash}/>${arrow(e.pts, col)}</g>`;
     });
     m.edges.forEach((e, i) => {
       if (e.bad || !e.label) return; const w = Math.max(24, String(e.label).length * 6.6 + 12), on = o.ui && CH.selE === i, col = e.color || (e.user ? '#b45309' : '#0f172a');
@@ -4896,7 +4924,7 @@ async function lkExportPng() {
     });
     return s;
   }
-  let raf = 0; const render = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; const G = $('chG'); if (!G) return; const v = CH.v; G.setAttribute('transform', `translate(${v.x} ${v.y}) scale(${v.k})`); G.innerHTML = body(CH, { ui: true }); }); };
+  let raf = 0; const render = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; const G = $('chG'); if (!G) return; const v = CH.v; G.setAttribute('transform', `translate(${v.x} ${v.y}) scale(${v.k})`); G.innerHTML = body(CH, { ui: true }); if (!CH.sel && $('chCard')) $('chCard').style.display = 'none'; }); };
   function fit() {
     const el = $('linkNetwork'); if (!el || !CH.nodes.length) return; const w = el.clientWidth, h = el.clientHeight;
     let a = 1e9, b = 1e9, c = -1e9, d = -1e9; CH.nodes.forEach(n => { a = Math.min(a, n.x - 90); c = Math.max(c, n.x + 90); b = Math.min(b, n.y - R - 10); d = Math.max(d, n.y + R + n.h + 14); });
@@ -4913,8 +4941,8 @@ async function lkExportPng() {
   }
   window.lkBuildAndShow = function () {
     if (!mount()) return; const scope = $('lkScope').value, cid = $('lkCase').value, g = gById(cid), m = model(scope, g);
-    Object.assign(CH, { nodes: m.nodes, edges: m.edges, adj: m.adj, ov: m.ov, layout: m.layout, scope, cid, sel: null, selE: -1, mode: '', from: null });
-    const ls = $('chLayout'); if (ls) ls.value = CH.layout; fit();
+    Object.assign(CH, { nodes: m.nodes, edges: m.edges, adj: m.adj, ov: m.ov, layout: m.layout, es: m.es, card: m.card, scope, cid, sel: null, selE: -1, mode: '', from: null });
+    setLS(); const ee = $('chEs'); if (ee) ee.value = CH.es; fit();
     const em = $('lkEmpty'); if (em) { em.classList.toggle('hidden', CH.nodes.length > 0); em.textContent = 'ยังไม่มีข้อมูลสำหรับสร้างผัง — เพิ่มบุคคล/คนขับ/บัญชีในเคส หรือคลิกไอคอนในคลังเพื่อสร้างโหนด'; }
   };
   window.lkInit = function () {
@@ -4924,12 +4952,13 @@ async function lkExportPng() {
     if (cur && gById(cur)) sel.value = cur;
     if (!$('chLayout')) {
       const b = document.querySelector('button[onclick="lkExportPng()"]');
-      if (b) b.outerHTML = `<select id="chLayout" onchange="CHlayout(this.value)" class="px-2 py-2 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 text-xs font-bold">${LAYS.map(l => `<option value="${l[0]}">รูปแบบ: ${l[1]}</option>`).join('')}</select>` +
+      if (b) b.outerHTML = `<select id="chLayout" onchange="CHlayout(this.value)" class="px-2 py-2 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 text-xs font-bold">${LAYS.map((l, i) => `<option value="${l[0]}">${i + 1}. ${l[1]}</option>`).join('')}<option value="__custom">★ กำหนดลำดับเอง…</option></select><select id="chEs" onchange="CHes(this.value)" class="px-2 py-2 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 text-xs font-bold"><option value="ortho">เส้น: หักมุม</option><option value="straight">เส้น: ตรง</option><option value="curve">เส้น: โค้ง</option></select><button type="button" onclick="CHcard()" class="px-3 py-2 rounded-xl bg-violet-500/20 border border-violet-500/40 text-violet-200 text-xs font-bold">ตั้งค่าการ์ดข้อมูล</button>` +
         `<button type="button" onclick="CHexport('jpg')" class="px-3 py-2 rounded-xl bg-gradient-to-r from-sky-400 to-cyan-400 text-slate-950 text-xs font-bold">Export JPG</button><button type="button" onclick="CHexport('pdf')" class="px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 text-xs font-bold">Export PDF</button>`;
     }
     lkBuildAndShow();
   };
-  window.CHlayout = v => { CH.layout = v; window.lkRelayout(); };
+  window.CHlayout = v => { if (v === '__custom') { ordDlg(); setLS(); return; } CH.layout = v; window.lkRelayout(); };
+  window.CHes = v => { CH.es = v; render(); };
   window.lkRelayout = () => { layoutNodes(CH.nodes, CH.edges, CH.layout); CH.adj = {}; fit(); };
   window.lkBindDrop = () => {};
   window.lkZoom = f => { const r = $('chSvg').getBoundingClientRect(); zoomAt(f, r.left + r.width / 2, r.top + r.height / 2); };
@@ -4964,7 +4993,7 @@ async function lkExportPng() {
       const dbl = Date.now() - last.t < 380 && last.k === s.key; last = { t: Date.now(), k: s.key };
       if (s.type === 'n') {
         if (CH.mode === 'edge') { if (!CH.from) { CH.from = s.n.id; render(); showToast('แตะโหนดปลายทาง'); } else if (CH.from !== s.n.id) { const f = CH.from; CH.from = null; CH.mode = ''; edgeDlg(null, f, s.n.id); } return; }
-        CH.sel = s.n.id; CH.selE = -1; render(); if (dbl) lkEditNode(s.n.id);
+        CH.sel = s.n.id; CH.selE = -1; render(); card(s.n); if (dbl) lkEditNode(s.n.id);
       } else if (s.type === 'l' || s.type === 's') { CH.selE = s.i; CH.sel = null; render(); if (dbl) edgeDlg(CH.edges[s.i]); }
       else { CH.sel = null; CH.selE = -1; CH.from = null; render(); }
     };
@@ -4979,13 +5008,13 @@ async function lkExportPng() {
     const d = $('linkDialog'); d.classList.remove('hidden'); const close = () => { d.classList.add('hidden'); d.innerHTML = ''; }; window._lkClose = close;
     d.innerHTML = `<div class="glass-card rounded-2xl p-4 w-full max-w-md space-y-3 border border-slate-700 max-h-[90vh] overflow-y-auto">${html}<div class="flex flex-wrap justify-between gap-2"><div>${del ? '<button type="button" id="chDel" class="px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-200 text-xs font-bold">ลบ</button>' : ''}</div><div class="flex gap-2"><button type="button" onclick="_lkClose()" class="px-3 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">ยกเลิก</button><button type="button" id="chOk" class="px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold">บันทึก</button></div></div></div>`;
     $('chOk').onclick = () => { if (ok() !== false) close(); }; if (del) $('chDel').onclick = () => { del(); close(); };
-    const f = d.querySelector('textarea,input'); if (f) f.focus();
+    const f = d.querySelector('textarea,input[type=text],input:not([type])'); if (f) f.focus();
   }
   function edgeDlg(ex, from, to) {
     const e = ex || { id: 'xe:' + Date.now(), from, to, label: '', user: true, dashes: false, color: '#f59e0b' };
     dlg(`<div class="font-bold text-white text-sm">${ex ? 'แก้ไขเส้นเชื่อมโยง' : 'เพิ่มเส้นเชื่อมโยง'}</div><input id="chL" list="chSug" class="${INPUT_CLS}" value="${esc(e.label)}" placeholder="ข้อความกำกับ เช่น โอนเงิน 50,000 บ. / โทรติดต่อ" /><datalist id="chSug"><option value="โอนเงิน"><option value="โทรติดต่อ"><option value="ติดต่อผ่าน LINE"><option value="สั่งการ"><option value="ขับรถรับช่วงต่อ"><option value="เป็นเจ้าของ"></datalist>` +
-      `<div class="flex items-center gap-2 flex-wrap text-xs text-slate-300">สี: ${COLS.map(c => `<label class="cursor-pointer"><input type="radio" name="chC" value="${c[0]}" ${(e.color || (e.user ? '#f59e0b' : '#475569')) === c[0] ? 'checked' : ''} class="mr-1"/><span style="color:${c[0]};font-weight:700">${c[1]}</span></label>`).join('')}</div><label class="text-xs text-slate-300 flex items-center gap-2"><input type="checkbox" id="chD" ${e.dashes ? 'checked' : ''}/> เส้นประ</label>`,
-      () => { e.label = $('chL').value.trim(); e.color = (document.querySelector('input[name=chC]:checked') || {}).value || e.color; e.dashes = $('chD').checked; if (!ex) CH.edges.push(e); render(); },
+      `<div class="flex items-center gap-2 flex-wrap text-xs text-slate-300">สี: ${COLS.map(c => `<label class="cursor-pointer"><input type="radio" name="chC" value="${c[0]}" ${(e.color || (e.user ? '#f59e0b' : '#475569')) === c[0] ? 'checked' : ''} class="mr-1"/><span style="color:${c[0]};font-weight:700">${c[1]}</span></label>`).join('')}</div><label class="text-xs text-slate-300 flex items-center gap-2"><input type="checkbox" id="chD" ${e.dashes ? 'checked' : ''}/> เส้นประ</label><label class="text-xs text-slate-300 flex items-center gap-2">ทรงเส้น: <select id="chS" class="${INPUT_CLS} !w-40"><option value="">ตามค่ารวม</option><option value="ortho">หักมุม</option><option value="straight">ตรง</option><option value="curve">โค้ง</option></select></label>`,
+      () => { e.label = $('chL').value.trim(); e.color = (document.querySelector('input[name=chC]:checked') || {}).value || e.color; e.dashes = $('chD').checked; (CH.adj[e.id] = CH.adj[e.id] || {}).st = $('chS').value || undefined; if (!ex) CH.edges.push(e); render(); },
       ex ? () => { CH.selE = CH.edges.indexOf(e); window.lkDeleteSel(); } : null);
   }
   function nodeDlg(o) {
@@ -5013,10 +5042,44 @@ async function lkExportPng() {
   window.lkSave = async () => {
     const g = gById(CH.cid); if (CH.scope === 'all' || !g) { showToast('เลือก "เฉพาะเคสนี้" และเลือกเคสก่อนบันทึก'); return; }
     const positions = {}; CH.nodes.forEach(n => positions[n.id] = { x: n.x, y: n.y });
-    const links = { nodes: CH.nodes.filter(n => n.custom).map(n => ({ id: n.id, label: n.label, icon: n.icon, custom: true })), edges: CH.edges.filter(e => e.user).map(e => ({ id: e.id, from: e.from, to: e.to, label: e.label, color: e.color, dashes: e.dashes })), overrides: Object.assign({}, CH.ov, { __adj: CH.adj, __layout: CH.layout }) };
+    const links = { nodes: CH.nodes.filter(n => n.custom).map(n => ({ id: n.id, label: n.label, icon: n.icon, custom: true })), edges: CH.edges.filter(e => e.user).map(e => ({ id: e.id, from: e.from, to: e.to, label: e.label, color: e.color, dashes: e.dashes })), overrides: Object.assign({}, CH.ov, { __adj: CH.adj, __layout: CH.layout, __es: CH.es, __card: CH.card }) };
     const local = () => { g.customLinks = Object.assign({}, links, { positions, savedAt: nowStampTh() }); saveLocalGroups(); };
     if (hasBackend() && CW.serverOK) { try { const r = await gasRequest('saveLinkChart', { caseId: g.caseId, links, positions }); if (r && r.status === 'success') { g.customLinks = r.customLinks; saveLocalGroups(); showToast('บันทึกผังลง Google Sheets แล้ว'); return; } } catch (e) {} local(); showToast('บันทึกผังในเครื่องแล้ว (ซิงก์ชีตไม่สำเร็จ)'); return; }
     local(); showToast('บันทึกผังเรียบร้อย');
+  };
+
+  /* ---------- ลำดับจัดผัง / การ์ดข้อมูล ---------- */
+  function setLS() { const s = $('chLayout'); if (!s) return; if (![...s.options].some(o => o.value === CH.layout)) s.add(new Option('รูปแบบที่กำหนดเอง', CH.layout), s.options[s.options.length - 1]); s.value = CH.layout; }
+  function ordDlg() {
+    const cur = CH.layout.indexOf('L:') === 0 ? CH.layout : 'L:lr:' + ORD[0][0], dir0 = cur.split(':')[1], ord = cur.split(':')[2].split(',');
+    const list = () => ord.map((k, i) => `<div class="flex items-center gap-2 p-1.5 rounded-lg bg-slate-900/70 border border-slate-800 mb-1 text-xs text-slate-200"><b class="w-5 text-sky-300">${i + 1}</b><span class="flex-1">${GN[k]}</span><button type="button" data-u="${i}" class="px-2 rounded bg-slate-700">▲</button><button type="button" data-d="${i}" class="px-2 rounded bg-slate-700">▼</button></div>`).join('');
+    dlg(`<div class="font-bold text-white text-sm">กำหนดลำดับการจัดผัง (บนสุด = ขึ้นก่อน)</div><div id="chOrd">${list()}</div><div class="text-xs text-slate-300 flex flex-wrap gap-4"><label><input type="radio" name="chDir" value="lr" ${dir0 === 'lr' ? 'checked' : ''}/> เรียงเป็นคอลัมน์ (ซ้าย→ขวา)</label><label><input type="radio" name="chDir" value="tb" ${dir0 === 'tb' ? 'checked' : ''}/> เรียงเป็นแถว (บน→ล่าง)</label></div>`,
+      () => { CH.layout = 'L:' + document.querySelector('input[name=chDir]:checked').value + ':' + ord.join(','); setLS(); window.lkRelayout(); });
+    $('chOrd').onclick = e => { const b = e.target.closest('button'); if (!b) return; const u = b.dataset.u !== undefined, i = +(u ? b.dataset.u : b.dataset.d), j = u ? i - 1 : i + 1; if (j < 0 || j >= ord.length) return; [ord[i], ord[j]] = [ord[j], ord[i]]; $('chOrd').innerHTML = list(); };
+  }
+  const d13 = v => { v = String(v || '').replace(/\D/g, ''); return v.length === 13 ? v : ''; };
+  function info(n) {
+    const f = { name: ['ชื่อ', (n.label || '').split('\n')[0]], detail: ['รายละเอียด', n.label] };
+    try {
+      if (n.id.indexOf('p:') === 0) { const r = records.find(x => 'p:' + x.id === n.id); if (r) Object.assign(f, { name: ['ชื่อ', r.name], role: ['บทบาท', roleOf(r)], nationality: ['สัญชาติ', r.nationality], passport: ['เอกสาร', r.passport], phone: ['โทร', r.victimPhone], unit: ['หน่วย', r.unit], caseNumber: ['เลขคดี', r.caseNumber], foundPlace: ['จุดพบ/จับกุม', r.foundPlace], charge: ['ข้อกล่าวหา', r.charge], bank: ['บัญชี', (r.bankAccounts || []).map(b => [b.bankName, b.accountNo, b.accountName].filter(Boolean).join(' ')).join('\n')] }); }
+      else if (n.id.indexOf('d:') === 0) { const ds = [].concat(...records.map(r => getRecordDrivers(r)), ...CASEG.map(g => g.drivers || [])), nm = (n.label || '').split('\n')[0]; const d = ds.find(x => 'd:' + (d13(x.idCard) || normKey(x.name)) === n.id) || ds.find(x => x.name && x.name === nm); if (d) Object.assign(f, { name: ['ชื่อ', d.name], role: ['บทบาท', d.role], idCard: ['เลขบัตร ปชช.', d.idCard], phone: ['โทร', d.phone], plate: ['ทะเบียน', [d.plate, d.province].filter(Boolean).join(' ')], vehicle: ['รถ', [d.brand, d.model, d.color].filter(Boolean).join(' ')] }); }
+      else if (n.id.indexOf('v:') === 0) f.plate = ['ทะเบียน/รถ', n.label];
+    } catch (e) {}
+    return f;
+  }
+  function card(n) {
+    let c = $('chCard'); if (!c) { c = document.createElement('div'); c.id = 'chCard'; c.style.cssText = 'position:absolute;left:10px;bottom:10px;max-width:min(310px,88%);max-height:65%;overflow:auto;background:#fff;color:#0f172a;border:2px solid #0ea5e9;border-radius:12px;padding:10px;font-size:12.5px;line-height:1.4;box-shadow:0 6px 24px #0007;z-index:12'; $('linkNetwork').parentElement.appendChild(c); }
+    if (!n) { c.style.display = 'none'; return; }
+    const f = info(n), cu = CH.card.mode === 'custom', want = k => !cu || CH.card.fields.indexOf(k) >= 0;
+    let rows = FLD.filter(x => x[0] !== 'photo' && f[x[0]] && f[x[0]][1] && (cu ? want(x[0]) : x[0] !== 'detail'));
+    if (!cu && !rows.length) rows = [FLD[FLD.length - 1]];
+    c.innerHTML = `<div style="display:flex;gap:8px;align-items:flex-start">${n.photo && want('photo') ? `<img src="${esc(n.photo)}" style="width:62px;height:78px;object-fit:cover;border:1px solid #94a3b8;border-radius:6px;flex-shrink:0" onerror="this.remove()"/>` : ''}<div style="flex:1;min-width:0">${rows.map(x => `<div><span style="color:#64748b">${x[1]}:</span> <b style="white-space:pre-line">${esc(f[x[0]][1])}</b></div>`).join('') || '<span style="color:#64748b">ไม่มีข้อมูลตามที่เลือก</span>'}</div><button onclick="this.closest('#chCard').style.display='none'" style="font-size:16px;line-height:1;color:#64748b">×</button></div>`; c.style.display = 'block';
+  }
+  window.CHcard = () => {
+    const c = CH.card, on = k => c.mode !== 'custom' || c.fields.indexOf(k) >= 0;
+    dlg(`<div class="font-bold text-white text-sm">การ์ดข้อมูลเมื่อคลิกโหนด</div><div class="text-xs text-slate-300 flex gap-4"><label><input type="radio" name="chM" value="auto" ${c.mode !== 'custom' ? 'checked' : ''}/> อัตโนมัติ (แสดงทุกข้อมูลที่มี)</label><label><input type="radio" name="chM" value="custom" ${c.mode === 'custom' ? 'checked' : ''}/> เลือกเอง</label></div><div class="grid grid-cols-2 gap-1.5 text-xs text-slate-200">${FLD.map(x => `<label class="p-1.5 rounded-lg bg-slate-900/70 border border-slate-800"><input type="checkbox" name="chF" value="${x[0]}" ${on(x[0]) ? 'checked' : ''}/> ${x[1]}</label>`).join('')}</div>`,
+      () => { CH.card = { mode: document.querySelector('input[name=chM]:checked').value, fields: [...document.querySelectorAll('input[name=chF]:checked')].map(x => x.value) }; const n = CH.nodes.find(x => x.id === CH.sel); if (n) card(n); showToast('ตั้งค่าการ์ดแล้ว — กด "บันทึกผัง" เพื่อจำค่านี้'); });
+    document.querySelectorAll('input[name=chF]').forEach(x => x.onchange = () => { document.querySelector('input[name=chM][value=custom]').checked = true; });
   };
 
   /* ---------- Export / รูปสำหรับรายงาน ---------- */
@@ -5039,7 +5102,7 @@ async function lkExportPng() {
   window.CHexport = async fmt => {
     if (!CH.nodes.length) { showToast('ยังไม่มีผังให้ส่งออก'); return; } showToast('กำลังสร้างไฟล์ ' + fmt.toUpperCase() + '...');
     try {
-      const g = gById(CH.cid), m = { nodes: CH.nodes, edges: CH.edges, adj: CH.adj }, imgs = await inl(m), { svg, W, H } = expSvg(m, title(CH.scope, g), imgs);
+      const g = gById(CH.cid), m = { nodes: CH.nodes, edges: CH.edges, adj: CH.adj, es: CH.es }, imgs = await inl(m), { svg, W, H } = expSvg(m, title(CH.scope, g), imgs);
       const r = await raster(svg, W, H, 'image/jpeg', MOB ? 2600 : 4200), base = 'LinkChart_' + (CH.scope === 'all' ? 'ALL' : (g ? g.caseId : 'CASE'));
       if (fmt === 'jpg') { await saveBlob(r.blob, base + '.jpg'); showToast('ส่งออก JPG แล้ว'); return; }
       if (typeof html2pdf === 'undefined') { await saveBlob(r.blob, base + '.jpg'); showToast('โหลดไลบรารี PDF ไม่สำเร็จ — ส่งออกเป็น JPG แทน'); return; }
