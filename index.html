@@ -831,8 +831,11 @@
       'caseNumber','arrestWarrant','victimGender','victimPhone',
       'driverName','driverGender','driverAddress','driverPhone','driverNetwork','vehiclePlate','vehicleProvince','driverRole','driversJson',
       'coordinatorName','coordinatorPosition','coordinatorPhone',
-      'filesJson','updatedAt'
+      'filesJson','updatedAt',
+      'caseId','victimRole','entryChannel','visaType','agencyName','pickupLat','pickupLng','pickupLocationName','waypointsJson','borderExitPoint','socialAccounts','bankAccountsJson','referralStatus','referralUnit',
+      'driverIdCard','vehicleBrand','vehicleModel','vehicleColor'
     ];
+    const DRV_SUM = { driverIdCard: 'idCard', vehicleBrand: 'brand', vehicleModel: 'model', vehicleColor: 'color' };
     const EXTRA_FIELDS = [
       'caseTitle','victimGender','victimPhone','caseNumber','arrestWarrant',
       'coordinatorName','coordinatorPosition','coordinatorPhone'
@@ -3344,6 +3347,17 @@ const drvs = getRecordDrivers(rec);
     const D_TH = 'border:1px solid #cbd5e1; padding:5px 8px; width:30%; background:#f8fafc; font-weight:bold; vertical-align:top;';
     const D_TD = 'border:1px solid #cbd5e1; padding:5px 8px; vertical-align:top;';
     function dv(x) { return escapeHtml((x === undefined || x === null || String(x).trim() === '') ? '-' : String(x)); }
+    /** แถวข้อมูลแฟ้มเคส/สืบสวนขยายผล สำหรับพรีวิวและ PDF (แสดงเฉพาะช่องที่มีข้อมูล) */
+    function dCaseExtraRows(r) {
+      const wp = (r.waypoints || []).map((w, i) => `${i + 1}. ${escapeHtml(w.name || '')}${(w.lat != null && w.lat !== '') ? ' (' + escapeHtml(w.lat) + ', ' + escapeHtml(w.lng) + ')' : ''} ${escapeHtml(w.time || '')}`).join('<br/>');
+      const bank = (r.bankAccounts || []).map(b => `${escapeHtml(b.bankName || '')} <b>${escapeHtml(b.accountNo || '')}</b> ${escapeHtml(b.accountName || '')} ${escapeHtml(b.note || '')}`).join('<br/>');
+      const pick = [r.pickupLocationName, (r.pickupLat != null && r.pickupLat !== '' ? r.pickupLat + ', ' + r.pickupLng : '')].filter(Boolean).join(' • ');
+      const items = [['รหัสแฟ้มเคส', r.caseId], ['บทบาทในเคส', r.victimRole], ['ช่องทางเข้าประเทศ', r.entryChannel], ['ประเภทวีซ่า', r.visaType],
+        ['บริษัททัวร์ / นายหน้า / เพจ', r.agencyName], ['จุดรับตัวต้นทาง (พิกัด)', pick], ['จุดแวะพัก / เปลี่ยนรถ', wp, true],
+        ['ท่าข้าม / ช่องทางธรรมชาติเป้าหมาย', r.borderExitPoint], ['Social / เบอร์โทร / ไอดีแชท', r.socialAccounts],
+        ['บัญชีธนาคาร / บัญชีม้า', bank, true], ['การส่งต่อ', [r.referralStatus, r.referralUnit].filter(Boolean).join(' → ')]];
+      return items.filter(x => String(x[1] || '').trim() !== '').map(x => dRow(x[0], x[2] ? x[1] : escapeHtml(String(x[1])))).join('');
+    }
     function dRow(l, val) { return `<tr><td style="${D_TH}">${l}</td><td style="${D_TD}">${val}</td></tr>`; }
     function dSec(title, rows) {
       return `<div style="page-break-inside:avoid; margin-bottom:10px;">
@@ -3440,7 +3454,7 @@ const drvs = getRecordDrivers(rec);
             dRow('หน่วยรับผิดชอบ', dv(r.unit)))}
 
           ${dSec('2. ต้นทาง / จุดพบตัว-จับกุม',
-            (isArrest ? '' : dRow('ต้นทาง / จุดรับตัว', `${dv(r.pickupPlace)}<br/><span style="color:#475569; font-size:11px;">${escapeHtml(formatThaiDateTime(r.pickupDate, r.pickupTime))}</span>`)) +
+            (isArrest ? '' : dRow('ต้นทาง / จุดรับตัว', `${dv(r.pickupPlace || r.pickupLocationName)}<br/><span style="color:#475569; font-size:11px;">${escapeHtml(formatThaiDateTime(r.pickupDate, r.pickupTime))}</span>`)) +
             dRow(isArrest ? 'จุดจับกุมตัว' : 'จุดพบตัวล่าสุด', `${dv(r.foundPlace || (isFound ? 'พบตัวแล้ว' : 'ยังไม่พบตัว'))}<br/><span style="color:#475569; font-size:11px;">${escapeHtml(formatThaiDateTime(r.incidentDate, r.incidentTime))}</span>`) +
             dRow('หมายเหตุ / พฤติการณ์', dv(r.note)) +
             dRow('พิกัด GPS', hasGps ? `${r.lat}, ${r.lng}<br/><span style="color:#0369a1; font-size:11px;">https://www.google.com/maps?q=${r.lat},${r.lng}</span>` : '-') +
@@ -3450,6 +3464,8 @@ const drvs = getRecordDrivers(rec);
             dRow('เลขคดี / เลขรับแจ้ง', dv(r.caseNumber)) +
             dRow('เลขที่หมายจับ / ศาล', dv(r.arrestWarrant)) +
             (r.charge ? dRow('ข้อกล่าวหา', dv(r.charge)) : ''))}
+
+          ${(() => { const x = dCaseExtraRows(r); return x ? dSec('3.1 ข้อมูลแฟ้มเคสและสืบสวนขยายผล (เส้นทาง / บัญชี / ช่องทางติดต่อ)', x) : ''; })()}
 
           <div style="page-break-inside:avoid; margin-bottom:10px;">
             <div style="background:#0f172a; color:#fff; padding:4px 8px; font-weight:bold; font-size:12px;">4. ผู้ขับรถ / ยานพาหนะ / เครือข่าย (${drivers.length} คน)</div>
@@ -3510,9 +3526,16 @@ const drvs = getRecordDrivers(rec);
             <tr><td style="${D_TH} width:24%;">สถานะ / จุดพบ</td><td style="${D_TD}">${st} — ${dv(m.foundPlace)} <span style="color:#475569;">${escapeHtml(formatThaiDateTime(m.incidentDate, m.incidentTime))}</span></td></tr>
             <tr><td style="${D_TH} width:24%;">หน่วย / คดี</td><td style="${D_TD}">${dv(m.unit)} • คดี ${dv(m.caseNumber)} • หมายจับ ${dv(m.arrestWarrant)}</td></tr>
             ${m.charge ? `<tr><td style="${D_TH} width:24%;">ข้อกล่าวหา</td><td style="${D_TD}">${dv(m.charge)}</td></tr>` : ''}
+            ${dCaseExtraRows(m)}
           </table></div>`;
       }).join('');
 
+      const cg = (typeof CASEG !== 'undefined' ? CASEG : []).find(x => x.caseTitle === title);
+      const cgTl = cg ? (cg.caseTimeline || []).slice().sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp))) : [];
+      const cgHtml = cg ? dSec('แฟ้มเคส ' + escapeHtml(cg.caseId || ''),
+        dRow('สถานะเคส / ประเภทคดี', `${dv(cg.caseStatus)} / ${dv(cg.caseCategory)}`) + dRow('หัวหน้าชุดสืบสวน', dv(cg.leadInvestigator)) +
+        dRow('สรุปพฤติการณ์', dv(cg.caseSummary)) + dRow('เส้นทางลำเลียง', dv(cg.routeDescription)) +
+        (cgTl.length ? dRow('ความคืบหน้า (Timeline)', cgTl.map(t => `${escapeHtml(t.timestamp || '')} — <b>${escapeHtml(t.title || '')}</b> ${escapeHtml(t.detail || '')}`).join('<br/>')) : '')) : '';
       const html = `
         <div style="font-family:'Sarabun',Tahoma,sans-serif; color:#0f172a; font-size:12.5px; line-height:1.45;">
           <div style="border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:12px;">
@@ -3522,6 +3545,8 @@ const drvs = getRecordDrivers(rec);
             <p style="margin:4px 0 0 0; font-size:12px; color:#475569;">ชาวต่างชาติ ${members.length} ราย (หายตัว ${missingN} • พบตัวแล้ว ${foundN} • จับกุม ${arrestN}) • ผู้ขับรถ ${drivers.length} คน • สัญชาติ: ${natTxt}</p>
             <p style="margin:2px 0 0 0; font-size:12px; color:#475569;">หน่วยรับผิดชอบ: ${units.length ? escapeHtml(units.join(', ')) : '-'}</p>
           </div>
+
+          ${cgHtml}
 
           <div style="margin-bottom:10px;">
             <div style="background:#0f172a; color:#fff; padding:4px 8px; font-weight:bold; font-size:12px; margin-bottom:6px;">1. รายชื่อและรูปถ่ายชาวต่างชาติในเคส (${members.length} ราย)</div>
@@ -3563,6 +3588,12 @@ const drvs = getRecordDrivers(rec);
             })));
           } else if (col === 'driversJson') {
             o[col] = JSON.stringify(getRecordDrivers(r).map(d => ({ ...d, photo: d.photo ? { name: d.photo.name, url: (String(d.photo.url || '').startsWith('data:') ? '' : d.photo.url), fileId: d.photo.fileId || '' } : null })));
+          } else if (col === 'waypointsJson') {
+            o[col] = JSON.stringify(r.waypoints || []);
+          } else if (col === 'bankAccountsJson') {
+            o[col] = JSON.stringify(r.bankAccounts || []);
+          } else if (DRV_SUM[col]) {
+            o[col] = getRecordDrivers(r).map(d => String(d[DRV_SUM[col]] || '').trim()).filter(Boolean).join(', ');
           } else if (col === 'updatedAt') {
             o[col] = r.updatedAt || '';
           } else {
@@ -3585,7 +3616,7 @@ XLSX.utils.book_append_sheet(wb, ws, 'Cases');
       })));
       if (drvRows.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(drvRows), 'Drivers');
       XLSX.writeFile(wb, `Foreign_Case_${new Date().toISOString().slice(0, 10)}.xlsx`);
-      showToast('ส่งออกไฟล์ Excel (.xlsx) ครบ 36 คอลัมน์ + ชีตรายชื่อผู้ขับรถเรียบร้อย');
+      showToast('ส่งออกไฟล์ Excel (.xlsx) ครบทุกคอลัมน์ (รวมข้อมูลแฟ้มเคส) + ชีตรายชื่อผู้ขับรถเรียบร้อย');
     }
 
     function getAdminPassword() {
@@ -3661,8 +3692,8 @@ XLSX.utils.book_append_sheet(wb, ws, 'Cases');
       t += `\n[ข้อมูลบุคคล]\nชื่อ: ${r.name || '-'}\nเอกสาร: ${r.passport || '-'} / สัญชาติ: ${r.nationality || '-'}\n`;
       if (has(r.victimGender)) t += `เพศ: ${r.victimGender}\n`;
       if (has(r.victimPhone)) t += `โทร: ${r.victimPhone}\n`;
-      if (has(r.pickupPlace)) {
-        t += `ต้นทาง/จุดรับตัว: ${r.pickupPlace}`;
+      if (has(r.pickupPlace || r.pickupLocationName)) {
+        t += `ต้นทาง/จุดรับตัว: ${r.pickupPlace || r.pickupLocationName}`;
         if (has(r.pickupDate) || has(r.pickupTime)) t += ` (${formatThaiDateTime(r.pickupDate, r.pickupTime)})`;
         t += '\n';
       }
@@ -3689,6 +3720,15 @@ XLSX.utils.book_append_sheet(wb, ws, 'Cases');
       }
       if (has(r.coordinatorName) || has(r.coordinatorPosition) || has(r.coordinatorPhone)) {
         t += `\n[ผู้ประสานงาน]\n${r.coordinatorName || '-'}${has(r.coordinatorPosition) ? ' (' + r.coordinatorPosition + ')' : ''}${has(r.coordinatorPhone) ? ' โทร ' + r.coordinatorPhone : ''}\n`;
+      }
+      {
+        const ex = [['แฟ้มเคส', r.caseId], ['บทบาทในเคส', r.victimRole], ['ช่องทางเข้าประเทศ', r.entryChannel], ['ประเภทวีซ่า', r.visaType], ['นายหน้า/เพจ/บริษัท', r.agencyName],
+          ['จุดรับตัวต้นทาง', [r.pickupLocationName, has(r.pickupLat) ? r.pickupLat + ', ' + r.pickupLng : ''].filter(Boolean).join(' ')],
+          ['จุดแวะพัก', (r.waypoints || []).map((w, i) => `${i + 1}.${w.name || ''}${has(w.time) ? ' ' + w.time : ''}`).join(' → ')],
+          ['ท่าข้าม', r.borderExitPoint], ['Social/เบอร์โทร', r.socialAccounts],
+          ['บัญชีธนาคาร', (r.bankAccounts || []).map(b => [b.bankName, b.accountNo, b.accountName].filter(Boolean).join(' ')).join(' ; ')],
+          ['การส่งต่อ', [r.referralStatus, r.referralUnit].filter(Boolean).join(' → ')]].filter(x => has(x[1]));
+        if (ex.length) t += `\n[ข้อมูลแฟ้มเคส/สืบสวนขยายผล]\n` + ex.map(x => `${x[0]}: ${x[1]}`).join('\n') + '\n';
       }
       if (has(r.lat) && has(r.lng)) {
         t += `\n📍 พิกัด: ${r.lat}, ${r.lng}\nhttps://www.google.com/maps?q=${r.lat},${r.lng}\n`;
