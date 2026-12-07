@@ -4813,22 +4813,23 @@ async function lkExportPng() {
   const GN = { stay: 'โรงแรม/ที่พัก', route: 'ด่าน/จุดข้ามแดน', place: 'สถานที่/หลักฐานอื่น', person: 'บุคคล', vehicle: 'ยานพาหนะ', fin: 'บัญชีธนาคาร', contact: 'เบอร์/แชต' };
   const ORD = [['stay,person,route,vehicle,fin,contact,place', 'โรงแรม→คน→เส้นทาง→รถ'], ['person,vehicle,route,stay,fin,contact,place', 'คน→รถ→เส้นทาง→โรงแรม'], ['fin,person,contact,vehicle,route,stay,place', 'การเงิน→คน→เบอร์→รถ'], ['contact,person,vehicle,route,stay,fin,place', 'เบอร์โทร→คน→รถ→เส้นทาง'], ['route,vehicle,person,stay,fin,contact,place', 'เส้นทาง→รถ→คน→โรงแรม'], ['person,fin,contact,vehicle,route,stay,place', 'คน→การเงิน→เบอร์→รถ'], ['vehicle,person,route,stay,contact,fin,place', 'รถ→คน→เส้นทาง→โรงแรม']];
   const LAYS = [['lr', 'แนวนอน (ตามลำดับเชื่อมโยง)'], ['tb', 'แนวตั้ง (ตามลำดับเชื่อมโยง)'], ['circle', 'วงกลม'], ['grid', 'ตาราง'], ['radial', 'วงแหวนรอบศูนย์กลาง'], ['cluster', 'จัดกลุ่มตามประเภท']].concat(...ORD.map(o => [['L:lr:' + o[0], 'คอลัมน์ ' + o[1]], ['L:tb:' + o[0], 'แถว ' + o[1]]]));
-  const FLD = [['photo', 'รูปถ่าย'], ['name', 'ชื่อ'], ['role', 'บทบาท'], ['idCard', 'เลขบัตร ปชช.'], ['phone', 'เบอร์โทร'], ['nationality', 'สัญชาติ'], ['passport', 'เอกสาร/พาสปอร์ต'], ['plate', 'ทะเบียนรถ'], ['vehicle', 'ยี่ห้อ/รุ่นรถ'], ['bank', 'บัญชีธนาคาร'], ['unit', 'หน่วย'], ['caseNumber', 'เลขคดี'], ['foundPlace', 'จุดพบ/จับกุม'], ['charge', 'ข้อกล่าวหา'], ['detail', 'ข้อความบนโหนด']];
+  const FLD = [['photo', 'รูปถ่าย'], ['name', 'ชื่อ'], ['idCard', 'เลขบัตร ปชช.'], ['plate', 'ทะเบียนรถ'], ['vehicle', 'ยี่ห้อ/รุ่นรถ'], ['phone', 'เบอร์โทร'], ['network', 'เครือข่าย'], ['role', 'บทบาท'], ['address', 'ที่อยู่'], ['nationality', 'สัญชาติ'], ['passport', 'เอกสาร/พาสปอร์ต'], ['bank', 'บัญชีธนาคาร'], ['unit', 'หน่วย'], ['caseNumber', 'เลขคดี'], ['foundPlace', 'จุดพบ/จับกุม'], ['charge', 'ข้อกล่าวหา'], ['detail', 'ข้อความบนโหนด']];
 
   /* ---------- โมเดล ---------- */
   function model(scope, g) {
     const recs = scope === 'all' ? records : (g ? cwMembers(g) : []), groups = scope === 'all' ? CASEG : (g ? [g] : []);
     const all = lkBuild(records, CASEG), sh = new Set(); all.N.forEach((n, k) => { if (n.cases.size > 1) sh.add(k); });
     const { N, E } = lkBuild(recs, groups), cl = (scope === 'case' && g && g.customLinks) || {};
-    const ov = Object.assign({}, cl.overrides || {}), adj = ov.__adj || {}, layout = ov.__layout || 'lr', es = ov.__es || 'ortho', card = ov.__card || { mode: 'auto', fields: [] }; delete ov.__adj; delete ov.__layout; delete ov.__es; delete ov.__card;
+    const ov = Object.assign({}, cl.overrides || {}), adj = ov.__adj || {}, layout = ov.__layout || 'lr', es = ov.__es || 'ortho', cm = ov.__cm || 'off', card = ov.__card || { mode: 'auto', fields: [] }; delete ov.__adj; delete ov.__layout; delete ov.__es; delete ov.__cm; delete ov.__card;
     const pos = cl.positions || {}, nodes = [];
     const mk = (n, custom) => { const o = ov[n.id]; const ic = (o && LK_ICON_MAP[o.icon]) ? o.icon : (LK_ICON_MAP[n.icon] ? n.icon : (LK_KIND2ICON[n.kind] || 'evidence')); const lines = String(n.label || '').split('\n').map(t => t.length > 30 ? t.slice(0, 29) + '…' : t); return { id: n.id, label: n.label, lines, h: lines.length * 14 + 6, icon: ic, auto: n.autoIcon || '', photo: n.photo || '', shared: !custom && (scope === 'case' ? sh.has(n.id) : n.cases && n.cases.size > 1), custom, x: 0, y: 0 }; };
     N.forEach(n => nodes.push(mk(n, false))); (cl.nodes || []).forEach(n => nodes.push(mk(n, true)));
     const edges = E.map(e => ({ id: e.from + '>' + e.to + '>' + e.label, from: e.from, to: e.to, label: e.label || '', dashes: !!e.dashes, user: false }))
       .concat((cl.edges || []).map(e => Object.assign({ user: true }, e)));
     const have = nodes.filter(n => pos[n.id]).length;
-    if (have < nodes.length / 2) layoutNodes(nodes, edges, layout); else { const t = nodes.map(n => Object.assign({}, n)); layoutNodes(t, edges, layout); nodes.forEach((n, i) => { const p = pos[n.id] || t[i]; n.x = p.x; n.y = p.y; }); }
-    return { nodes, edges, ov, adj, layout, es, card };
+    const M = { nodes, ov, cm, card }; prep(M);
+    if (have < nodes.length / 2) { layoutNodes(nodes, edges, layout); spread(M); } else { const t = nodes.map(n => Object.assign({}, n)); layoutNodes(t, edges, layout); nodes.forEach((n, i) => { const p = pos[n.id] || t[i]; n.x = p.x; n.y = p.y; }); }
+    return { nodes, edges, ov, adj, layout, es, card, cm };
   }
   function layoutNodes(ns, es, t) {
     const n = ns.length; if (!n) return;
@@ -4869,7 +4870,7 @@ async function lkExportPng() {
 
   /* ---------- หักเส้นอัตโนมัติ (Orthogonal routing) ---------- */
   function route(m) {
-    const byId = {}; m.nodes.forEach(n => byId[n.id] = n); const ports = {};
+    prep(m); const byId = {}; m.nodes.forEach(n => byId[n.id] = n); const ports = {};
     m.edges.forEach(e => {
       const a = byId[e.from], b = byId[e.to]; e.bad = !a || !b || (m.adj[e.id] && m.adj[e.id].hide); if (e.bad) return;
       const dx = b.x - a.x, dy = b.y - a.y; e.hz = Math.abs(dx) >= Math.abs(dy);
@@ -4879,22 +4880,28 @@ async function lkExportPng() {
     Object.keys(ports).forEach(k => { const L = ports[k]; L.sort((p, q) => { const o1 = byId[p[1] === 'a' ? p[0].to : p[0].from], o2 = byId[q[1] === 'a' ? q[0].to : q[0].from]; return (p[0].hz ? o1.y - o2.y : o1.x - o2.x) || 0; }); L.forEach((p, i) => p[0]['o' + p[1]] = (i - (L.length - 1) / 2) * 16); });
     m.edges.forEach(e => {
       if (e.bad) return; const a = byId[e.from], b = byId[e.to], A = m.adj[e.id] || {};
-      const pt = (n, s, o) => s === 'r' ? [n.x + R + 3, n.y + o] : s === 'l' ? [n.x - R - 3, n.y + o] : s === 'b' ? [n.x + o, n.y + R + n.h + 6] : [n.x + o, n.y - R - 3];
+      const pt = (n, s, o) => s === 'r' ? [n.x + n.hw, n.y + o] : s === 'l' ? [n.x - n.hw, n.y + o] : s === 'b' ? [n.x + o, n.y + n.hb] : [n.x + o, n.y - n.ht];
       const pa = pt(a, e.sa, e.oa || 0), pb = pt(b, e.sb, e.ob || 0), mm = A.m || 0;
       const st = A.st || m.es || 'ortho';
-      if (st === 'straight') { const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, u = [dx / l, dy / l], q = [a.x + u[0] * (R + 3), a.y + u[1] * (R + 3)], z = [b.x - u[0] * (R + 3), b.y - u[1] * (R + 3)]; e.pts = [q, z]; e.d = 'M' + q + ' L' + z; e.lp = [(q[0] + z[0]) / 2, (q[1] + z[1]) / 2]; }
+      if (st === 'straight') { const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, u = [dx / l, dy / l], ext = (n, ux, uy) => n.cd ? Math.min(n.hw / Math.max(Math.abs(ux), 1e-6), (uy > 0 ? n.hb : n.ht) / Math.max(Math.abs(uy), 1e-6)) : R + 3, da = ext(a, u[0], u[1]), db = ext(b, -u[0], -u[1]), q = [a.x + u[0] * da, a.y + u[1] * da], z = [b.x - u[0] * db, b.y - u[1] * db]; e.pts = [q, z]; e.d = 'M' + q + ' L' + z; e.lp = [(q[0] + z[0]) / 2, (q[1] + z[1]) / 2]; }
       else {
         let c; if (e.hz) { const mx = (pa[0] + pb[0]) / 2 + mm; c = [[mx, pa[1]], [mx, pb[1]]]; e.lp = [mx, (pa[1] + pb[1]) / 2]; } else { const my = (pa[1] + pb[1]) / 2 + mm; c = [[pa[0], my], [pb[0], my]]; e.lp = [(pa[0] + pb[0]) / 2, my]; }
         if (st === 'curve') { e.pts = [c[1], pb]; e.d = `M${pa} C${c[0]} ${c[1]} ${pb}`; e.lp = [(pa[0] + 3 * c[0][0] + 3 * c[1][0] + pb[0]) / 8, (pa[1] + 3 * c[0][1] + 3 * c[1][1] + pb[1]) / 8]; }
         else { e.pts = [pa, c[0], c[1], pb]; e.d = rp(e.pts); }
       }
+      if (A.w && A.w.length) {
+        let P = [pa], cur = pa; const h = e.hz;
+        if (st === 'ortho') { A.w.forEach(w => { P.push(h ? [w[0], cur[1]] : [cur[0], w[1]], w); cur = w; }); P.push(h ? [pb[0], cur[1]] : [cur[0], pb[1]], pb); } else P = [pa].concat(A.w, [pb]);
+        P = P.filter((q, i) => !i || q[0] !== P[i - 1][0] || q[1] !== P[i - 1][1]); e.pts = P; e.d = rp(P, st === 'curve' ? 50 : st === 'straight' ? 0 : 12);
+        let bl = -1; for (let i = 1; i < P.length; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (l > bl) { bl = l; e.lp = [(P[i][0] + P[i - 1][0]) / 2, (P[i][1] + P[i - 1][1]) / 2]; } }
+      }
       e.lp = [e.lp[0] + (A.lx || 0), e.lp[1] + (A.ly || 0)];
     });
   }
-  function rp(p) {
+  function rp(p, rr) {
     let d = 'M' + p[0][0] + ' ' + p[0][1];
     for (let i = 1; i < p.length - 1; i++) {
-      const a = p[i - 1], b = p[i], c = p[i + 1], l1 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, l2 = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, r = Math.min(12, l1 / 2, l2 / 2);
+      const a = p[i - 1], b = p[i], c = p[i + 1], l1 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, l2 = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, r = Math.min(rr === undefined ? 12 : rr, l1 / 2, l2 / 2);
       d += ` L${b[0] - (b[0] - a[0]) / l1 * r} ${b[1] - (b[1] - a[1]) / l1 * r} Q${b[0]} ${b[1]} ${b[0] + (c[0] - b[0]) / l2 * r} ${b[1] + (c[1] - b[1]) / l2 * r}`;
     }
     return d + ` L${p[p.length - 1][0]} ${p[p.length - 1][1]}`;
@@ -4903,6 +4910,32 @@ async function lkExportPng() {
     const e = p[p.length - 1]; let s = p[p.length - 2], i = p.length - 2; while (i > 0 && s[0] === e[0] && s[1] === e[1]) s = p[--i];
     const dx = e[0] - s[0], dy = e[1] - s[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, bx = e[0] - ux * 12, by = e[1] - uy * 12;
     return `<polygon points="${e[0]},${e[1]} ${bx - uy * 5},${by + ux * 5} ${bx + uy * 5},${by - ux * 5}" fill="${col}"/>`;
+  }
+
+  /* ---------- การ์ดบนผัง ---------- */
+  const isCard = (n, m) => { const o = m.ov && m.ov[n.id]; if (o && o.card !== undefined) return !!o.card; const cm = m.cm || 'off'; return cm === 'all' || (cm === 'person' && /^(p|d):/.test(n.id)); };
+  function cardOf(n, m) {
+    const key = m.card.mode + '|' + m.card.fields.join(',') + '|' + n.label + '|' + n.photo; if (n._ck === key) return n._c;
+    const f = info(n), cu = m.card.mode === 'custom', want = k => !cu || m.card.fields.indexOf(k) >= 0;
+    let rows = FLD.filter(x => x[0] !== 'photo' && f[x[0]] && f[x[0]][1] && (cu ? want(x[0]) : x[0] !== 'detail')); if (!rows.length) rows = [FLD[FLD.length - 1]];
+    const lines = [], COL = { name: '#ffffff', idCard: '#facc15', plate: '#fdba74' }, W = 340, AV = W - 98 - 26;
+    const cw = ch => { const c = ch.charCodeAt(0); return c === 0xE31 || (c >= 0xE34 && c <= 0xE3A) || (c >= 0xE47 && c <= 0xE4E) ? 0 : c >= 0xE00 && c <= 0xE7F ? 7 : c === 32 ? 3.6 : c >= 65 && c <= 90 ? 8.4 : c < 0x250 ? 7.2 : 13; };
+    rows.forEach(x => {
+      const nm = x[0] === 'name', lab = nm || x[0] === 'detail' ? '' : x[1] + ': ', sc = nm ? 1.17 : 1, v = String(f[x[0]][1]).replace(/\n/g, ' / ');
+      let lw = 0; for (const ch of lab) lw += cw(ch) * 0.97; let i = 0, k = 0;
+      do { let w = k ? 0 : lw, e = i; while (e < v.length && w + cw(v[e]) * sc <= AV) { w += cw(v[e]) * sc; e++; } if (e === i) e = i + 1; while (e < v.length && cw(v[e]) === 0) e++;
+        lines.push({ lab: k ? '' : lab, t: v.slice(i, e), col: COL[x[0]] || '#e2e8f0', b: nm, fs: nm ? 14.5 : 0 }); i = e; k++; } while (i < v.length);
+    });
+    n._ck = key; return n._c = { W, H: Math.max(lines.length * 17 + 28, 118), lines, tx: -W / 2 + 98, ph: !!(n.photo && want('photo')) };
+  }
+  function prep(m) { m.nodes.forEach(n => { if (isCard(n, m)) { n.cd = cardOf(n, m); n.hw = n.cd.W / 2 + 3; n.ht = n.hb = n.cd.H / 2 + 3; } else { n.cd = null; n.hw = R + 3; n.ht = R + 3; n.hb = R + n.h + 6; } }); }
+  function spread(m) { let w = 230, h = 170; m.nodes.forEach(n => { w = Math.max(w, n.hw * 2 + 90); h = Math.max(h, n.ht + n.hb + 50); }); if (w > 230 || h > 170) m.nodes.forEach(n => { n.x *= w / 230; n.y *= h / 170; }); }
+  function cardSvg(n, i, o) {
+    const c = n.cd, W = c.W, H = c.H, on = o.ui && (CH.sel === n.id || CH.from === n.id), ring = on ? '#0ea5e9' : n.shared ? '#fb923c' : '#64748b', x0 = -W / 2 + 12, y0 = -H / 2 + 12;
+    const img = (o.imgs && o.imgs[n.id]) || (n.photo && !o.imgs ? n.photo : lkIconUri(n.icon));
+    let s = `<g data-n="${esc(n.id)}" transform="translate(${n.x} ${n.y})" ${o.ui ? 'style="cursor:grab"' : ''}><rect x="${-W / 2}" y="${-H / 2}" width="${W}" height="${H}" rx="14" fill="#0b1220" stroke="${ring}" stroke-width="${on || n.shared ? 4 : 2.5}"/>`;
+    s += c.ph ? `<clipPath id="cp${i}"><rect x="${x0}" y="${y0}" width="72" height="90" rx="8"/></clipPath><rect x="${x0 - 2}" y="${y0 - 2}" width="76" height="94" rx="9" fill="#6366f1"/><image href="${esc(img)}" x="${x0}" y="${y0}" width="72" height="90" clip-path="url(#cp${i})" preserveAspectRatio="xMidYMid slice"/>` : `<image href="${esc(lkIconUri(n.icon))}" x="${x0}" y="${y0}" width="60" height="60"/>`;
+    return s + `<text font-size="12.5" fill="#e2e8f0">${c.lines.map((L, j) => `<tspan x="${c.tx}" y="${-H / 2 + 26 + j * 17}">${L.lab ? `<tspan fill="#94a3b8">${esc(L.lab)}</tspan>` : ''}<tspan fill="${L.col}" font-weight="${L.b ? 700 : 500}"${L.fs ? ` font-size="${L.fs}"` : ''}>${esc(L.t)}</tspan></tspan>`).join('')}</text></g>`;
   }
 
   /* ---------- วาด ---------- */
@@ -4917,17 +4950,19 @@ async function lkExportPng() {
       s += `<g data-l="${i}" transform="translate(${e.lp[0]} ${e.lp[1]})" ${o.ui ? 'style="cursor:grab"' : ''}><rect x="${-w / 2}" y="-10" width="${w}" height="20" rx="4" fill="#fff" stroke="${on ? '#0ea5e9' : '#cbd5e1'}"/><text text-anchor="middle" y="4" font-size="11.5" font-weight="700" fill="${col}">${esc(e.label)}</text></g>`;
     });
     m.nodes.forEach((n, i) => {
+      if (n.cd) { s += cardSvg(n, i, o); return; }
       const ic = LK_ICON_MAP[n.icon] || LK_ICON_MAP.unknown, img = (o.imgs && o.imgs[n.id]) || (n.photo && !o.imgs && LK_PERSON_ICONS.indexOf(n.icon) >= 0 ? n.photo : lkIconUri(n.icon));
       const on = o.ui && (CH.sel === n.id || CH.from === n.id), ring = on ? '#0ea5e9' : n.shared ? '#fb923c' : ic.color;
       s += `<g data-n="${esc(n.id)}" transform="translate(${n.x} ${n.y})" ${o.ui ? 'style="cursor:grab"' : ''}><clipPath id="cp${i}"><circle r="${R}"/></clipPath><circle r="${R + 3}" fill="#fff" stroke="${ring}" stroke-width="${on || n.shared ? 5 : 2.5}"/><image href="${esc(img)}" x="${-R}" y="${-R}" width="${R * 2}" height="${R * 2}" clip-path="url(#cp${i})" preserveAspectRatio="xMidYMid slice"/>` +
         `<text text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a" stroke="#fff" stroke-width="3" paint-order="stroke">${n.lines.map((t, j) => `<tspan x="0" y="${R + 18 + j * 14}">${esc(t)}</tspan>`).join('')}</text></g>`;
     });
+    if (o.ui && CH.selE >= 0 && m.edges[CH.selE] && !m.edges[CH.selE].bad) { const A = m.adj[m.edges[CH.selE].id]; ((A && A.w) || []).forEach((w, j) => { s += `<circle data-w="${CH.selE}:${j}" cx="${w[0]}" cy="${w[1]}" r="8" fill="#0ea5e9" stroke="#fff" stroke-width="2.5" style="cursor:move"/>`; }); }
     return s;
   }
   let raf = 0; const render = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; const G = $('chG'); if (!G) return; const v = CH.v; G.setAttribute('transform', `translate(${v.x} ${v.y}) scale(${v.k})`); G.innerHTML = body(CH, { ui: true }); if (!CH.sel && $('chCard')) $('chCard').style.display = 'none'; }); };
   function fit() {
     const el = $('linkNetwork'); if (!el || !CH.nodes.length) return; const w = el.clientWidth, h = el.clientHeight;
-    let a = 1e9, b = 1e9, c = -1e9, d = -1e9; CH.nodes.forEach(n => { a = Math.min(a, n.x - 90); c = Math.max(c, n.x + 90); b = Math.min(b, n.y - R - 10); d = Math.max(d, n.y + R + n.h + 14); });
+    let a = 1e9, b = 1e9, c = -1e9, d = -1e9; CH.nodes.forEach(n => { a = Math.min(a, n.x - Math.max(n.hw, 90)); c = Math.max(c, n.x + Math.max(n.hw, 90)); b = Math.min(b, n.y - n.ht - 10); d = Math.max(d, n.y + n.hb + 14); });
     const k = Math.min(w / (c - a), h / (d - b), 1.4); CH.v = { k, x: w / 2 - (a + c) / 2 * k, y: h / 2 - (b + d) / 2 * k }; render();
   }
   const w2 = (cx, cy) => { const r = $('chSvg').getBoundingClientRect(); return [(cx - r.left - CH.v.x) / CH.v.k, (cy - r.top - CH.v.y) / CH.v.k]; };
@@ -4941,8 +4976,8 @@ async function lkExportPng() {
   }
   window.lkBuildAndShow = function () {
     if (!mount()) return; const scope = $('lkScope').value, cid = $('lkCase').value, g = gById(cid), m = model(scope, g);
-    Object.assign(CH, { nodes: m.nodes, edges: m.edges, adj: m.adj, ov: m.ov, layout: m.layout, es: m.es, card: m.card, scope, cid, sel: null, selE: -1, mode: '', from: null });
-    setLS(); const ee = $('chEs'); if (ee) ee.value = CH.es; fit();
+    Object.assign(CH, { nodes: m.nodes, edges: m.edges, adj: m.adj, ov: m.ov, layout: m.layout, es: m.es, cm: m.cm, card: m.card, scope, cid, sel: null, selE: -1, mode: '', from: null });
+    setLS(); const ee = $('chEs'); if (ee) ee.value = CH.es; const cc = $('chCm'); if (cc) cc.value = CH.cm; fit();
     const em = $('lkEmpty'); if (em) { em.classList.toggle('hidden', CH.nodes.length > 0); em.textContent = 'ยังไม่มีข้อมูลสำหรับสร้างผัง — เพิ่มบุคคล/คนขับ/บัญชีในเคส หรือคลิกไอคอนในคลังเพื่อสร้างโหนด'; }
   };
   window.lkInit = function () {
@@ -4952,14 +4987,24 @@ async function lkExportPng() {
     if (cur && gById(cur)) sel.value = cur;
     if (!$('chLayout')) {
       const b = document.querySelector('button[onclick="lkExportPng()"]');
-      if (b) b.outerHTML = `<select id="chLayout" onchange="CHlayout(this.value)" class="px-2 py-2 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 text-xs font-bold">${LAYS.map((l, i) => `<option value="${l[0]}">${i + 1}. ${l[1]}</option>`).join('')}<option value="__custom">★ กำหนดลำดับเอง…</option></select><select id="chEs" onchange="CHes(this.value)" class="px-2 py-2 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 text-xs font-bold"><option value="ortho">เส้น: หักมุม</option><option value="straight">เส้น: ตรง</option><option value="curve">เส้น: โค้ง</option></select><button type="button" onclick="CHcard()" class="px-3 py-2 rounded-xl bg-violet-500/20 border border-violet-500/40 text-violet-200 text-xs font-bold">ตั้งค่าการ์ดข้อมูล</button>` +
+      if (b) b.outerHTML = `<select id="chLayout" onchange="CHlayout(this.value)" class="px-2 py-2 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 text-xs font-bold">${LAYS.map((l, i) => `<option value="${l[0]}">${i + 1}. ${l[1]}</option>`).join('')}<option value="__custom">★ กำหนดลำดับเอง…</option></select><select id="chEs" onchange="CHes(this.value)" class="px-2 py-2 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 text-xs font-bold"><option value="ortho">เส้น: หักมุม</option><option value="straight">เส้น: ตรง</option><option value="curve">เส้น: โค้ง</option></select><button type="button" onclick="CHcard()" class="px-3 py-2 rounded-xl bg-violet-500/20 border border-violet-500/40 text-violet-200 text-xs font-bold">ตั้งค่าการ์ดข้อมูล</button><select id="chCm" onchange="CHcm(this.value)" class="px-2 py-2 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 text-xs font-bold"><option value="off">โหนด: ไอคอน</option><option value="person">โหนด: การ์ด (คน/คนขับ)</option><option value="all">โหนด: การ์ดทุกโหนด</option></select><button type="button" onclick="CHbend()" class="px-3 py-2 rounded-xl bg-sky-500/20 border border-sky-500/40 text-sky-200 text-xs font-bold">+ จุดหักมุม</button><button type="button" onclick="CHunbend()" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-slate-300 text-xs font-bold">ล้างจุดหัก</button>` +
         `<button type="button" onclick="CHexport('jpg')" class="px-3 py-2 rounded-xl bg-gradient-to-r from-sky-400 to-cyan-400 text-slate-950 text-xs font-bold">Export JPG</button><button type="button" onclick="CHexport('pdf')" class="px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 text-xs font-bold">Export PDF</button>`;
     }
     lkBuildAndShow();
   };
   window.CHlayout = v => { if (v === '__custom') { ordDlg(); setLS(); return; } CH.layout = v; window.lkRelayout(); };
   window.CHes = v => { CH.es = v; render(); };
-  window.lkRelayout = () => { layoutNodes(CH.nodes, CH.edges, CH.layout); CH.adj = {}; fit(); };
+  window.CHcm = v => { CH.cm = v; window.lkRelayout(); showToast('จัดเรียงใหม่ตามขนาดโหนดแล้ว'); };
+  window.CHbend = () => {
+    const e = CH.edges[CH.selE]; if (!e || e.bad) { showToast('แตะเลือกเส้นก่อน แล้วกด "+ จุดหักมุม"'); return; }
+    const P = e.pts, A = CH.adj[e.id] = CH.adj[e.id] || {}, W = A.w = A.w || []; let bl = -1, mp = P[0];
+    for (let i = 1; i < P.length; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (l > bl) { bl = l; mp = [(P[i][0] + P[i - 1][0]) / 2, (P[i][1] + P[i - 1][1]) / 2]; } }
+    mp = [Math.round(mp[0] / 10) * 10, Math.round(mp[1] / 10) * 10]; let best = 0, bd = 1e18;
+    for (let k = 0; k <= W.length; k++) { const Q = [P[0]].concat(W.slice(0, k), [mp], W.slice(k), [P[P.length - 1]]); let d = 0; for (let i = 1; i < Q.length; i++) d += Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]); if (d < bd) { bd = d; best = k; } }
+    W.splice(best, 0, mp); render(); showToast('ลากจุดสีฟ้าเพื่อหักมุมเอง • ดับเบิลคลิก/แตะสองครั้งที่จุดเพื่อลบ');
+  };
+  window.CHunbend = () => { const e = CH.edges[CH.selE]; if (!e) { showToast('แตะเลือกเส้นก่อน'); return; } if (CH.adj[e.id]) delete CH.adj[e.id].w; render(); };
+  window.lkRelayout = () => { prep(CH); layoutNodes(CH.nodes, CH.edges, CH.layout); spread(CH); CH.adj = {}; fit(); };
   window.lkBindDrop = () => {};
   window.lkZoom = f => { const r = $('chSvg').getBoundingClientRect(); zoomAt(f, r.left + r.width / 2, r.top + r.height / 2); };
   window.lkFit = fit;
@@ -4971,8 +5016,9 @@ async function lkExportPng() {
     svg.addEventListener('pointerdown', e => {
       svg.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]);
       if (P.size === 2) { const q = [...P.values()]; pinch = Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]); drag = null; return; }
-      const t = e.target.closest('[data-n],[data-l],[data-e]'), s = { x: e.clientX, y: e.clientY, moved: false, v0: Object.assign({}, CH.v) };
-      if (t && t.dataset.n !== undefined) { s.type = 'n'; s.n = CH.nodes.find(n => n.id === t.dataset.n); s.ox = s.n.x; s.oy = s.n.y; s.key = 'n' + s.n.id; }
+      const t = e.target.closest('[data-n],[data-l],[data-e],[data-w]'), s = { x: e.clientX, y: e.clientY, moved: false, v0: Object.assign({}, CH.v) };
+      if (t && t.dataset.w !== undefined) { const q = t.dataset.w.split(':').map(Number), w = CH.adj[CH.edges[q[0]].id].w[q[1]]; s.type = 'w'; s.i = q[0]; s.j = q[1]; s.ox = w[0]; s.oy = w[1]; s.key = 'w' + t.dataset.w; }
+      else if (t && t.dataset.n !== undefined) { s.type = 'n'; s.n = CH.nodes.find(n => n.id === t.dataset.n); s.ox = s.n.x; s.oy = s.n.y; s.key = 'n' + s.n.id; }
       else if (t && t.dataset.l !== undefined) { s.type = 'l'; s.i = +t.dataset.l; const a = CH.adj[CH.edges[s.i].id] || {}; s.ox = a.lx || 0; s.oy = a.ly || 0; s.key = 'e' + s.i; }
       else if (t) { s.type = 's'; s.i = +t.dataset.e; s.om = (CH.adj[CH.edges[s.i].id] || {}).m || 0; s.key = 'e' + s.i; }
       else s.type = 'p';
@@ -4983,6 +5029,7 @@ async function lkExportPng() {
       if (P.size === 2) { const q = [...P.values()], d = Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]); if (pinch) zoomAt(d / pinch, (q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2); pinch = d; return; }
       if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.moved && Math.hypot(dx, dy) < 5) return; drag.moved = true; const k = CH.v.k, sn = v => Math.round(v / 10) * 10;
       if (drag.type === 'n') { drag.n.x = sn(drag.ox + dx / k); drag.n.y = sn(drag.oy + dy / k); }
+      else if (drag.type === 'w') { const w = CH.adj[CH.edges[drag.i].id].w[drag.j]; w[0] = sn(drag.ox + dx / k); w[1] = sn(drag.oy + dy / k); }
       else if (drag.type === 'l') { const a = CH.adj[CH.edges[drag.i].id] = CH.adj[CH.edges[drag.i].id] || {}; a.lx = drag.ox + dx / k; a.ly = drag.oy + dy / k; }
       else if (drag.type === 's') { const ed = CH.edges[drag.i], a = CH.adj[ed.id] = CH.adj[ed.id] || {}; a.m = sn(drag.om + (ed.hz ? dx : dy) / k); }
       else { CH.v.x = drag.v0.x + dx; CH.v.y = drag.v0.y + dy; }
@@ -4991,9 +5038,10 @@ async function lkExportPng() {
     const up = e => {
       P.delete(e.pointerId); if (P.size < 2) pinch = 0; if (!drag || P.size) return; const s = drag; drag = null; if (s.moved) return;
       const dbl = Date.now() - last.t < 380 && last.k === s.key; last = { t: Date.now(), k: s.key };
+      if (s.type === 'w') { if (dbl) { CH.adj[CH.edges[s.i].id].w.splice(s.j, 1); render(); } return; }
       if (s.type === 'n') {
         if (CH.mode === 'edge') { if (!CH.from) { CH.from = s.n.id; render(); showToast('แตะโหนดปลายทาง'); } else if (CH.from !== s.n.id) { const f = CH.from; CH.from = null; CH.mode = ''; edgeDlg(null, f, s.n.id); } return; }
-        CH.sel = s.n.id; CH.selE = -1; render(); card(s.n); if (dbl) lkEditNode(s.n.id);
+        CH.sel = s.n.id; CH.selE = -1; render(); card(s.n.cd ? null : s.n); if (dbl) lkEditNode(s.n.id);
       } else if (s.type === 'l' || s.type === 's') { CH.selE = s.i; CH.sel = null; render(); if (dbl) edgeDlg(CH.edges[s.i]); }
       else { CH.sel = null; CH.selE = -1; CH.from = null; render(); }
     };
@@ -5019,15 +5067,17 @@ async function lkExportPng() {
   }
   function nodeDlg(o) {
     let sel = LK_ICON_MAP[o.icon] ? o.icon : 'evidence'; const canLbl = !o.n || o.n.custom;
-    dlg(`<div class="font-bold text-white text-sm">${o.n ? 'แก้ไขโหนด / เปลี่ยนไอคอน' : 'เพิ่มโหนดพยานหลักฐาน'}</div>${canLbl ? `<textarea id="chT" rows="2" class="${INPUT_CLS}" placeholder="ชื่อ / รายละเอียด (ขึ้นบรรทัดใหม่ได้)">${esc(o.n ? o.n.label : '')}</textarea>` : `<div class="text-xs text-slate-300 whitespace-pre-line p-2 rounded-lg bg-slate-900/70 border border-slate-800">${esc(o.n.label)}</div><div class="text-[10px] text-slate-500">โหนดอัตโนมัติ: เปลี่ยนได้เฉพาะไอคอน</div>`}<div id="chPick" class="grid grid-cols-6 gap-1.5"></div>`,
+    dlg(`<div class="font-bold text-white text-sm">${o.n ? 'แก้ไขโหนด / เปลี่ยนไอคอน' : 'เพิ่มโหนดพยานหลักฐาน'}</div>${canLbl ? `<textarea id="chT" rows="2" class="${INPUT_CLS}" placeholder="ชื่อ / รายละเอียด (ขึ้นบรรทัดใหม่ได้)">${esc(o.n ? o.n.label : '')}</textarea>` : `<div class="text-xs text-slate-300 whitespace-pre-line p-2 rounded-lg bg-slate-900/70 border border-slate-800">${esc(o.n.label)}</div><div class="text-[10px] text-slate-500">โหนดอัตโนมัติ: เปลี่ยนได้เฉพาะไอคอน</div>`}<div id="chPick" class="grid grid-cols-6 gap-1.5"></div><label class="text-xs text-slate-300 flex items-center gap-2">การแสดงผลบนผัง: <select id="chV" class="${INPUT_CLS} !w-48"><option value="">ตามค่ารวม</option><option value="0">ไอคอน</option><option value="1">การ์ดข้อมูล</option></select></label>`,
       () => {
         const t = canLbl ? $('chT').value.trim() : ''; if (canLbl && !t) { showToast('กรุณาระบุชื่อ/รายละเอียดโหนด'); return false; }
         const lines = t.split('\n').map(x => x.length > 30 ? x.slice(0, 29) + '…' : x);
-        if (!o.n) { const p = o.pos || { x: (150 - CH.v.x) / CH.v.k, y: (150 - CH.v.y) / CH.v.k }; CH.nodes.push({ id: 'x:' + Date.now(), label: t, lines, h: lines.length * 14 + 6, icon: sel, custom: true, shared: false, photo: '', x: Math.round(p.x / 10) * 10, y: Math.round(p.y / 10) * 10 }); }
-        else { o.n.icon = sel; if (o.n.custom) { o.n.label = t; o.n.lines = lines; o.n.h = lines.length * 14 + 6; } else CH.ov[o.n.id] = { icon: sel }; }
+        if (!o.n) { const p = o.pos || { x: (150 - CH.v.x) / CH.v.k, y: (150 - CH.v.y) / CH.v.k }; const nid = 'x:' + Date.now(); o.nid = nid; CH.nodes.push({ id: nid, label: t, lines, h: lines.length * 14 + 6, icon: sel, custom: true, shared: false, photo: '', x: Math.round(p.x / 10) * 10, y: Math.round(p.y / 10) * 10 }); }
+        else { o.n.icon = sel; if (o.n.custom) { o.n.label = t; o.n.lines = lines; o.n.h = lines.length * 14 + 6; } else CH.ov[o.n.id] = Object.assign({}, CH.ov[o.n.id], { icon: sel }); }
+        const tid = o.n ? o.n.id : o.nid, cv = $('chV').value, cur = Object.assign({}, CH.ov[tid]); if (cv === '') delete cur.card; else cur.card = +cv; if (Object.keys(cur).length) CH.ov[tid] = cur; else delete CH.ov[tid];
         render();
       }, o.n && !o.n.custom && CH.ov[o.n.id] ? () => { delete CH.ov[o.n.id]; o.n.icon = o.n.auto || o.n.icon; render(); } : (o.n && o.n.custom ? () => { CH.sel = o.n.id; window.lkDeleteSel(); } : null));
     const paint = () => { $('chPick').innerHTML = LK_ICONS.map(i => `<div role="button" data-pick="${i.key}" title="${esc(i.label)}" class="p-1 rounded-lg cursor-pointer border ${i.key === sel ? 'border-sky-400 bg-sky-500/20' : 'border-slate-800 bg-slate-900/70'}"><img src="${lkIconUri(i.key)}" class="w-9 h-9 mx-auto" draggable="false" alt=""/></div>`).join(''); };
+    { const v0 = o.n && CH.ov[o.n.id]; $('chV').value = v0 && v0.card !== undefined ? String(v0.card) : ''; }
     paint(); $('chPick').onclick = e => { const t = e.target.closest('[data-pick]'); if (t) { sel = t.dataset.pick; paint(); } };
   }
   window.lkAddNode = (k, pos) => nodeDlg({ icon: LK_ICON_MAP[k] ? k : 'evidence', pos: pos && typeof pos.x === 'number' ? pos : null });
@@ -5042,7 +5092,7 @@ async function lkExportPng() {
   window.lkSave = async () => {
     const g = gById(CH.cid); if (CH.scope === 'all' || !g) { showToast('เลือก "เฉพาะเคสนี้" และเลือกเคสก่อนบันทึก'); return; }
     const positions = {}; CH.nodes.forEach(n => positions[n.id] = { x: n.x, y: n.y });
-    const links = { nodes: CH.nodes.filter(n => n.custom).map(n => ({ id: n.id, label: n.label, icon: n.icon, custom: true })), edges: CH.edges.filter(e => e.user).map(e => ({ id: e.id, from: e.from, to: e.to, label: e.label, color: e.color, dashes: e.dashes })), overrides: Object.assign({}, CH.ov, { __adj: CH.adj, __layout: CH.layout, __es: CH.es, __card: CH.card }) };
+    const links = { nodes: CH.nodes.filter(n => n.custom).map(n => ({ id: n.id, label: n.label, icon: n.icon, custom: true })), edges: CH.edges.filter(e => e.user).map(e => ({ id: e.id, from: e.from, to: e.to, label: e.label, color: e.color, dashes: e.dashes })), overrides: Object.assign({}, CH.ov, { __adj: CH.adj, __layout: CH.layout, __es: CH.es, __card: CH.card, __cm: CH.cm }) };
     const local = () => { g.customLinks = Object.assign({}, links, { positions, savedAt: nowStampTh() }); saveLocalGroups(); };
     if (hasBackend() && CW.serverOK) { try { const r = await gasRequest('saveLinkChart', { caseId: g.caseId, links, positions }); if (r && r.status === 'success') { g.customLinks = r.customLinks; saveLocalGroups(); showToast('บันทึกผังลง Google Sheets แล้ว'); return; } } catch (e) {} local(); showToast('บันทึกผังในเครื่องแล้ว (ซิงก์ชีตไม่สำเร็จ)'); return; }
     local(); showToast('บันทึกผังเรียบร้อย');
@@ -5061,8 +5111,8 @@ async function lkExportPng() {
   function info(n) {
     const f = { name: ['ชื่อ', (n.label || '').split('\n')[0]], detail: ['รายละเอียด', n.label] };
     try {
-      if (n.id.indexOf('p:') === 0) { const r = records.find(x => 'p:' + x.id === n.id); if (r) Object.assign(f, { name: ['ชื่อ', r.name], role: ['บทบาท', roleOf(r)], nationality: ['สัญชาติ', r.nationality], passport: ['เอกสาร', r.passport], phone: ['โทร', r.victimPhone], unit: ['หน่วย', r.unit], caseNumber: ['เลขคดี', r.caseNumber], foundPlace: ['จุดพบ/จับกุม', r.foundPlace], charge: ['ข้อกล่าวหา', r.charge], bank: ['บัญชี', (r.bankAccounts || []).map(b => [b.bankName, b.accountNo, b.accountName].filter(Boolean).join(' ')).join('\n')] }); }
-      else if (n.id.indexOf('d:') === 0) { const ds = [].concat(...records.map(r => getRecordDrivers(r)), ...CASEG.map(g => g.drivers || [])), nm = (n.label || '').split('\n')[0]; const d = ds.find(x => 'd:' + (d13(x.idCard) || normKey(x.name)) === n.id) || ds.find(x => x.name && x.name === nm); if (d) Object.assign(f, { name: ['ชื่อ', d.name], role: ['บทบาท', d.role], idCard: ['เลขบัตร ปชช.', d.idCard], phone: ['โทร', d.phone], plate: ['ทะเบียน', [d.plate, d.province].filter(Boolean).join(' ')], vehicle: ['รถ', [d.brand, d.model, d.color].filter(Boolean).join(' ')] }); }
+      if (n.id.indexOf('p:') === 0) { const r = records.find(x => 'p:' + x.id === n.id); if (r) Object.assign(f, { name: ['ชื่อ', r.name], role: ['บทบาท', roleOf(r)], address: ['ที่อยู่', r.address], nationality: ['สัญชาติ', r.nationality], passport: ['เอกสาร', r.passport], phone: ['โทร', r.victimPhone], unit: ['หน่วย', r.unit], caseNumber: ['เลขคดี', r.caseNumber], foundPlace: ['จุดพบ/จับกุม', r.foundPlace], charge: ['ข้อกล่าวหา', r.charge], bank: ['บัญชี', (r.bankAccounts || []).map(b => [b.bankName, b.accountNo, b.accountName].filter(Boolean).join(' ')).join('\n')] }); }
+      else if (n.id.indexOf('d:') === 0) { const ds = [].concat(...records.map(r => getRecordDrivers(r)), ...CASEG.map(g => g.drivers || [])), nm = (n.label || '').split('\n')[0]; const d = ds.find(x => 'd:' + (d13(x.idCard) || normKey(x.name)) === n.id) || ds.find(x => x.name && x.name === nm); if (d) Object.assign(f, { name: ['ชื่อ', d.name + (d.gender ? ' (' + d.gender + ')' : '')], role: ['บทบาท', d.role], address: ['ที่อยู่', d.address], network: ['เครือข่าย', d.network], idCard: ['เลขบัตร ปชช.', d.idCard], phone: ['โทร', d.phone], plate: ['ทะเบียน', [d.plate, d.province].filter(Boolean).join(' ')], vehicle: ['รถ', [d.brand, d.model, d.color].filter(Boolean).join(' ')] }); }
       else if (n.id.indexOf('v:') === 0) f.plate = ['ทะเบียน/รถ', n.label];
     } catch (e) {}
     return f;
@@ -5086,7 +5136,7 @@ async function lkExportPng() {
   const toData = u => u.indexOf('data:') === 0 ? Promise.resolve(u) : fetch(u, { mode: 'cors' }).then(r => r.blob()).then(b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => ok(''); f.readAsDataURL(b); })).catch(() => '');
   async function inl(m) { const o = {}; await Promise.all(m.nodes.map(async n => { o[n.id] = lkIconUri(n.icon); if (n.photo && LK_PERSON_ICONS.indexOf(n.icon) >= 0) { const d = await Promise.race([toData(n.photo), new Promise(r => setTimeout(() => r(''), 6000))]); if (d) o[n.id] = d; } })); return o; }
   function expSvg(m, title, imgs) {
-    route(m); let a = 1e9, b = 1e9, c = -1e9, d = -1e9; m.nodes.forEach(n => { a = Math.min(a, n.x - 100); c = Math.max(c, n.x + 100); b = Math.min(b, n.y - R - 8); d = Math.max(d, n.y + R + n.h + 14); });
+    route(m); let a = 1e9, b = 1e9, c = -1e9, d = -1e9; m.nodes.forEach(n => { a = Math.min(a, n.x - Math.max(n.hw, 100)); c = Math.max(c, n.x + Math.max(n.hw, 100)); b = Math.min(b, n.y - n.ht - 8); d = Math.max(d, n.y + n.hb + 14); });
     m.edges.forEach(e => { if (!e.bad) { a = Math.min(a, e.lp[0] - 80); c = Math.max(c, e.lp[0] + 80); b = Math.min(b, e.lp[1] - 14); d = Math.max(d, e.lp[1] + 14); } });
     const pad = 28, HD = 56, W = Math.max(c - a + pad * 2, 640), H = d - b + pad * 2 + HD, ox = (W - (c - a)) / 2 - a, oy = HD + pad - b;
     return { W, H, svg: `<svg xmlns="${NS}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Sarabun,Tahoma,sans-serif"><rect width="${W}" height="${H}" fill="#fff"/><rect width="${W}" height="${HD}" fill="#0f172a"/><rect y="${HD - 3}" width="${W}" height="3" fill="#38bdf8"/><text x="18" y="35" font-size="21" font-weight="700" fill="#fff">${esc(title)}</text><text x="${W - 18}" y="33" text-anchor="end" font-size="12" fill="#94a3b8">FOREIGN CASE COMMAND • ${esc(nowStampTh())}</text><g transform="translate(${ox} ${oy})">${body(m, { imgs })}</g></svg>` };
@@ -5102,7 +5152,7 @@ async function lkExportPng() {
   window.CHexport = async fmt => {
     if (!CH.nodes.length) { showToast('ยังไม่มีผังให้ส่งออก'); return; } showToast('กำลังสร้างไฟล์ ' + fmt.toUpperCase() + '...');
     try {
-      const g = gById(CH.cid), m = { nodes: CH.nodes, edges: CH.edges, adj: CH.adj, es: CH.es }, imgs = await inl(m), { svg, W, H } = expSvg(m, title(CH.scope, g), imgs);
+      const g = gById(CH.cid), m = CH, imgs = await inl(m), { svg, W, H } = expSvg(m, title(CH.scope, g), imgs);
       const r = await raster(svg, W, H, 'image/jpeg', MOB ? 2600 : 4200), base = 'LinkChart_' + (CH.scope === 'all' ? 'ALL' : (g ? g.caseId : 'CASE'));
       if (fmt === 'jpg') { await saveBlob(r.blob, base + '.jpg'); showToast('ส่งออก JPG แล้ว'); return; }
       if (typeof html2pdf === 'undefined') { await saveBlob(r.blob, base + '.jpg'); showToast('โหลดไลบรารี PDF ไม่สำเร็จ — ส่งออกเป็น JPG แทน'); return; }
